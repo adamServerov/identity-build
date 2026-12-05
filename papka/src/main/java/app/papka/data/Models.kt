@@ -54,12 +54,39 @@ data class Rec(
     val remindDays: Int = 3,
     /** For things and paper originals: where it is kept. */
     val location: String = "",
+    /** The physical place where it is kept (see [Place]). */
+    val placeId: String? = null,
+    /** For things when sorting a room: Оставить / Отдать / Продать / Выбросить. */
+    val decision: String = "",
     val links: List<String> = emptyList(),
     val files: List<Attachment> = emptyList(),
     val notes: String = "",
     val archived: Boolean = false,
     val created: String = "",
     val updated: String = "",
+)
+
+@Serializable
+enum class PlaceKind(val ru: String) {
+    ROOM("Комната"),
+    FURNITURE("Шкаф / мебель"),
+    SHELF("Полка"),
+    DRAWER("Ящик"),
+    BOX("Коробка"),
+    FOLDER("Папка с документами"),
+    OTHER("Другое"),
+}
+
+/** A physical place: a room, a wardrobe, a shelf, a drawer, a box, a paper folder. Places nest. */
+@Serializable
+data class Place(
+    val id: String,
+    val parentId: String? = null,
+    val name: String = "",
+    val kind: PlaceKind = PlaceKind.OTHER,
+    /** The number written on the sticker. */
+    val code: String = "",
+    val notes: String = "",
 )
 
 @Serializable
@@ -73,10 +100,13 @@ data class Store(
     val version: Int = 1,
     val records: List<Rec> = emptyList(),
     val categories: List<String> = Defaults.categories,
+    val places: List<Place> = emptyList(),
     val settings: Settings = Settings(),
 )
 
 object Defaults {
+    val decisions = listOf("Оставить", "Отдать", "Продать", "Выбросить")
+
     val categories = listOf(
         "ЖКХ и коммунальные услуги",
         "Налоги и госпошлины",

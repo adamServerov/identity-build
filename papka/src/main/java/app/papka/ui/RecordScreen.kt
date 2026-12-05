@@ -67,6 +67,7 @@ fun RecordScreen(vm: PapkaVm, store: Store, id: String, open: (Route) -> Unit, b
     var confirmDelete by remember { mutableStateOf(false) }
     var linking by remember { mutableStateOf(false) }
     var fileToDelete by remember { mutableStateOf<Attachment?>(null) }
+    var choosingPlace by remember { mutableStateOf(false) }
     fun save(x: Rec) = vm.save(x)
     val adders = rememberAdders { a ->
         val cur = vm.get(id) ?: return@rememberAdders
@@ -87,7 +88,23 @@ fun RecordScreen(vm: PapkaVm, store: Store, id: String, open: (Route) -> Unit, b
             }
         }
         item { TextIn("Название", r.title, { save(r.copy(title = it)) }) }
-        item { ChoiceIn("Папка", r.category, store.categories, { save(r.copy(category = it)) }) }
+        item { ChoiceIn("Раздел", r.category, store.categories, { save(r.copy(category = it)) }) }
+        item {
+            val where = Logic.placePath(store, r.placeId)
+            Column {
+                Text("Где лежит", style = MaterialTheme.typography.labelLarge)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        where.ifBlank { "Не указано" },
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable(enabled = r.placeId != null) { r.placeId?.let { open(Route.PlaceR(it)) } },
+                        color = if (r.placeId != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    TextButton(onClick = { choosingPlace = true }) { Text(if (r.placeId == null) "Указать" else "Изменить") }
+                }
+            }
+        }
 
         // --- fields that depend on the type ---
         when (r.kind) {
@@ -96,7 +113,6 @@ fun RecordScreen(vm: PapkaVm, store: Store, id: String, open: (Route) -> Unit, b
                 item { TextIn("Кем выдан", r.counterparty, { save(r.copy(counterparty = it)) }) }
                 item { DateIn("Дата выдачи", r.date, { save(r.copy(date = it)) }) }
                 item { DateIn("Действует до", r.dueDate, { save(r.copy(dueDate = it)) }) }
-                item { TextIn("Где хранится оригинал", r.location, { save(r.copy(location = it)) }) }
             }
             Kind.CONTRACT -> {
                 item { TextIn("Номер договора / лицевой счёт", r.number, { save(r.copy(number = it)) }) }
@@ -144,11 +160,12 @@ fun RecordScreen(vm: PapkaVm, store: Store, id: String, open: (Route) -> Unit, b
                 item { TextIn("Номер чека / заказ-наряда", r.number, { save(r.copy(number = it)) }) }
             }
             Kind.THING -> {
-                item { TextIn("Где находится", r.location, { save(r.copy(location = it)) }) }
+                if (r.location.isNotBlank()) item { TextIn("Где находится (текстом)", r.location, { save(r.copy(location = it)) }) }
                 item { DateIn("Дата покупки", r.date, { save(r.copy(date = it)) }) }
                 item { MoneyIn("Стоимость", r.amountKop) { save(r.copy(amountKop = it)) } }
                 item { TextIn("Серийный номер / модель", r.number, { save(r.copy(number = it)) }) }
                 item { DateIn("Заменить / проверить до", r.dueDate, { save(r.copy(dueDate = it)) }) }
+                item { DecisionChips(r.decision) { save(r.copy(decision = it)) } }
             }
         }
 
@@ -226,6 +243,10 @@ fun RecordScreen(vm: PapkaVm, store: Store, id: String, open: (Route) -> Unit, b
         }
     }
 
+    if (choosingPlace) {
+        PlacePicker(store, title = "Где лежит", allowNone = true, noneLabel = "Не указано",
+            onPick = { vm.setPlace(r.id, it) }, onDone = { choosingPlace = false })
+    }
     if (linking) LinkPicker(store, r, onPick = { vm.link(r.id, it) }, onDone = { linking = false })
     fileToDelete?.let { a ->
         AlertDialog(

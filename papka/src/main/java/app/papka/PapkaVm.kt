@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import app.papka.data.Dates
 import app.papka.data.Kind
 import app.papka.data.Logic
+import app.papka.data.Place
+import app.papka.data.PlaceKind
 import app.papka.data.Rec
 import app.papka.data.Repo
 import app.papka.data.Settings
@@ -45,8 +47,8 @@ class PapkaVm(app: Application) : AndroidViewModel(app) {
 
     fun get(id: String): Rec? = _store.value.records.firstOrNull { it.id == id }
 
-    fun newRec(kind: Kind = Kind.DOCUMENT, category: String = ""): Rec {
-        val r = Rec(id = UUID.randomUUID().toString(), kind = kind, category = category, created = now(), updated = now(),
+    fun newRec(kind: Kind = Kind.DOCUMENT, category: String = "", placeId: String? = null): Rec {
+        val r = Rec(id = UUID.randomUUID().toString(), kind = kind, category = category, placeId = placeId, created = now(), updated = now(),
             date = if (kind == Kind.PAYMENT) Dates.today() else null)
         update { s -> s.copy(records = s.records + r) }
         return r
@@ -141,6 +143,36 @@ class PapkaVm(app: Application) : AndroidViewModel(app) {
 
     fun deleteCategory(name: String) = update { s ->
         s.copy(categories = s.categories - name, records = s.records.map { if (it.category == name) it.copy(category = "") else it })
+    }
+
+    // ----- places -----
+    fun addPlace(parentId: String?, kind: PlaceKind): Place {
+        val s = _store.value
+        val code = Logic.nextCode(s, parentId, kind)
+        val p = Place(
+            id = UUID.randomUUID().toString(),
+            parentId = parentId,
+            kind = kind,
+            code = if (kind == PlaceKind.ROOM) "" else code,
+            name = if (kind == PlaceKind.ROOM) "Моя комната" else "${kind.ru} №$code",
+        )
+        update { st -> st.copy(places = st.places + p) }
+        return p
+    }
+
+    fun savePlace(p: Place) = update { s -> s.copy(places = s.places.map { if (it.id == p.id) p else it }) }
+
+    /** Deletes a place; what was inside moves up to its parent. */
+    fun deletePlace(id: String) = update { s ->
+        val p = s.places.firstOrNull { it.id == id } ?: return@update s
+        s.copy(
+            places = s.places.filter { it.id != id }.map { if (it.parentId == id) it.copy(parentId = p.parentId) else it },
+            records = s.records.map { if (it.placeId == id) it.copy(placeId = p.parentId) else it },
+        )
+    }
+
+    fun setPlace(recId: String, placeId: String?) = update { s ->
+        s.copy(records = s.records.map { if (it.id == recId) it.copy(placeId = placeId, updated = now()) else it })
     }
 
     fun setSettings(x: Settings) = update { s -> s.copy(settings = x) }

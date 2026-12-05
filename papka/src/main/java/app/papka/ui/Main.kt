@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.Icon
@@ -41,13 +42,15 @@ import app.papka.data.Logic
 sealed interface Route {
     data class RecR(val id: String) : Route
     data class Folder(val name: String) : Route
+    data class PlaceR(val id: String) : Route
 }
 
 private data class TabDef(val title: String, val icon: ImageVector)
 
 private val tabs = listOf(
     TabDef("Главная", Icons.Filled.Home),
-    TabDef("Папки", Icons.AutoMirrored.Filled.List),
+    TabDef("Места", Icons.Filled.Place),
+    TabDef("Разделы", Icons.AutoMirrored.Filled.List),
     TabDef("Платежи", Icons.Filled.ShoppingCart),
     TabDef("Ещё", Icons.Filled.Menu),
 )
@@ -65,7 +68,8 @@ fun MainScreen(vm: PapkaVm) {
     val title = when (current) {
         null -> if (tab == 0) "Папка" else tabs[tab].title
         is Route.RecR -> store.records.firstOrNull { it.id == current.id }?.let { Logic.displayTitle(it) } ?: "Запись"
-        is Route.Folder -> current.name.ifBlank { "Без папки" }
+        is Route.Folder -> current.name.ifBlank { "Без раздела" }
+        is Route.PlaceR -> Logic.place(store, current.id)?.let { Logic.placeLabel(it) } ?: "Место"
     }
 
     Scaffold(
@@ -98,12 +102,14 @@ fun MainScreen(vm: PapkaVm) {
             when (current) {
                 null -> when (tab) {
                     0 -> HomeScreen(vm, store, open)
-                    1 -> FoldersScreen(vm, store, open)
-                    2 -> PaymentsScreen(vm, store, open)
+                    1 -> PlacesScreen(vm, store, open)
+                    2 -> FoldersScreen(vm, store, open)
+                    3 -> PaymentsScreen(vm, store, open)
                     else -> MoreScreen(vm, store)
                 }
                 is Route.RecR -> key(current.id) { RecordScreen(vm, store, current.id, open, back) }
                 is Route.Folder -> key(current.name) { FolderScreen(vm, store, current.name, open, back) }
+                is Route.PlaceR -> key(current.id) { PlaceScreen(vm, store, current.id, open, back) }
             }
         }
     }

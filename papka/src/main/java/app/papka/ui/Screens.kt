@@ -156,7 +156,11 @@ fun HomeScreen(vm: PapkaVm, store: Store, open: (Route) -> Unit) {
         if (q.isNotBlank()) {
             val res = Logic.search(store, q)
             item { Text("Найдено: ${res.size}", modifier = Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.labelLarge) }
-            items(res, key = { it.id }) { r -> RecRow(r, { open(Route.RecR(r.id)) }, r.category); HorizontalDivider() }
+            items(res, key = { it.id }) { r ->
+                val where = Logic.placePath(store, r.placeId)
+                RecRow(r, { open(Route.RecR(r.id)) }, if (where.isNotBlank()) "лежит: $where" else r.category)
+                HorizontalDivider()
+            }
             return@LazyColumn
         }
         item {
@@ -192,8 +196,9 @@ fun HomeScreen(vm: PapkaVm, store: Store, open: (Route) -> Unit) {
             item {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Здесь будут ваши документы", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Text("Отсканируйте бумагу, и она сразу станет записью: укажите тип, папку и свяжите с другими записями.")
-                    Text("Например: квитанция за воду → связана с договором с водоканалом; чек за замену масла → папка «Автомобиль».")
+                    Text("Отсканируйте бумагу, и она сразу станет записью: укажите тип, раздел, где лежит оригинал, и свяжите с другими записями.")
+                    Text("Например: квитанция за воду → связана с договором с водоканалом; чек за замену масла → раздел «Автомобиль».")
+                    Text("На вкладке «Места» опишите комнату, шкаф, полки и ящики с номерами — и поиск подскажет, где что лежит.")
                     Text("У договора можно задать сумму и график платежей. Кнопка «Записать оплату» создаст платёж, свяжет его с договором и напомнит о следующем.")
                 }
             }
@@ -235,7 +240,7 @@ fun FoldersScreen(vm: PapkaVm, store: Store, open: (Route) -> Unit) {
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text(c.ifBlank { "Без папки" }, fontWeight = FontWeight.SemiBold)
+                        Text(c.ifBlank { "Без раздела" }, fontWeight = FontWeight.SemiBold)
                         val parts = mutableListOf("записей: ${recs.size}")
                         if (paid > 0) parts += "оплачено в $year: ${Money.fmt(paid)}"
                         Text(parts.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
@@ -245,10 +250,10 @@ fun FoldersScreen(vm: PapkaVm, store: Store, open: (Route) -> Unit) {
             }
         }
         FloatingActionButton(onClick = { adding = true }, modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)) {
-            Icon(Icons.Filled.Add, contentDescription = "Новая папка")
+            Icon(Icons.Filled.Add, contentDescription = "Новый раздел")
         }
     }
-    if (adding) NameDialog("Новая папка", "") { name -> if (name != null) vm.addCategory(name); adding = false }
+    if (adding) NameDialog("Новый раздел", "") { name -> if (name != null) vm.addCategory(name); adding = false }
 }
 
 @Composable
@@ -274,11 +279,11 @@ fun FolderScreen(vm: PapkaVm, store: Store, name: String, open: (Route) -> Unit,
                 item {
                     Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = { renaming = true }) { Text("Переименовать") }
-                        OutlinedButton(onClick = { deleting = true }) { Text("Удалить папку") }
+                        OutlinedButton(onClick = { deleting = true }) { Text("Удалить раздел") }
                     }
                 }
             }
-            if (recs.isEmpty()) item { Text("В этой папке пока ничего нет.", modifier = Modifier.padding(16.dp)) }
+            if (recs.isEmpty()) item { Text("В этом разделе пока ничего нет.", modifier = Modifier.padding(16.dp)) }
             Kind.entries.forEach { k ->
                 val rows = recs.filter { it.kind == k }.sortedByDescending { it.date ?: it.updated }
                 if (rows.isNotEmpty()) {
@@ -292,12 +297,12 @@ fun FolderScreen(vm: PapkaVm, store: Store, name: String, open: (Route) -> Unit,
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
         ) { Icon(Icons.Filled.Add, contentDescription = "Новая запись") }
     }
-    if (renaming) NameDialog("Переименовать папку", name) { n -> if (n != null) { vm.renameCategory(name, n); back() }; renaming = false }
+    if (renaming) NameDialog("Переименовать раздел", name) { n -> if (n != null) { vm.renameCategory(name, n); back() }; renaming = false }
     if (deleting) {
         AlertDialog(
             onDismissRequest = { deleting = false },
-            title = { Text("Удалить папку «$name»?") },
-            text = { Text("Записи не удаляются: они попадут в «Без папки».") },
+            title = { Text("Удалить раздел «$name»?") },
+            text = { Text("Записи не удаляются: они попадут в «Без раздела».") },
             confirmButton = { TextButton(onClick = { deleting = false; back(); vm.deleteCategory(name) }) { Text("Удалить") } },
             dismissButton = { TextButton(onClick = { deleting = false }) { Text("Отмена") } },
         )
@@ -430,7 +435,7 @@ fun MoreScreen(vm: PapkaVm, store: Store) {
         item { SectionHeader("О приложении") }
         item {
             Text(
-                "Папка 0.1 — домашний архив документов и платежей. Все данные хранятся только на этом телефоне.",
+                "Папка 0.2 — домашний архив документов и платежей. Все данные хранятся только на этом телефоне.",
                 style = MaterialTheme.typography.bodySmall,
             )
         }

@@ -89,9 +89,70 @@ object Logic {
         val t = q.trim()
         if (t.isEmpty()) return emptyList()
         return store.records.filter { r ->
-            listOf(r.title, r.counterparty, r.number, r.period, r.notes, r.category, r.location, r.kind.ru)
+            listOf(r.title, r.counterparty, r.number, r.period, r.notes, r.category, r.location, r.kind.ru, placePath(store, r.placeId))
                 .any { it.contains(t, ignoreCase = true) } || r.files.any { it.name.contains(t, ignoreCase = true) }
         }.sortedByDescending { it.updated }
+    }
+
+    // ----- places -----
+    fun place(store: Store, id: String?): Place? = id?.let { pid -> store.places.firstOrNull { it.id == pid } }
+
+    fun placeLabel(p: Place): String {
+        val name = p.name.ifBlank { p.kind.ru }
+        return if (p.code.isNotBlank() && !name.contains(p.code)) "$name №${p.code}" else name
+    }
+
+    /** Places from the top down to [id]. */
+    fun placeChain(store: Store, id: String?): List<Place> {
+        val out = mutableListOf<Place>()
+        var cur = place(store, id)
+        var guard = 0
+        while (cur != null && guard++ < 50) {
+            out.add(0, cur)
+            cur = place(store, cur.parentId)
+        }
+        return out
+    }
+
+    fun placePath(store: Store, id: String?): String = placeChain(store, id).joinToString(" → ") { placeLabel(it) }
+
+    fun children(store: Store, id: String?): List<Place> =
+        store.places.filter { it.parentId == id }.sortedWith(compareBy<Place>({ it.kind.ordinal }, { it.code.toIntOrNull() ?: Int.MAX_VALUE }, { it.name }))
+
+    /** [id] and every place inside it. */
+    fun subtree(store: Store, id: String): Set<String> {
+        val out = mutableSetOf(id)
+        var frontier = listOf(id)
+        while (frontier.isNotEmpty()) {
+            val next = store.places.filter { it.parentId in frontier && it.id !in out }.map { it.id }
+            out += next
+            frontier = next
+        }
+        return out
+    }
+
+    fun recordsIn(store: Store, placeId: String, nested: Boolean): List<Rec> {
+        val ids = if (nested) subtree(store, placeId) else setOf(placeId)
+        return store.records.filter { it.placeId in ids }
+    }
+
+    /** All places as a flat list, in tree order, with their depth. */
+    fun placeTree(store: Store): List<Pair<Place, Int>> {
+        val out = mutableListOf<Pair<Place, Int>>()
+        fun walk(parent: String?, depth: Int) {
+            children(store, parent).forEach { p ->
+                out += p to depth
+                if (depth < 20) walk(p.id, depth + 1)
+            }
+        }
+        walk(null, 0)
+        return out
+    }
+
+    /** Next free sticker number among the places of the same kind in the same parent. */
+    fun nextCode(store: Store, parentId: String?, kind: PlaceKind): String {
+        val used = store.places.filter { it.parentId == parentId && it.kind == kind }.mapNotNull { it.code.toIntOrNull() }
+        return ((used.maxOrNull() ?: 0) + 1).toString()
     }
 
     fun linked(store: Store, r: Rec): List<Rec> {
@@ -114,6 +175,7 @@ object Logic {
         if (r.kind == Kind.PAYMENT) parts += if (r.paid) "оплачено ${Dates.fmt(r.date)}".trim() else "к оплате"
         else if (r.date != null) parts += Dates.fmt(r.date)
         if (r.files.isNotEmpty()) parts += "файлов: ${r.files.size}"
+        if (r.decision.isNotBlank()) parts += r.decision.lowercase()
         return parts.joinToString(" · ")
     }
 }
