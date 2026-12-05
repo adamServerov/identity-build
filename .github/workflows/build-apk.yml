@@ -28,16 +28,22 @@ jobs:
         run: ./gradlew --no-daemon assembleDebug
 
       - name: Rename APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk IdentityBuild.apk
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk IdentityBuild.apk
+          cp papka/build/outputs/apk/debug/papka-debug.apk Papka.apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: IdentityBuild-apk
-          path: IdentityBuild.apk
+          path: |
+            IdentityBuild.apk
+            Papka.apk
 
       - name: Publish as a release (direct download link)
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
           name: Identity Build ${{ github.run_number }}
-          files: IdentityBuild.apk
+          files: |
+            IdentityBuild.apk
+            Papka.apk

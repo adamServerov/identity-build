@@ -1,0 +1,95 @@
+package app.papka.data
+
+import kotlinx.serialization.Serializable
+
+@Serializable
+enum class Kind(val ru: String, val ruMany: String, val hint: String) {
+    DOCUMENT("Документ", "Документы", "Паспорт, СНИЛС, свидетельство, справка, полис"),
+    CONTRACT("Договор", "Договоры и основания", "То, из-за чего вы платите: договор, уведомление, решение"),
+    PAYMENT("Платёж", "Платежи", "Квитанция, чек об оплате, счёт к оплате"),
+    WARRANTY("Гарантия", "Гарантии и чеки", "Чек на покупку, гарантийный талон, заказ-наряд"),
+    THING("Вещь", "Вещи", "То, что у вас есть и что стоит учитывать"),
+}
+
+@Serializable
+enum class Repeat(val ru: String, val months: Int) {
+    NONE("Разово", 0),
+    MONTHLY("Каждый месяц", 1),
+    QUARTERLY("Раз в квартал", 3),
+    HALF_YEAR("Раз в полгода", 6),
+    YEARLY("Раз в год", 12),
+}
+
+/** A file attached to a record. [path] is relative to the app's files folder. */
+@Serializable
+data class Attachment(
+    val path: String,
+    val name: String,
+    val mime: String,
+    val added: String,
+)
+
+/** One entry: a document, contract, payment, warranty or thing. Dates are ISO (yyyy-MM-dd). */
+@Serializable
+data class Rec(
+    val id: String,
+    val kind: Kind = Kind.DOCUMENT,
+    val title: String = "",
+    val category: String = "",
+    /** Date of the document, of the contract, of the payment or of the purchase. */
+    val date: String? = null,
+    /** Money in kopecks. For a contract: the usual payment amount. */
+    val amountKop: Long? = null,
+    /** Who issued it / whom you pay / shop or service. */
+    val counterparty: String = "",
+    /** Document number, contract number or personal account number. */
+    val number: String = "",
+    /** For payments: the period paid for ("ноябрь 2026", "2025 год"). */
+    val period: String = "",
+    /** For payments: paid or still to pay. */
+    val paid: Boolean = true,
+    /** Expiry date, warranty end, "pay by" date, or the contract's next payment date. */
+    val dueDate: String? = null,
+    val repeat: Repeat = Repeat.NONE,
+    val remindDays: Int = 3,
+    /** For things and paper originals: where it is kept. */
+    val location: String = "",
+    val links: List<String> = emptyList(),
+    val files: List<Attachment> = emptyList(),
+    val notes: String = "",
+    val archived: Boolean = false,
+    val created: String = "",
+    val updated: String = "",
+)
+
+@Serializable
+data class Settings(
+    val remindersOn: Boolean = true,
+    val expiryWarnDays: Int = 30,
+)
+
+@Serializable
+data class Store(
+    val version: Int = 1,
+    val records: List<Rec> = emptyList(),
+    val categories: List<String> = Defaults.categories,
+    val settings: Settings = Settings(),
+)
+
+object Defaults {
+    val categories = listOf(
+        "ЖКХ и коммунальные услуги",
+        "Налоги и госпошлины",
+        "Автомобиль",
+        "Дом и недвижимость",
+        "Здоровье",
+        "Техника и покупки",
+        "Банк и кредиты",
+        "Страхование",
+        "Личные документы",
+        "Работа",
+        "Образование",
+        "Семья и дети",
+        "Прочее",
+    )
+}
