@@ -1,0 +1,342 @@
+{
+ "version": 1,
+ "days": [
+  {
+   "date": "2026-11-04",
+   "woke": true,
+   "sports": "REST",
+   "codeCore": true,
+   "leetCode": true,
+   "project": true,
+   "germanRead": true,
+   "germanWords": true,
+   "englishRead": true,
+   "codingMin": 60
+  },
+  {
+   "date": "2026-11-05",
+   "woke": true,
+   "sports": "Y"
+  },
+  {
+   "date": "2026-11-06",
+   "woke": false,
+   "sports": "REST",
+   "codingMin": 30
+  },
+  {
+   "date": "2026-11-07",
+   "woke": true,
+   "sports": "Y",
+   "codeCore": true,
+   "codingMin": 60
+  },
+  {
+   "date": "2026-11-08",
+   "woke": true,
+   "sports": "REST",
+   "codeCore": true,
+   "leetCode": true,
+   "project": true,
+   "germanRead": true,
+   "germanWords": true,
+   "englishRead": true,
+   "codingMin": 120
+  },
+  {
+   "date": "2026-11-09",
+   "woke": true,
+   "sports": "Y",
+   "codeCore": true,
+   "leetCode": true,
+   "project": true,
+   "germanRead": true,
+   "germanWords": true,
+   "englishRead": true,
+   "codingMin": 120,
+   "socialMin": 40
+  },
+  {
+   "date": "2026-11-10",
+   "woke": true,
+   "sports": "REST",
+   "codeCore": true,
+   "leetCode": true,
+   "project": true,
+   "germanRead": true,
+   "germanWords": true,
+   "englishRead": true,
+   "codingMin": 120
+  },
+  {
+   "date": "2026-11-11",
+   "woke": true,
+   "sports": "Y",
+   "codeCore": true,
+   "leetCode": true,
+   "project": true,
+   "germanRead": true,
+   "germanWords": true,
+   "englishRead": true,
+   "codingMin": 120
+  },
+  {
+   "date": "2026-11-12",
+   "woke": true,
+   "sports": "REST",
+   "codeCore": true,
+   "leetCode": true,
+   "project": true,
+   "germanRead": true,
+   "germanWords": true,
+   "englishRead": true,
+   "codingMin": 120
+  },
+  {
+   "date": "2026-11-13",
+   "woke": true,
+   "sports": "REST",
+   "codeCore": true,
+   "leetCode": true,
+   "project": true,
+   "germanRead": true,
+   "codingMin": 120
+  },
+  {
+   "date": "2026-11-14",
+   "woke": true,
+   "sports": "REST",
+   "codeCore": true,
+   "englishRead": true,
+   "manualBreach": true
+  },
+  {
+   "date": "2026-11-15",
+   "woke": true,
+   "sports": "REST",
+   "codeCore": true,
+   "leetCode": true,
+   "project": true,
+   "englishRead": true,
+   "codingMin": 120
+  },
+  {
+   "date": "2026-11-16",
+   "woke": true,
+   "sports": "REST",
+   "codeCore": true,
+   "leetCode": true,
+   "germanRead": true,
+   "englishRead": true,
+   "codingMin": 60
+  },
+  {
+   "date": "2026-11-17",
+   "woke": true,
+   "sports": "REST",
+   "codeCore": true,
+   "leetCode": true,
+   "germanRead": true,
+   "englishRead": true,
+   "codingMin": 60,
+   "manualBreach": true
+  },
+  {
+   "date": "2026-11-18",
+   "woke": true,
+   "sports": "REST"
+  },
+  {
+   "date": "2026-11-19",
+   "woke": true,
+   "sports": "Y",
+   "codeCore": true,
+   "leetCode": true,
+   "codingMin": 60
+  },
+  {
+   "date": "2026-11-20",
+   "woke": true,
+   "sports": "REST",
+   "codeCore": true,
+   "leetCode": true,
+   "germanRead": true,
+   "codingMin": 60
+  },
+  {
+   "date": "2026-11-21",
+   "woke": true,
+   "sports": "Y",
+   "codeCore": true,
+   "leetCode": true,
+   "germanRead": true,
+   "codingMin": 60
+  },
+  {
+   "date": "2026-11-22",
+   "woke": false,
+   "sports": "REST",
+   "codingMin": 30
+  },
+  {
+   "date": "2026-11-23",
+   "woke": false,
+   "sports": "N"
+  },
+  {
+   "date": "2026-11-24",
+   "woke": false,
+   "sports": "N"
+  },
+  {
+   "date": "2026-11-25",
+   "woke": false,
+   "sports": "N"
+  },
+  {
+   "date": "2026-11-26",
+   "woke": true,
+   "sports": "Y",
+   "codeCore": true,
+   "codingMin": 65
+  },
+  {
+   "date": "2026-11-27",
+   "woke": true,
+   "sports": "REST",
+   "codeCore": true,
+   "leetCode": true,
+   "germanRead": true,
+   "codingMin": 80
+  },
+  {
+   "date": "2026-11-28",
+   "woke": true,
+   "sports": "Y",
+   "codeCore": true,
+   "leetCode": true,
+   "codingMin": 120
+  },
+  {
+   "date": "2026-11-29",
+   "woke": true,
+   "sports": "REST",
+   "codeCore": true,
+   "leetCode": true,
+   "project": true,
+   "germanRead": true,
+   "germanWords": true,
+   "englishRead": true,
+   "codingMin": 120
+  },
+  {
+   "date": "2026-11-30",
+   "woke": true,
+   "sports": "REST",
+   "codeCore": true,
+   "leetCode": true,
+   "codingMin": 80
+  },
+  {
+   "date": "2026-12-01",
+   "woke": true,
+   "sports": "REST",
+   "codeCore": true,
+   "leetCode": true,
+   "project": true,
+   "codingMin": 140,
+   "manualBreach": true
+  },
+  {
+   "date": "2026-12-02",
+   "dayType": "NEUTRAL"
+  },
+  {
+   "date": "2026-12-03",
+   "dayType": "NEUTRAL"
+  }
+ ],
+ "operations": [
+  {
+   "id": "op9",
+   "name": "Operation Dawn",
+   "motto": "Bending reality via out of box action and sheer pressure",
+   "start": "2026-11-04",
+   "end": "2026-11-11",
+   "doneOverride": 2,
+   "totalOverride": 7,
+   "notes": "Closed 11.11 at 2 of 7 objectives."
+  },
+  {
+   "id": "op10",
+   "name": "Operation Mist",
+   "motto": "",
+   "start": "2026-11-11",
+   "end": "2026-11-18",
+   "doneOverride": 5,
+   "totalOverride": 7,
+   "notes": ""
+  },
+  {
+   "id": "op11",
+   "name": "Operation Recoil",
+   "motto": "",
+   "start": "2026-11-18",
+   "end": "2026-11-25",
+   "doneOverride": 0,
+   "totalOverride": 7,
+   "notes": ""
+  },
+  {
+   "id": "op12",
+   "name": "Operation Reinstate",
+   "motto": "Mobility and Swiftness",
+   "start": "2026-11-25",
+   "end": "2026-12-02",
+   "doneOverride": 4,
+   "totalOverride": 7,
+   "notes": "Closed 02.12 at 4 of 7 objectives; phone detox missed."
+  },
+  {
+   "id": "op13",
+   "name": "Operation Rise",
+   "motto": "Fighting Spirit",
+   "start": "2026-12-03",
+   "end": "2026-12-10",
+   "objectives": [
+    {
+     "id": "r0",
+     "text": "LeetCode SQL: 4 retention problems"
+    },
+    {
+     "id": "r1",
+     "text": "Finish Kaggle — Intro to Machine Learning"
+    },
+    {
+     "id": "r2",
+     "text": "First portfolio project, version 1: simple analysis on financial data, with SQL, pandas and charts"
+    },
+    {
+     "id": "r3",
+     "text": "Sort out the room: inventory possessions, get rid of unneeded things"
+    },
+    {
+     "id": "r4",
+     "text": "Write 80 words in German in the app"
+    },
+    {
+     "id": "r5",
+     "text": "Phone detox (rule 11): no Instagram, YouTube or other time-consuming apps"
+    },
+    {
+     "id": "r6",
+     "text": "Coding hours floor met, and at least 5 days non-Red"
+    }
+   ],
+   "notes": "Started 03.12.2026 at 12:22. 03.12 is Neutral: its morning came before the start."
+  }
+ ],
+ "items": [],
+ "docs": [],
+ "settings": {}
+}
