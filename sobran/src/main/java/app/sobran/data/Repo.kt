@@ -23,7 +23,12 @@ class Repo(private val ctx: Context) {
                 file.copyTo(File(ctx.filesDir, "sobran.unreadable.json"), overwrite = true)
             }
         }
-        return Store()
+        // A build can ship starting data (the personal version does); the empty version has none.
+        return try {
+            ctx.assets.open("seed.json").bufferedReader().use { decode(it.readText()) }
+        } catch (e: Exception) {
+            Store()
+        }
     }
 
     @Synchronized

@@ -1,0 +1,69 @@
+package app.sobran
+
+import android.content.Context
+import app.sobran.data.Repo
+import app.sobran.data.Store
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+
+/**
+ * The one copy of the data for the whole app process, shared by the phone UI
+ * and the PC server, so a change from either side shows up on the other.
+ */
+object Hub {
+    private lateinit var repo: Repo
+    lateinit var state: MutableStateFlow<Store>
+        private set
+    private val lock = Object()
+    @Volatile var version: Long = 0L
+        private set
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var saveJob: Job? = null
+
+    @Synchronized
+    fun init(ctx: Context) {
+        if (!::repo.isInitialized) {
+            repo = Repo(ctx.applicationContext)
+            state = MutableStateFlow(repo.load())
+        }
+    }
+
+    fun repo(): Repo = repo
+
+    fun update(f: (Store) -> Store) {
+        synchronized(lock) {
+            state.value = f(state.value)
+            version++
+            lock.notifyAll()
+        }
+        saveJob?.cancel()
+        saveJob = scope.launch {
+            delay(400)
+            repo.save(state.value)
+        }
+    }
+
+    fun flush() {
+        saveJob?.cancel()
+        val snapshot = state.value
+        scope.launch { repo.save(snapshot) }
+    }
+
+    /** Waits until the data changes after [since], or until [timeoutMs] passes. Returns the current version. */
+    fun waitForChange(since: Long, timeoutMs: Long): Long {
+        synchronized(lock) {
+            val end = System.currentTimeMillis() + timeoutMs
+            while (version <= since) {
+                val left = end - System.currentTimeMillis()
+                if (left <= 0) break
+                lock.wait(left)
+            }
+            return version
+        }
+    }
+}

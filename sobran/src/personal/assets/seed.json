@@ -1,0 +1,846 @@
+{
+ "version": 1,
+ "records": [],
+ "places": [],
+ "settings": {},
+ "habits": [
+  {
+   "id": "h_wake",
+   "name": "Подъём 5:00–5:35",
+   "type": "ANCHOR",
+   "allowRest": false,
+   "lightOk": false,
+   "archived": false
+  },
+  {
+   "id": "h_sport",
+   "name": "Спорт 15 минут",
+   "type": "ANCHOR",
+   "allowRest": true,
+   "lightOk": false,
+   "archived": false
+  },
+  {
+   "id": "h_core",
+   "name": "Код: основа 30 мин",
+   "type": "CORE",
+   "allowRest": false,
+   "lightOk": false,
+   "archived": false
+  },
+  {
+   "id": "h_leet",
+   "name": "LeetCode 30 мин",
+   "type": "CORE",
+   "allowRest": false,
+   "lightOk": false,
+   "archived": false
+  },
+  {
+   "id": "h_proj",
+   "name": "Проект 1 час",
+   "type": "CORE",
+   "allowRest": false,
+   "lightOk": false,
+   "archived": false
+  },
+  {
+   "id": "h_gread",
+   "name": "Немецкий: чтение 20 мин",
+   "type": "CORE",
+   "allowRest": false,
+   "lightOk": true,
+   "archived": false
+  },
+  {
+   "id": "h_gwords",
+   "name": "Немецкий: слова 10 мин",
+   "type": "CORE",
+   "allowRest": false,
+   "lightOk": true,
+   "archived": false
+  },
+  {
+   "id": "h_eng",
+   "name": "Английский: чтение 15 мин",
+   "type": "CORE",
+   "allowRest": false,
+   "lightOk": true,
+   "archived": false
+  }
+ ],
+ "days": [
+  {
+   "date": "2026-11-04",
+   "type": "NORMAL",
+   "marks": {
+    "h_wake": "DONE",
+    "h_sport": "REST",
+    "h_core": "DONE",
+    "h_leet": "DONE",
+    "h_proj": "DONE",
+    "h_gread": "DONE",
+    "h_gwords": "DONE",
+    "h_eng": "DONE"
+   },
+   "focusMin": 60,
+   "phoneMin": 0,
+   "breach": false,
+   "note": ""
+  },
+  {
+   "date": "2026-11-05",
+   "type": "NORMAL",
+   "marks": {
+    "h_wake": "DONE",
+    "h_sport": "DONE"
+   },
+   "focusMin": 0,
+   "phoneMin": 0,
+   "breach": false,
+   "note": ""
+  },
+  {
+   "date": "2026-11-06",
+   "type": "NORMAL",
+   "marks": {
+    "h_wake": "MISSED",
+    "h_sport": "REST"
+   },
+   "focusMin": 30,
+   "phoneMin": 0,
+   "breach": false,
+   "note": ""
+  },
+  {
+   "date": "2026-11-07",
+   "type": "NORMAL",
+   "marks": {
+    "h_wake": "DONE",
+    "h_sport": "DONE",
+    "h_core": "DONE"
+   },
+   "focusMin": 60,
+   "phoneMin": 0,
+   "breach": false,
+   "note": ""
+  },
+  {
+   "date": "2026-11-08",
+   "type": "NORMAL",
+   "marks": {
+    "h_wake": "DONE",
+    "h_sport": "REST",
+    "h_core": "DONE",
+    "h_leet": "DONE",
+    "h_proj": "DONE",
+    "h_gread": "DONE",
+    "h_gwords": "DONE",
+    "h_eng": "DONE"
+   },
+   "focusMin": 120,
+   "phoneMin": 0,
+   "breach": false,
+   "note": ""
+  },
+  {
+   "date": "2026-11-09",
+   "type": "NORMAL",
+   "marks": {
+    "h_wake": "DONE",
+    "h_sport": "DONE",
+    "h_core": "DONE",
+    "h_leet": "DONE",
+    "h_proj": "DONE",
+    "h_gread": "DONE",
+    "h_gwords": "DONE",
+    "h_eng": "DONE"
+   },
+   "focusMin": 120,
+   "phoneMin": 0,
+   "breach": true,
+   "note": ""
+  },
+  {
+   "date": "2026-11-10",
+   "type": "NORMAL",
+   "marks": {
+    "h_wake": "DONE",
+    "h_sport": "REST",
+    "h_core": "DONE",
+    "h_leet": "DONE",
+    "h_proj": "DONE",
+    "h_gread": "DONE",
+    "h_gwords": "DONE",
+    "h_eng": "DONE"
+   },
+   "focusMin": 120,
+   "phoneMin": 0,
+   "breach": false,
+   "note": ""
+  },
+  {
+   "date": "2026-11-11",
+   "type": "NORMAL",
+   "marks": {
+    "h_wake": "DONE",
+    "h_sport": "DONE",
+    "h_core": "DONE",
+    "h_leet": "DONE",
+    "h_proj": "DONE",
+    "h_gread": "DONE",
+    "h_gwords": "DONE",
+    "h_eng": "DONE"
+   },
+   "focusMin": 120,
+   "phoneMin": 0,
+   "breach": false,
+   "note": ""
+  },
+  {
+   "date": "2026-11-12",
+   "type": "NORMAL",
+   "marks": {
+    "h_wake": "DONE",
+    "h_sport": "REST",
+    "h_core": "DONE",
+    "h_leet": "DONE",
+    "h_proj": "DONE",
+    "h_gread": "DONE",
+    "h_gwords": "DONE",
+    "h_eng": "DONE"
+   },
+   "focusMin": 120,
+   "phoneMin": 0,
+   "breach": false,
+   "note": ""
+  },
+  {
+   "date": "2026-11-13",
+   "type": "NORMAL",
+   "marks": {
+    "h_wake": "DONE",
+    "h_sport": "REST",
+    "h_core": "DONE",
+    "h_leet": "DONE",
+    "h_proj": "DONE",
+    "h_gread": "DONE"
+   },
+   "focusMin": 120,
+   "phoneMin": 0,
+   "breach": false,
+   "note": ""
+  },
+  {
+   "date": "2026-11-14",
+   "type": "NORMAL",
+   "marks": {
+    "h_wake": "DONE",
+    "h_sport": "REST",
+    "h_core": "DONE",
+    "h_eng": "DONE"
+   },
+   "focusMin": 0,
+   "phoneMin": 0,
+   "breach": true,
+   "note": ""
+  },
+  {
+   "date": "2026-11-15",
+   "type": "NORMAL",
+   "marks": {
+    "h_wake": "DONE",
+    "h_sport": "REST",
+    "h_core": "DONE",
+    "h_leet": "DONE",
+    "h_proj": "DONE",
+    "h_eng": "DONE"
+   },
+   "focusMin": 120,
+   "phoneMin": 0,
+   "breach": false,
+   "note": ""
+  },
+  {
+   "date": "2026-11-16",
+   "type": "NORMAL",
+   "marks": {
+    "h_wake": "DONE",
+    "h_sport": "REST",
+    "h_core": "DONE",
+    "h_leet": "DONE",
+    "h_gread": "DONE",
+    "h_eng": "DONE"
+   },
+   "focusMin": 60,
+   "phoneMin": 0,
+   "breach": false,
+   "note": ""
+  },
+  {
+   "date": "2026-11-17",
+   "type": "NORMAL",
+   "marks": {
+    "h_wake": "DONE",
+    "h_sport": "REST",
+    "h_core": "DONE",
+    "h_leet": "DONE",
+    "h_gread": "DONE",
+    "h_eng": "DONE"
+   },
+   "focusMin": 60,
+   "phoneMin": 0,
+   "breach": true,
+   "note": ""
+  },
+  {
+   "date": "2026-11-18",
+   "type": "NORMAL",
+   "marks": {
+    "h_wake": "DONE",
+    "h_sport": "REST"
+   },
+   "focusMin": 0,
+   "phoneMin": 0,
+   "breach": false,
+   "note": ""
+  },
+  {
+   "date": "2026-11-19",
+   "type": "NORMAL",
+   "marks": {
+    "h_wake": "DONE",
+    "h_sport": "DONE",
+    "h_core": "DONE",
+    "h_leet": "DONE"
+   },
+   "focusMin": 60,
+   "phoneMin": 0,
+   "breach": false,
+   "note": ""
+  },
+  {
+   "date": "2026-11-20",
+   "type": "NORMAL",
+   "marks": {
+    "h_wake": "DONE",
+    "h_sport": "REST",
+    "h_core": "DONE",
+    "h_leet": "DONE",
+    "h_gread": "DONE"
+   },
+   "focusMin": 60,
+   "phoneMin": 0,
+   "breach": false,
+   "note": ""
+  },
+  {
+   "date": "2026-11-21",
+   "type": "NORMAL",
+   "marks": {
+    "h_wake": "DONE",
+    "h_sport": "DONE",
+    "h_core": "DONE",
+    "h_leet": "DONE",
+    "h_gread": "DONE"
+   },
+   "focusMin": 60,
+   "phoneMin": 0,
+   "breach": false,
+   "note": ""
+  },
+  {
+   "date": "2026-11-22",
+   "type": "NORMAL",
+   "marks": {
+    "h_wake": "MISSED",
+    "h_sport": "REST"
+   },
+   "focusMin": 30,
+   "phoneMin": 0,
+   "breach": false,
+   "note": ""
+  },
+  {
+   "date": "2026-11-23",
+   "type": "NORMAL",
+   "marks": {
+    "h_wake": "MISSED",
+    "h_sport": "MISSED"
+   },
+   "focusMin": 0,
+   "phoneMin": 0,
+   "breach": false,
+   "note": ""
+  },
+  {
+   "date": "2026-11-24",
+   "type": "NORMAL",
+   "marks": {
+    "h_wake": "MISSED",
+    "h_sport": "MISSED"
+   },
+   "focusMin": 0,
+   "phoneMin": 0,
+   "breach": false,
+   "note": ""
+  },
+  {
+   "date": "2026-11-25",
+   "type": "NORMAL",
+   "marks": {
+    "h_wake": "MISSED",
+    "h_sport": "MISSED"
+   },
+   "focusMin": 0,
+   "phoneMin": 0,
+   "breach": false,
+   "note": ""
+  },
+  {
+   "date": "2026-11-26",
+   "type": "NORMAL",
+   "marks": {
+    "h_wake": "DONE",
+    "h_sport": "DONE",
+    "h_core": "DONE"
+   },
+   "focusMin": 65,
+   "phoneMin": 0,
+   "breach": false,
+   "note": ""
+  },
+  {
+   "date": "2026-11-27",
+   "type": "NORMAL",
+   "marks": {
+    "h_wake": "DONE",
+    "h_sport": "REST",
+    "h_core": "DONE",
+    "h_leet": "DONE",
+    "h_gread": "DONE"
+   },
+   "focusMin": 80,
+   "phoneMin": 0,
+   "breach": false,
+   "note": ""
+  },
+  {
+   "date": "2026-11-28",
+   "type": "NORMAL",
+   "marks": {
+    "h_wake": "DONE",
+    "h_sport": "DONE",
+    "h_core": "DONE",
+    "h_leet": "DONE"
+   },
+   "focusMin": 120,
+   "phoneMin": 0,
+   "breach": false,
+   "note": ""
+  },
+  {
+   "date": "2026-11-29",
+   "type": "NORMAL",
+   "marks": {
+    "h_wake": "DONE",
+    "h_sport": "REST",
+    "h_core": "DONE",
+    "h_leet": "DONE",
+    "h_proj": "DONE",
+    "h_gread": "DONE",
+    "h_gwords": "DONE",
+    "h_eng": "DONE"
+   },
+   "focusMin": 120,
+   "phoneMin": 0,
+   "breach": false,
+   "note": ""
+  },
+  {
+   "date": "2026-11-30",
+   "type": "NORMAL",
+   "marks": {
+    "h_wake": "DONE",
+    "h_sport": "REST",
+    "h_core": "DONE",
+    "h_leet": "DONE"
+   },
+   "focusMin": 80,
+   "phoneMin": 0,
+   "breach": false,
+   "note": ""
+  },
+  {
+   "date": "2026-12-01",
+   "type": "NORMAL",
+   "marks": {
+    "h_wake": "DONE",
+    "h_sport": "REST",
+    "h_core": "DONE",
+    "h_leet": "DONE",
+    "h_proj": "DONE"
+   },
+   "focusMin": 140,
+   "phoneMin": 0,
+   "breach": true,
+   "note": ""
+  },
+  {
+   "date": "2026-12-02",
+   "type": "NEUTRAL",
+   "marks": {},
+   "focusMin": 0,
+   "phoneMin": 0,
+   "breach": false,
+   "note": ""
+  },
+  {
+   "date": "2026-12-03",
+   "type": "NORMAL",
+   "marks": {
+    "h_wake": "MISSED",
+    "h_sport": "MISSED"
+   },
+   "focusMin": 0,
+   "phoneMin": 0,
+   "breach": false,
+   "note": ""
+  },
+  {
+   "date": "2026-12-04",
+   "type": "NORMAL",
+   "marks": {
+    "h_wake": "DONE",
+    "h_sport": "SICK",
+    "h_core": "DONE",
+    "h_leet": "DONE",
+    "h_eng": "DONE"
+   },
+   "focusMin": 60,
+   "phoneMin": 0,
+   "breach": false,
+   "note": ""
+  },
+  {
+   "date": "2026-12-05",
+   "type": "NORMAL",
+   "marks": {
+    "h_wake": "DONE",
+    "h_sport": "SICK",
+    "h_core": "DONE",
+    "h_leet": "DONE"
+   },
+   "focusMin": 60,
+   "phoneMin": 0,
+   "breach": false,
+   "note": ""
+  },
+  {
+   "date": "2026-12-06",
+   "type": "NORMAL",
+   "marks": {
+    "h_wake": "DONE",
+    "h_sport": "DONE",
+    "h_core": "DONE",
+    "h_leet": "DONE"
+   },
+   "focusMin": 60,
+   "phoneMin": 0,
+   "breach": false,
+   "note": ""
+  }
+ ],
+ "missions": [
+  {
+   "id": "op9",
+   "name": "Operation Dawn",
+   "motto": "Bending reality via out of box action and sheer pressure",
+   "start": "2026-11-04",
+   "end": "2026-11-11",
+   "objectives": [
+    {
+     "id": "op9_0",
+     "text": "Цель выполнена (из старой таблицы)",
+     "done": true,
+     "doneDate": null
+    },
+    {
+     "id": "op9_1",
+     "text": "Цель выполнена (из старой таблицы)",
+     "done": true,
+     "doneDate": null
+    },
+    {
+     "id": "op9_2",
+     "text": "Цель не выполнена (из старой таблицы)",
+     "done": false,
+     "doneDate": null
+    },
+    {
+     "id": "op9_3",
+     "text": "Цель не выполнена (из старой таблицы)",
+     "done": false,
+     "doneDate": null
+    },
+    {
+     "id": "op9_4",
+     "text": "Цель не выполнена (из старой таблицы)",
+     "done": false,
+     "doneDate": null
+    },
+    {
+     "id": "op9_5",
+     "text": "Цель не выполнена (из старой таблицы)",
+     "done": false,
+     "doneDate": null
+    },
+    {
+     "id": "op9_6",
+     "text": "Цель не выполнена (из старой таблицы)",
+     "done": false,
+     "doneDate": null
+    }
+   ],
+   "notes": "Closed 11.11 at 2 of 7 objectives."
+  },
+  {
+   "id": "op10",
+   "name": "Operation Mist",
+   "motto": "",
+   "start": "2026-11-11",
+   "end": "2026-11-18",
+   "objectives": [
+    {
+     "id": "op10_0",
+     "text": "Цель выполнена (из старой таблицы)",
+     "done": true,
+     "doneDate": null
+    },
+    {
+     "id": "op10_1",
+     "text": "Цель выполнена (из старой таблицы)",
+     "done": true,
+     "doneDate": null
+    },
+    {
+     "id": "op10_2",
+     "text": "Цель выполнена (из старой таблицы)",
+     "done": true,
+     "doneDate": null
+    },
+    {
+     "id": "op10_3",
+     "text": "Цель выполнена (из старой таблицы)",
+     "done": true,
+     "doneDate": null
+    },
+    {
+     "id": "op10_4",
+     "text": "Цель выполнена (из старой таблицы)",
+     "done": true,
+     "doneDate": null
+    },
+    {
+     "id": "op10_5",
+     "text": "Цель не выполнена (из старой таблицы)",
+     "done": false,
+     "doneDate": null
+    },
+    {
+     "id": "op10_6",
+     "text": "Цель не выполнена (из старой таблицы)",
+     "done": false,
+     "doneDate": null
+    }
+   ],
+   "notes": ""
+  },
+  {
+   "id": "op11",
+   "name": "Operation Recoil",
+   "motto": "",
+   "start": "2026-11-18",
+   "end": "2026-11-25",
+   "objectives": [
+    {
+     "id": "op11_0",
+     "text": "Цель не выполнена (из старой таблицы)",
+     "done": false,
+     "doneDate": null
+    },
+    {
+     "id": "op11_1",
+     "text": "Цель не выполнена (из старой таблицы)",
+     "done": false,
+     "doneDate": null
+    },
+    {
+     "id": "op11_2",
+     "text": "Цель не выполнена (из старой таблицы)",
+     "done": false,
+     "doneDate": null
+    },
+    {
+     "id": "op11_3",
+     "text": "Цель не выполнена (из старой таблицы)",
+     "done": false,
+     "doneDate": null
+    },
+    {
+     "id": "op11_4",
+     "text": "Цель не выполнена (из старой таблицы)",
+     "done": false,
+     "doneDate": null
+    },
+    {
+     "id": "op11_5",
+     "text": "Цель не выполнена (из старой таблицы)",
+     "done": false,
+     "doneDate": null
+    },
+    {
+     "id": "op11_6",
+     "text": "Цель не выполнена (из старой таблицы)",
+     "done": false,
+     "doneDate": null
+    }
+   ],
+   "notes": ""
+  },
+  {
+   "id": "op12",
+   "name": "Operation Reinstate",
+   "motto": "Mobility and Swiftness",
+   "start": "2026-11-25",
+   "end": "2026-12-02",
+   "objectives": [
+    {
+     "id": "op12_0",
+     "text": "Цель выполнена (из старой таблицы)",
+     "done": true,
+     "doneDate": null
+    },
+    {
+     "id": "op12_1",
+     "text": "Цель выполнена (из старой таблицы)",
+     "done": true,
+     "doneDate": null
+    },
+    {
+     "id": "op12_2",
+     "text": "Цель выполнена (из старой таблицы)",
+     "done": true,
+     "doneDate": null
+    },
+    {
+     "id": "op12_3",
+     "text": "Цель выполнена (из старой таблицы)",
+     "done": true,
+     "doneDate": null
+    },
+    {
+     "id": "op12_4",
+     "text": "Цель не выполнена (из старой таблицы)",
+     "done": false,
+     "doneDate": null
+    },
+    {
+     "id": "op12_5",
+     "text": "Цель не выполнена (из старой таблицы)",
+     "done": false,
+     "doneDate": null
+    },
+    {
+     "id": "op12_6",
+     "text": "Цель не выполнена (из старой таблицы)",
+     "done": false,
+     "doneDate": null
+    }
+   ],
+   "notes": "Closed 02.12 at 4 of 7 objectives; phone detox missed."
+  },
+  {
+   "id": "op13",
+   "name": "Operation Rise",
+   "motto": "Fighting Spirit",
+   "start": "2026-12-03",
+   "end": "2026-12-10",
+   "objectives": [
+    {
+     "id": "r0",
+     "text": "LeetCode SQL: 4 retention problems",
+     "done": false,
+     "doneDate": null
+    },
+    {
+     "id": "r1",
+     "text": "Finish Kaggle — Intro to Machine Learning",
+     "done": true,
+     "doneDate": "2026-12-06"
+    },
+    {
+     "id": "r2",
+     "text": "First portfolio project, version 1: simple analysis on financial data, with SQL, pandas and charts",
+     "done": false,
+     "doneDate": null
+    },
+    {
+     "id": "r3",
+     "text": "Sort out the room: inventory possessions, get rid of unneeded things",
+     "done": false,
+     "doneDate": null
+    },
+    {
+     "id": "r4",
+     "text": "Write 80 words in German in the app",
+     "done": false,
+     "doneDate": null
+    },
+    {
+     "id": "r5",
+     "text": "Phone detox (rule 11): no Instagram, YouTube or other time-consuming apps",
+     "done": false,
+     "doneDate": null
+    },
+    {
+     "id": "r6",
+     "text": "Coding hours floor met, and at least 5 days non-Red",
+     "done": false,
+     "doneDate": null
+    }
+   ],
+   "notes": "Started 03.12.2026 at 12:22. 03.12 is Neutral: its morning came before the start."
+  }
+ ],
+ "rules": [
+  "Правило 1 (восстановление): если в дне не хватило одной задачи, а следующий день зелёный — он тоже зелёный.",
+  "Правило 2 (долг по коду): время сверх плана погашает недобор, но только за последние 7 дней.",
+  "Правило 3: сначала определи приоритет текущего дня.",
+  "Правило 4: нейтральный день объявляется в начале дня; он не оценивается и не прерывает серию.",
+  "Правило 5: в день без компьютера — немецкий и английский, 30/70.",
+  "Правило 6 (цвета дня): якоря — подъём 5:00–5:35 и спорт 15 мин. Отдых засчитывает спорт до 3 раз за 7 дней, болезнь — всегда.",
+  "Правило 7 (общение): до выполнения задач — буфер 30 минут; потом закончить 1 час кода и 20 минут немецкого. Время с R не считается.",
+  "Правило 8 (телефон утром): не больше 10 минут после подъёма; дольше — нарушение и срыв цели детокса.",
+  "Правило 9 (победа в операции): 70% целей (5 из 7) и не меньше 5 из 7 дней не красные.",
+  "Правило 10 (сон): в кровати к 20:20, если нет рабочих или семейных дел. Время с R — в приоритете.",
+  "Правило 11 (детокс): без Instagram, YouTube и других затягивающих приложений; WhatsApp и общение с R можно.",
+  "Правило 12 (нарушения): нарушение правил 7, 8 или 10 делает день красным."
+ ],
+ "tracker": {
+  "focusName": "Код",
+  "focusPlanMin": 120,
+  "phoneLimit": 10,
+  "breachMode": "RED",
+  "daysThreshold": 0.7142857142857143,
+  "objectivesThreshold": 0.7,
+  "restCap": 3,
+  "restCapFrom": "2026-12-03",
+  "debtWindow": 7,
+  "streakGoal": 40,
+  "trackStart": "2026-11-04",
+  "freeLabel": "Без никотина",
+  "freeSince": "2026-10-24",
+  "timerStart": null
+ }
+}

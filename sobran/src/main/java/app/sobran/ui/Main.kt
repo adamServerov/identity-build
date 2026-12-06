@@ -67,6 +67,7 @@ sealed interface Route {
     data object Rules : Route
     data object TrackerSettingsR : Route
     data object Backup : Route
+    data object Pc : Route
     /** Not a screen: switches to the Archive tab. */
     data object Archive : Route
 }
@@ -108,6 +109,7 @@ fun MainScreen(vm: AppVm) {
         Route.Rules -> "Правила"
         Route.TrackerSettingsR -> "Настройки дня и миссий"
         Route.Backup -> "Напоминания и копия"
+        Route.Pc -> "ПК-версия"
         Route.Archive -> "Архив"
     }
 
@@ -175,6 +177,7 @@ fun MainScreen(vm: AppVm) {
                 Route.Rules -> RulesScreen(vm, store)
                 Route.TrackerSettingsR -> TrackerSettingsScreen(vm, store)
                 Route.Backup -> BackupScreen(vm, store)
+                Route.Pc -> PcScreen()
                 Route.Archive -> {}
             }
         }
@@ -184,6 +187,7 @@ fun MainScreen(vm: AppVm) {
 @Composable
 private fun MoreMenu(store: Store, open: (Route) -> Unit) {
     val rows = listOf(
+        Triple("ПК-версия", "Таблица на компьютере, синхронно с телефоном", Route.Pc),
         Triple("Статистика", "Серии, привычки, миссии", Route.Stats),
         Triple("Привычки", "Якоря и задачи дня: ${store.habits.count { !it.archived }}", Route.Habits),
         Triple("Правила", "Ваш свод правил: ${store.rules.size}", Route.Rules),

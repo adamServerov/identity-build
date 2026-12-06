@@ -2,7 +2,6 @@ package app.sobran
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.viewModelScope
 import app.sobran.data.Dates
 import app.sobran.data.Day
 import app.sobran.data.Habit
@@ -27,27 +26,16 @@ import java.time.LocalDateTime
 import java.util.UUID
 
 class AppVm(app: Application) : AndroidViewModel(app) {
-    val repo = Repo(app)
-    private val _store = MutableStateFlow(repo.load())
-    val store: StateFlow<Store> = _store
-    private var saveJob: Job? = null
+    init { Hub.init(app) }
+    val repo: Repo get() = Hub.repo()
+    private val _store: MutableStateFlow<Store> get() = Hub.state
+    val store: StateFlow<Store> = Hub.state
 
     private fun now(): String = LocalDateTime.now().withNano(0).toString()
 
-    fun update(f: (Store) -> Store) {
-        _store.value = f(_store.value)
-        saveJob?.cancel()
-        saveJob = viewModelScope.launch(Dispatchers.IO) {
-            delay(400)
-            repo.save(_store.value)
-        }
-    }
+    fun update(f: (Store) -> Store) = Hub.update(f)
 
-    fun flush() {
-        saveJob?.cancel()
-        val snapshot = _store.value
-        viewModelScope.launch(Dispatchers.IO) { repo.save(snapshot) }
-    }
+    fun flush() = Hub.flush()
 
     fun get(id: String): Rec? = _store.value.records.firstOrNull { it.id == id }
 

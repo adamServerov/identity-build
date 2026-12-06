@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Собран — ПК</title>
+<style>
+:root{--bg:#0e0f13;--panel:#15171c;--panel2:#1c1f27;--line:#2a2d36;--text:#ecedf2;--muted:#9aa0ad;--violet:#7c5cff;--pink:#ff5ca8;--lime:#b8f34a;--green:#2fd682;--blue:#4f8bff;--red:#ff5c6c;--orange:#ffa43a;--grey:#8a8f9c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;align-items:center;gap:18px;padding:12px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:20}
+.logo{font-weight:900;font-size:20px;background:linear-gradient(90deg,var(--violet),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{background:none;border:0;color:var(--muted);padding:8px 14px;border-radius:999px;font:inherit;cursor:pointer}
+nav button.on{background:var(--panel2);color:var(--text);font-weight:600}
+.conn{margin-left:auto;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--red)}
+.dot.ok{background:var(--green);box-shadow:0 0 8px var(--green)}
+main{padding:16px 20px 60px}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-bottom:14px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:12px 14px}
+.tile b{display:block;font-size:26px;font-weight:900}
+.tile span{color:var(--muted);font-size:12px}
+.hero{background:linear-gradient(120deg,var(--violet),var(--pink));border-radius:22px;padding:16px 20px;margin-bottom:14px}
+.wrap{overflow:auto;max-height:calc(100vh - 210px);border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+table{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%}
+th,td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 8px;white-space:nowrap;vertical-align:middle}
+th{position:sticky;top:0;background:var(--panel2);font-weight:600;text-align:left;z-index:5;font-size:12px;color:var(--muted)}
+th.sticky,td.sticky{position:sticky;left:0;background:var(--panel2);z-index:6}
+th.sticky{z-index:7}
+tr:hover td{background:#1a1d24}
+tr:hover td.sticky{background:#22252e}
+td.status{font-weight:700;color:#0e0f13;text-align:center;border-radius:0}
+td.why{color:var(--muted);max-width:340px;overflow:hidden;text-overflow:ellipsis}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+tfoot td{position:sticky;bottom:0;background:var(--panel2);font-weight:700}
+input,select,textarea{background:transparent;color:var(--text);border:1px solid transparent;border-radius:8px;padding:4px 6px;font:inherit}
+input:hover,select:hover,textarea:hover{border-color:var(--line)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--violet);background:#0b0c10}
+select option{background:var(--panel)}
+input[type=number]{width:72px;text-align:right}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--violet)}
+.field{display:flex;flex-direction:column;gap:3px;margin-bottom:8px}
+.field label{font-size:12px;color:var(--muted)}
+.field input,.field select,.field textarea{border-color:var(--line);width:100%}
+.btn{background:var(--violet);color:#fff;border:0;border-radius:999px;padding:8px 16px;font:inherit;font-weight:600;cursor:pointer}
+.btn.ghost{background:var(--panel2);color:var(--text)}
+.btn.lime{background:var(--lime);color:#14161b}
+.btn.danger{background:transparent;color:var(--red);border:1px solid var(--red)}
+.btn.sm{padding:4px 10px;font-size:12px}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;color:#0e0f13}
+.split{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:14px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;position:sticky;top:76px;max-height:calc(100vh - 100px);overflow:auto}
+.muted{color:var(--muted)}
+a{color:var(--violet)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;cursor:pointer}
+.card:hover{border-color:var(--violet)}
+.days7{display:flex;gap:3px;margin:8px 0}
+.days7 i{flex:1;height:8px;border-radius:4px}
+.tree div{padding:6px 8px;border-radius:10px;cursor:pointer}
+.tree div:hover,.tree div.on{background:var(--panel2)}
+.ratebar{height:6px;background:var(--panel2);border-radius:3px;overflow:hidden;margin-top:4px}
+.ratebar i{display:block;height:6px}
+#login{max-width:360px;margin:12vh auto;text-align:center}
+#login input{font-size:32px;letter-spacing:10px;text-align:center;width:100%;border:1px solid var(--line);margin:14px 0}
+.hidden{display:none}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);padding:10px 16px;border-radius:999px}
+</style>
+</head>
+<body>
+<div id="login" class="hidden">
+  <div class="logo" style="font-size:36px">Собран</div>
+  <p class="muted">Откройте на телефоне «Ещё → ПК-версия» и введите код с экрана.</p>
+  <input id="pin" inputmode="numeric" maxlength="6" placeholder="••••••" autocomplete="off">
+  <button class="btn" onclick="login()">Войти</button>
+  <p id="loginErr" style="color:var(--red)"></p>
+</div>
+<div id="app" class="hidden">
+  <header>
+    <div class="logo">Собран</div>
+    <nav id="tabs"></nav>
+    <div class="conn"><div id="dot" class="dot"></div><span id="connText">подключение…</span></div>
+  </header>
+  <main id="main"></main>
+</div>
+<div id="toast" class="toast hidden"></div>
+<script>
+'use strict';
+let token = localStorage.getItem('sobran_token');
+let S = null, C = null, V = -1;
+let tab = localStorage.getItem('sobran_tab') || 'journal';
+let sel = {rec: null, mission: null, place: null};
+let filt = {mission: '', q: '', kind: '', cat: '', month: ''};
+let renderQueued = false;
+
+const TABS = [['journal','Дневник'],['missions','Миссии'],['archive','Архив'],['places','Места'],['payments','Платежи'],['stats','Статистика'],['settings','Настройки']];
+const KIND = {DOCUMENT:'Документ',CONTRACT:'Договор',PAYMENT:'Платёж',WARRANTY:'Гарантия',THING:'Вещь'};
+const PKIND = {ROOM:'Комната',FURNITURE:'Шкаф / мебель',SHELF:'Полка',DRAWER:'Ящик',BOX:'Коробка',FOLDER:'Папка с документами',OTHER:'Другое'};
+const MARK = {DONE:'✓ Сделано',MISSED:'✗ Пропуск',REST:'Отдых',SICK:'Болезнь'};
+const DTYPE = {NORMAL:'Обычный',NEUTRAL:'Нейтральный',LIGHT:'Лёгкий'};
+const REPEAT = {NONE:'Разово',MONTHLY:'Каждый месяц',QUARTERLY:'Раз в квартал',HALF_YEAR:'Раз в полгода',YEARLY:'Раз в год'};
+const COL = {GREEN:'#2fd682',GREEN_R:'#2fd682',BLUE:'#4f8bff',RED:'#ff5c6c',NEUTRAL:'#8a8f9c',MISSING:'#ffa43a',OPEN:'#2a2d36',PROGRESS:'#7c5cff'};
+const RESCOL = {'Победа':'#2fd682','Поражение':'#ff5c6c','Не завершена':'#ff5c6c','Идёт':'#7c5cff'};
+const WD = ['вс','пн','вт','ср','чт','пт','сб'];
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const fmtD = iso => iso ? iso.slice(8,10) + '.' + iso.slice(5,7) + '.' + iso.slice(0,4) : '';
+const rub = k => k == null ? '' : (k/100).toLocaleString('ru-RU', {maximumFractionDigits:2}) + ' ₽';
+const pct = x => x == null ? '—' : Math.round(x*100) + '%';
+const opts = (map, cur, empty) => (empty !== undefined ? `<option value="">${empty}</option>` : '') +
+  Object.entries(map).map(([k,v]) => `<option value="${esc(k)}"${k===cur?' selected':''}>${esc(v)}</option>`).join('');
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
+function toast(t){ const e=$('toast'); e.textContent=t; e.classList.remove('hidden'); clearTimeout(toast.h); toast.h=setTimeout(()=>e.classList.add('hidden'),2200); }
+
+// ---------- connection ----------
+async function api(path, o = {}) {
+  o.headers = Object.assign({'X-Token': token || ''}, o.headers || {});
+  const r = await fetch(path, o);
+  if (r.status === 401) { showLogin(); throw new Error('login'); }
+  return r;
+}
+async function op(body) {
+  const r = await api('/api/op', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+  const j = await r.json();
+  if (j.error) toast('Ошибка: ' + j.error);
+  return j;
+}
+function showLogin(){ $('app').classList.add('hidden'); $('login').classList.remove('hidden'); $('pin').focus(); }
+async function login(){
+  const r = await fetch('/api/login', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({pin: $('pin').value.trim()})});
+  if (!r.ok) { $('loginErr').textContent = 'Неверный код'; return; }
+  token = (await r.json()).token; localStorage.setItem('sobran_token', token);
+  $('login').classList.add('hidden'); start();
+}
+$('pin').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
+
+function setConn(ok){ $('dot').className = 'dot' + (ok ? ' ok' : ''); $('connText').textContent = ok ? 'синхронно с телефоном' : 'нет связи с телефоном'; }
+
+async function loop(){
+  while (true) {
+    try {
+      const r = await api('/api/state' + (V >= 0 ? '?since=' + V : ''));
+      const j = await r.json();
+      setConn(true);
+      if (j.version !== V || !S) { S = j.store; C = j.computed; V = j.version; queueRender(); }
+    } catch (e) {
+      if (e.message === 'login') return;
+      setConn(false); await sleep(3000);
+    }
+  }
+}
+function start(){ $('app').classList.remove('hidden'); renderTabs(); loop(); }
+
+// Re-render without losing the field being typed in.
+function queueRender(){
+  const a = document.activeElement;
+  if (a && a.dataset && a.dataset.k && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA') && a.type !== 'checkbox') {
+    if (!renderQueued) { renderQueued = true; a.addEventListener('blur', () => { renderQueued = false; render(); }, {once:true}); }
+    return;
+  }
+  render();
+}
+function renderTabs(){
+  $('tabs').innerHTML = TABS.map(([k,v]) => `<button class="${k===tab?'on':''}" onclick="go('${k}')">${v}</button>`).join('');
+}
+function go(t){ tab = t; localStorage.setItem('sobran_tab', t); renderTabs(); render(); }
+function render(){
+  if (!S) return;
+  const y = window.scrollY, w = document.querySelector('.wrap'), ws = w ? [w.scrollTop, w.scrollLeft] : null;
+  const f = {journal, missions, archive, places, payments, stats, settings}[tab] || journal;
+  $('main').innerHTML = f();
+  const w2 = document.querySelector('.wrap'); if (w2 && ws) { w2.scrollTop = ws[0]; w2.scrollLeft = ws[1]; }
+  window.scrollTo(0, y);
+}
+
+// ---------- helpers on data ----------
+const habits = () => S.habits.filter(h => !h.archived);
+const dayOf = d => S.days.find(x => x.date === d) || {date:d, type:'NORMAL', marks:{}, focusMin:0, phoneMin:0, breach:false, note:''};
+function saveDay(d, patch){ const x = Object.assign({}, dayOf(d), patch); op({op:'saveDay', value:x}); }
+function setMark(d, hid, m){ const x = dayOf(d); const marks = Object.assign({}, x.marks); if (m) marks[hid] = m; else delete marks[hid]; saveDay(d, {marks}); }
+const rec = id => S.records.find(r => r.id === id);
+function saveRec(id, patch){ const r = rec(id); if (!r) return; op({op:'saveRec', value: Object.assign({}, r, patch)}); }
+const placePath = id => id ? (C.paths[id] || '') : '';
+const title = r => r.title || (KIND[r.kind] + ' без названия');
+
+// ---------- Дневник ----------
+function journal(){
+  const hs = habits(), t = S.tracker, ms = S.missions;
+  let days = C.days.slice().reverse().filter(d => d.colour !== 'OPEN' || d.date === C.today);
+  if (filt.mission) { const m = ms.find(x => x.id === filt.mission); if (m) days = days.filter(d => d.date >= m.start && d.date < m.end); }
+  if (filt.month) days = days.filter(d => d.date.startsWith(filt.month));
+  const months = [...new Set(C.days.map(d => d.date.slice(0,7)))].reverse();
+  const head = `<tr><th class="sticky">Дата</th><th>Миссия</th><th>Тип дня</th>` +
+    hs.map(h => `<th title="${h.type==='ANCHOR'?'Якорь':'Задача'}" style="color:${h.type==='ANCHOR'?'var(--lime)':'var(--violet)'}">${esc(h.name)}</th>`).join('') +
+    `<th>${esc(t.focusName)}, мин</th>` + (t.phoneLimit > 0 ? `<th>Телефон</th>` : '') + `<th>Нарушение</th><th>Статус</th><th>Почему</th><th>Заметка</th></tr>`;
+  const rows = days.map(cd => {
+    const d = dayOf(cd.date), dt = new Date(cd.date + 'T00:00:00');
+    const cells = hs.map(h => {
+      const m = d.marks[h.id] || '';
+      if (h.type === 'ANCHOR') {
+        const allowed = Object.fromEntries(Object.entries(MARK).filter(([k]) => k !== 'REST' || h.allowRest));
+        return `<td><select onchange="setMark('${cd.date}','${h.id}',this.value)">${opts(allowed, m, '—')}</select></td>`;
+      }
+      return `<td style="text-align:center"><input type="checkbox" ${m==='DONE'?'checked':''} onchange="setMark('${cd.date}','${h.id}',this.checked?'DONE':'')"></td>`;
+    }).join('');
+    return `<tr><td class="sticky"><b>${fmtD(cd.date)}</b> <span class="muted">${WD[dt.getDay()]}</span></td>
+      <td class="muted">${esc(cd.mission)}</td>
+      <td><select onchange="saveDay('${cd.date}',{type:this.value})">${opts(DTYPE, d.type)}</select></td>${cells}
+      <td class="num"><input type="number" min="0" data-k="f${cd.date}" value="${d.focusMin||''}" onchange="saveDay('${cd.date}',{focusMin:+this.value||0})"></td>
+      ${t.phoneLimit > 0 ? `<td class="num"><input type="number" min="0" data-k="p${cd.date}" value="${d.phoneMin||''}" onchange="saveDay('${cd.date}',{phoneMin:+this.value||0})"></td>` : ''}
+      <td style="text-align:center"><input type="checkbox" ${d.breach?'checked':''} onchange="saveDay('${cd.date}',{breach:this.checked})"></td>
+      <td class="status" style="background:${COL[cd.colour]};${cd.colour==='OPEN'?'color:var(--muted)':''}">${esc(cd.colour==='OPEN'?'—':cd.label)}</td>
+      <td class="why" title="${esc(cd.why)}">${esc(cd.why)}</td>
+      <td><input data-k="n${cd.date}" value="${esc(d.note)}" style="width:220px" onchange="saveDay('${cd.date}',{note:this.value})"></td></tr>`;
+  }).join('');
+  const logged = days.filter(cd => !['OPEN','MISSING'].includes(cd.colour));
+  const foot = `<tr><td class="sticky">Итого (${logged.length} дн.)</td><td></td><td></td>` +
+    hs.map(h => { const n = logged.filter(cd => (dayOf(cd.date).marks[h.id]||'') === 'DONE').length; return `<td class="num">${n} · ${logged.length?Math.round(n*100/logged.length):0}%</td>`; }).join('') +
+    `<td class="num">${days.reduce((a,cd)=>a+(dayOf(cd.date).focusMin||0),0)}</td>` + (t.phoneLimit>0?'<td></td>':'') +
+    `<td></td><td>${['GREEN','BLUE','RED'].map(c => `<span class="pill" style="background:${COL[c]}">${logged.filter(cd=>cd.colour===c||(c==='GREEN'&&cd.colour==='GREEN_R')).length}</span>`).join(' ')}</td><td></td><td></td></tr>`;
+  return tiles() + `<div class="bar">
+      <select onchange="filt.mission=this.value;render()"><option value="">Все миссии</option>${ms.slice().reverse().map(m=>`<option value="${m.id}"${m.id===filt.mission?' selected':''}>${esc(m.name)}</option>`).join('')}</select>
+      <select onchange="filt.month=this.value;render()"><option value="">Все месяцы</option>${months.map(m=>`<option${m===filt.month?' selected':''}>${m}</option>`).join('')}</select>
+      <button class="btn ghost sm" onclick="csvJournal()">Скачать CSV (Excel)</button>
+      <span class="muted">Изменения сразу появляются на телефоне.</span></div>
+    <div class="wrap"><table><thead>${head}</thead><tbody>${rows}</tbody><tfoot>${foot}</tfoot></table></div>`;
+}
+function tiles(){
+  const t = S.tracker;
+  const free = t.freeLabel && t.freeSince ? Math.floor((new Date(C.today) - new Date(t.freeSince)) / 864e5) : null;
+  return `<div class="tiles">
+    <div class="tile"><span>Серия</span><b style="color:var(--lime)">${C.streak}</b><span>рекорд ${C.best} · цель ${t.streakGoal}</span></div>
+    <div class="tile"><span>${esc(t.focusName)} за 7 дней</span><b style="color:var(--violet)">${C.balance7==null?'—':(C.balance7>0?'+':'')+C.balance7}</b><span>мин к плану</span></div>
+    <div class="tile"><span>${esc(t.focusName)} всего</span><b>${Math.floor(C.focusTotalMin/60)} ч</b><span>${C.focusTotalMin%60} мин</span></div>
+    ${free!=null?`<div class="tile"><span>${esc(t.freeLabel)}</span><b style="color:var(--pink)">${free}</b><span>дней</span></div>`:''}
+    <div class="tile"><span>Требует внимания</span><b style="color:${C.alerts.length?'var(--orange)':'var(--green)'}">${C.alerts.length}</b><span>${esc(C.alerts[0]?C.alerts[0].title+' — '+C.alerts[0].text:'всё в порядке')}</span></div>
+  </div>`;
+}
+function csvJournal(){
+  const hs = habits();
+  const rows = [['Дата','Миссия','Тип дня',...hs.map(h=>h.name),S.tracker.focusName+', мин','Нарушение','Статус','Почему','Заметка']];
+  C.days.forEach(cd => { const d = dayOf(cd.date); if (cd.colour==='OPEN') return;
+    rows.push([fmtD(cd.date), cd.mission, DTYPE[d.type], ...hs.map(h => MARK[d.marks[h.id]]||''), d.focusMin||0, d.breach?'да':'', cd.label, cd.why, d.note]); });
+  download('dnevnik.csv', rows);
+}
+function download(name, rows){
+  const csv = '﻿' + rows.map(r => r.map(v => '"' + String(v ?? '').replace(/"/g,'""') + '"').join(';')).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv'})); a.download = name; a.click();
+}
+
+// ---------- Миссии ----------
+function missions(){
+  const ms = S.missions.slice().reverse();
+  const cards = ms.map(m => { const st = C.missions.find(x => x.id === m.id) || {};
+    let bars = ''; for (let d = new Date(m.start); d < new Date(m.end); d.setDate(d.getDate()+1)) { const iso = d.toISOString().slice(0,10); const cd = C.days.find(x => x.date === iso); bars += `<i style="background:${COL[cd?cd.colour:'OPEN']}"></i>`; }
+    return `<div class="card" onclick="sel.mission='${m.id}';render()" style="${sel.mission===m.id?'border-color:var(--violet)':''}">
+      <div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:16px">${esc(m.name)}</b><span class="pill" style="background:${RESCOL[st.result]||'#8a8f9c'}">${esc(st.result||'')}</span></div>
+      ${m.motto?`<div class="muted">«${esc(m.motto)}»</div>`:''}<div class="muted">${fmtD(m.start)} – ${fmtD(st.last||m.end)}</div>
+      <div class="days7">${bars}</div><div>Цели ${st.done??0}/${st.total??0} · З ${st.green??0} · С ${st.blue??0} · К ${st.red??0} · ${Math.floor((st.focusMin||0)/60)} ч</div></div>`; }).join('');
+  const m = S.missions.find(x => x.id === sel.mission);
+  const panel = m ? `<div class="panel">
+      <div class="field"><label>Название</label><input data-k="mn" value="${esc(m.name)}" onchange="saveMission('${m.id}',{name:this.value})"></div>
+      <div class="field"><label>Девиз</label><input data-k="mm" value="${esc(m.motto)}" onchange="saveMission('${m.id}',{motto:this.value})"></div>
+      <div class="bar"><div class="field"><label>Первый день</label><input type="date" value="${m.start}" onchange="saveMission('${m.id}',{start:this.value})"></div>
+      <div class="field"><label>Последний день</label><input type="date" value="${addDays(m.end,-1)}" onchange="saveMission('${m.id}',{end:addDays(this.value,1)})"></div></div>
+      <b>Цели</b>${m.objectives.map(o => `<div style="display:flex;gap:6px;align-items:center;margin:6px 0">
+        <input type="checkbox" ${o.done?'checked':''} onchange="setObj('${m.id}','${o.id}',{done:this.checked,doneDate:this.checked?C.today:null})">
+        <input data-k="o${o.id}" value="${esc(o.text)}" style="flex:1;border-color:var(--line)" onchange="setObj('${m.id}','${o.id}',{text:this.value})">
+        <button class="btn danger sm" onclick="delObj('${m.id}','${o.id}')">✕</button></div>`).join('')}
+      <button class="btn ghost sm" onclick="addObj('${m.id}')">+ цель</button>
+      <div class="field" style="margin-top:12px"><label>Заметки</label><textarea data-k="mt" rows="4" onchange="saveMission('${m.id}',{notes:this.value})">${esc(m.notes)}</textarea></div>
+      <button class="btn danger sm" onclick="if(confirm('Удалить миссию?')){op({op:'deleteMission',id:'${m.id}'});sel.mission=null}">Удалить миссию</button></div>` : `<div class="panel muted">Выберите миссию, чтобы изменить цели.</div>`;
+  return `<div class="bar"><button class="btn" onclick="newMission()">+ Новая миссия</button>
+    <span class="muted">Победа: ${Math.round(S.tracker.daysThreshold*7)} из 7 дней не красные и ${pct(S.tracker.objectivesThreshold)} целей.</span></div>
+    <div class="split"><div class="cards">${cards || '<div class="muted">Миссий пока нет.</div>'}</div>${panel}</div>`;
+}
+const addDays = (iso, n) => { const d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0,10); };
+function saveMission(id, patch){ const m = S.missions.find(x => x.id === id); op({op:'saveMission', value: Object.assign({}, m, patch)}); }
+function setObj(mid, oid, patch){ const m = S.missions.find(x => x.id === mid); saveMission(mid, {objectives: m.objectives.map(o => o.id === oid ? Object.assign({}, o, patch) : o)}); }
+function delObj(mid, oid){ const m = S.missions.find(x => x.id === mid); saveMission(mid, {objectives: m.objectives.filter(o => o.id !== oid)}); }
+function addObj(mid){ const m = S.missions.find(x => x.id === mid); saveMission(mid, {objectives: m.objectives.concat([{id: uid(), text:'', done:false, doneDate:null}])}); }
+async function newMission(){ const j = await op({op:'newMission'}); sel.mission = j.id; }
+
+// ---------- Архив ----------
+function archive(){
+  const q = filt.q.toLowerCase();
+  const list = S.records.filter(r => (!filt.kind || r.kind === filt.kind) && (!filt.cat || r.category === filt.cat) &&
+    (!q || [title(r), r.counterparty, r.number, r.notes, r.category, placePath(r.placeId), ...r.files.map(f=>f.name)].join(' ').toLowerCase().includes(q)))
+    .sort((a,b) => (b.updated||'').localeCompare(a.updated||''));
+  const alerts = C.alerts.length ? `<div class="hero"><b>Требует внимания: ${C.alerts.length}</b><br>${C.alerts.slice(0,5).map(a=>`<a style="color:#fff" href="#" onclick="sel.rec='${a.id}';render();return false">${esc(a.title)}</a> — ${esc(a.text)}`).join('<br>')}</div>` : '';
+  const rows = list.map(r => `<tr onclick="sel.rec='${r.id}';render()" style="cursor:pointer;${sel.rec===r.id?'outline:1px solid var(--violet)':''}">
+      <td class="sticky"><b>${esc(title(r))}</b></td><td>${KIND[r.kind]}</td><td>${esc(r.category)}</td><td class="muted">${esc(placePath(r.placeId))}</td>
+      <td>${fmtD(r.date)}</td><td class="num">${rub(r.amountKop)}</td><td>${esc(r.counterparty)}</td><td>${esc(r.number)}</td>
+      <td>${fmtD(r.dueDate)}</td><td>${r.kind==='PAYMENT'?(r.paid?'оплачено':'<span style="color:var(--orange)">к оплате</span>'):''}</td>
+      <td>${r.files.map(f=>`<a href="${fileUrl(f)}" target="_blank" onclick="event.stopPropagation()">${f.mime==='application/pdf'?'PDF':'файл'}</a>`).join(' ')}</td><td class="num">${r.links.length||''}</td></tr>`).join('');
+  const cats = Object.fromEntries(S.categories.map(c => [c,c]));
+  return alerts + `<div class="bar">
+      <input data-k="q" placeholder="Поиск…" value="${esc(filt.q)}" style="border-color:var(--line);width:240px" oninput="filt.q=this.value;clearTimeout(window.qh);window.qh=setTimeout(render,250)">
+      <select onchange="filt.kind=this.value;render()">${opts(KIND, filt.kind, 'Все типы')}</select>
+      <select onchange="filt.cat=this.value;render()">${opts(cats, filt.cat, 'Все разделы')}</select>
+      <button class="btn" onclick="newRec()">+ Новая запись</button>
+      <button class="btn ghost sm" onclick="csvArchive()">CSV</button>
+      <a class="btn ghost sm" href="/api/backup?t=${token}">Резервная копия (zip)</a></div>
+    <div class="split"><div class="wrap"><table><thead><tr><th class="sticky">Название</th><th>Тип</th><th>Раздел</th><th>Где лежит</th><th>Дата</th><th>Сумма</th><th>Контрагент</th><th>Номер</th><th>Срок</th><th>Оплата</th><th>Файлы</th><th>Связи</th></tr></thead>
+    <tbody>${rows || '<tr><td colspan="12" class="muted">Записей нет. Сканируйте документы на телефоне или нажмите «Новая запись».</td></tr>'}</tbody></table></div>${recPanel()}</div>`;
+}
+const fileUrl = f => '/files/' + encodeURI(f.path) + '?t=' + token;
+function recPanel(){
+  const r = rec(sel.rec);
+  if (!r) return `<div class="panel muted">Выберите запись слева.</div>`;
+  const cats = Object.fromEntries(S.categories.map(c => [c,c]));
+  const places = Object.fromEntries(Object.entries(C.paths).sort((a,b)=>a[1].localeCompare(b[1])));
+  const linked = r.links.map(rec).filter(Boolean);
+  const others = S.records.filter(o => o.id !== r.id && !r.links.includes(o.id));
+  const f = (label, key, type='text') => `<div class="field"><label>${label}</label><input type="${type}" data-k="r${key}" value="${esc(r[key]??'')}" onchange="saveRec('${r.id}',{${key}:this.value||${type==='date'?'null':"''"}})"></div>`;
+  return `<div class="panel">
+    <div class="field"><label>Тип</label><select onchange="saveRec('${r.id}',{kind:this.value})">${opts(KIND, r.kind)}</select></div>
+    ${f('Название','title')}
+    <div class="field"><label>Раздел</label><select onchange="saveRec('${r.id}',{category:this.value})">${opts(cats, r.category, '—')}</select></div>
+    <div class="field"><label>Где лежит</label><select onchange="op({op:'setPlace',rec:'${r.id}',placeId:this.value||null})">${opts(places, r.placeId||'', 'Не указано')}</select></div>
+    ${f('Контрагент / кем выдан','counterparty')}${f('Номер / лицевой счёт','number')}
+    <div class="bar">${f('Дата','date','date')}${f('Срок / следующий платёж','dueDate','date')}</div>
+    <div class="field"><label>Сумма, ₽</label><input data-k="ramt" value="${r.amountKop==null?'':(r.amountKop/100)}" onchange="saveRec('${r.id}',{amountKop:this.value===''?null:Math.round(parseFloat(this.value.replace(',','.').replace(/\\s/g,''))*100)})"></div>
+    ${r.kind==='PAYMENT'?`${f('За период','period')}<label><input type="checkbox" ${r.paid?'checked':''} onchange="saveRec('${r.id}',{paid:this.checked})"> Оплачено</label>`:''}
+    ${r.kind==='CONTRACT'?`<div class="field"><label>Как часто платить</label><select onchange="saveRec('${r.id}',{repeat:this.value})">${opts(REPEAT, r.repeat)}</select></div>
+      <button class="btn lime sm" onclick="recordPayment('${r.id}')">Записать оплату</button>`:''}
+    <div class="field" style="margin-top:10px"><label>Файлы</label>${r.files.map(x=>`<div><a href="${fileUrl(x)}" target="_blank">${esc(x.name)}</a> <span class="muted">${fmtD(x.added)}</span></div>`).join('') || '<span class="muted">нет</span>'}
+      <input type="file" multiple onchange="upload('${r.id}',this.files)"></div>
+    <div class="field"><label>Связанные записи</label>${linked.map(o=>`<div><a href="#" onclick="sel.rec='${o.id}';render();return false">${esc(title(o))}</a> <span class="muted">${KIND[o.kind]}</span> <button class="btn danger sm" onclick="op({op:'unlink',a:'${r.id}',b:'${o.id}'})">✕</button></div>`).join('') || '<span class="muted">нет</span>'}
+      <select onchange="if(this.value)op({op:'link',a:'${r.id}',b:this.value})"><option value="">+ связать с…</option>${others.map(o=>`<option value="${o.id}">${esc(KIND[o.kind]+': '+title(o))}</option>`).join('')}</select></div>
+    <div class="field"><label>Заметки</label><textarea data-k="rnotes" rows="4" onchange="saveRec('${r.id}',{notes:this.value})">${esc(r.notes)}</textarea></div>
+    <button class="btn danger sm" onclick="if(confirm('Удалить запись и её файлы?')){op({op:'deleteRec',id:'${r.id}'});sel.rec=null}">Удалить запись</button></div>`;
+}
+async function newRec(){ const j = await op({op:'newRec', kind: filt.kind || 'DOCUMENT', category: filt.cat}); sel.rec = j.id; }
+async function recordPayment(id){ const j = await op({op:'recordPayment', id}); if (j.id) { sel.rec = j.id; toast('Платёж записан'); } }
+async function upload(id, files){
+  for (const f of files) {
+    await api('/api/upload?rec=' + id + '&name=' + encodeURIComponent(f.name), {method:'POST', headers:{'Content-Type': f.type || 'application/octet-stream'}, body: f});
+  }
+  toast('Файлы загружены на телефон');
+}
+function csvArchive(){
+  const rows = [['Тип','Название','Раздел','Где лежит','Дата','Сумма','Контрагент','Номер','Срок','Файлов']];
+  S.records.forEach(r => rows.push([KIND[r.kind], title(r), r.category, placePath(r.placeId), fmtD(r.date), r.amountKop==null?'':r.amountKop/100, r.counterparty, r.number, fmtD(r.dueDate), r.files.length]));
+  download('arhiv.csv', rows);
+}
+
+// ---------- Места ----------
+function places(){
+  const kids = pid => S.places.filter(p => (p.parentId||null) === pid);
+  const label = p => (p.name || PKIND[p.kind]) + (p.code && !(p.name||'').includes(p.code) ? ' №' + p.code : '');
+  const tree = (pid, depth) => kids(pid).map(p => `<div class="${sel.place===p.id?'on':''}" style="padding-left:${8+depth*18}px" onclick="sel.place='${p.id}';render()">${esc(label(p))} <span class="muted">${PKIND[p.kind]} · ${S.records.filter(r=>r.placeId===p.id).length}</span></div>` + tree(p.id, depth+1)).join('');
+  const p = S.places.find(x => x.id === sel.place);
+  let panel = '<div class="panel muted">Выберите место.</div>';
+  if (p) {
+    const inside = S.records.filter(r => r.placeId === p.id);
+    panel = `<div class="panel"><div class="muted">${esc(C.paths[p.id]||'')}</div>
+      <div class="field"><label>Название</label><input data-k="pn" value="${esc(p.name)}" onchange="savePlace('${p.id}',{name:this.value})"></div>
+      <div class="bar"><div class="field"><label>Номер на стикере</label><input data-k="pc" value="${esc(p.code)}" onchange="savePlace('${p.id}',{code:this.value})"></div>
+      <div class="field"><label>Что это</label><select onchange="savePlace('${p.id}',{kind:this.value})">${opts(PKIND,p.kind)}</select></div></div>
+      <div class="bar"><select id="addKind">${opts(PKIND,'DRAWER')}</select><button class="btn sm" onclick="addPlace('${p.id}')">+ внутрь</button></div>
+      <b>Содержимое (${inside.length})</b>${inside.map(r=>`<div><a href="#" onclick="tab='archive';sel.rec='${r.id}';renderTabs();render();return false">${esc(title(r))}</a> <span class="muted">${KIND[r.kind]}${r.decision?' · '+esc(r.decision):''}</span></div>`).join('') || '<div class="muted">пусто</div>'}
+      <div class="field" style="margin-top:10px"><label>Заметки</label><textarea data-k="pt" rows="3" onchange="savePlace('${p.id}',{notes:this.value})">${esc(p.notes)}</textarea></div>
+      <button class="btn danger sm" onclick="if(confirm('Удалить место? Содержимое переместится уровнем выше.')){op({op:'deletePlace',id:'${p.id}'});sel.place=null}">Удалить место</button></div>`;
+  }
+  return `<div class="bar"><select id="addTopKind">${opts(PKIND,'ROOM')}</select><button class="btn" onclick="addPlace(null)">+ Новое место</button>
+    <span class="muted">Номер места пишите на стикере — поиск подскажет, где что лежит.</span></div>
+    <div class="split"><div class="panel tree" style="position:static;max-height:none">${tree(null,0) || '<span class="muted">Мест пока нет.</span>'}</div>${panel}</div>`;
+}
+function savePlace(id, patch){ const p = S.places.find(x => x.id === id); op({op:'savePlace', value: Object.assign({}, p, patch)}); }
+async function addPlace(parentId){ const k = (parentId ? $('addKind') : $('addTopKind')).value; const j = await op({op:'addPlace', parentId, kind:k}); sel.place = j.id; }
+
+// ---------- Платежи ----------
+function payments(){
+  const pays = S.records.filter(r => r.kind === 'PAYMENT');
+  const year = C.today.slice(0,4);
+  const contracts = S.records.filter(r => r.kind === 'CONTRACT' && r.repeat !== 'NONE');
+  const unpaid = pays.filter(r => !r.paid);
+  const months = {};
+  pays.filter(r => r.paid).forEach(r => { const m = (r.date||'0000-00').slice(0,7); (months[m] = months[m] || []).push(r); });
+  const yearSum = pays.filter(r => r.paid && (r.date||'').startsWith(year)).reduce((a,r)=>a+(r.amountKop||0),0);
+  const byCat = {}; pays.filter(r => r.paid && (r.date||'').startsWith(year)).forEach(r => byCat[r.category||'Без раздела'] = (byCat[r.category||'Без раздела']||0) + (r.amountKop||0));
+  const row = r => `<tr onclick="tab='archive';sel.rec='${r.id}';renderTabs();render()" style="cursor:pointer"><td class="sticky">${esc(title(r))}</td><td>${esc(r.category)}</td><td>${esc(r.period)}</td><td>${fmtD(r.date)}</td><td>${fmtD(r.dueDate)}</td><td class="num">${rub(r.amountKop)}</td></tr>`;
+  return `<div class="tiles"><div class="tile"><span>Оплачено в ${year}</span><b>${rub(yearSum)||'0 ₽'}</b></div>
+      ${Object.entries(byCat).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([c,v])=>`<div class="tile"><span>${esc(c)}</span><b style="font-size:20px">${rub(v)}</b></div>`).join('')}</div>
+    ${contracts.length?`<h3>Регулярные платежи</h3><div class="wrap" style="max-height:none"><table><thead><tr><th class="sticky">Договор</th><th>Раздел</th><th>Как часто</th><th>Следующий</th><th>Сумма</th><th></th></tr></thead><tbody>
+      ${contracts.map(c=>`<tr><td class="sticky">${esc(title(c))}</td><td>${esc(c.category)}</td><td>${REPEAT[c.repeat]}</td><td>${fmtD(c.dueDate)}</td><td class="num">${rub(c.amountKop)}</td><td><button class="btn lime sm" onclick="recordPayment('${c.id}')">Записать оплату</button></td></tr>`).join('')}</tbody></table></div>`:''}
+    ${unpaid.length?`<h3 style="color:var(--orange)">К оплате</h3><div class="wrap" style="max-height:none"><table><tbody>${unpaid.map(row).join('')}</tbody></table></div>`:''}
+    <h3>По месяцам</h3>${Object.keys(months).sort().reverse().map(m=>`<h4>${m} — ${rub(months[m].reduce((a,r)=>a+(r.amountKop||0),0))}</h4>
+      <div class="wrap" style="max-height:none"><table><thead><tr><th class="sticky">Платёж</th><th>Раздел</th><th>Период</th><th>Оплачен</th><th>Срок</th><th>Сумма</th></tr></thead><tbody>${months[m].map(row).join('')}</tbody></table></div>`).join('') || '<p class="muted">Платежей пока нет.</p>'}`;
+}
+
+// ---------- Статистика ----------
+function stats(){
+  return tiles() + `<div class="split" style="grid-template-columns:1fr 1fr">
+    <div class="panel" style="position:static"><h3 style="margin-top:0">Привычки: эта неделя · прошлая</h3>${C.rates.map(r=>{ const h=S.habits.find(x=>x.id===r.habitId)||{}; return `<div style="margin:10px 0"><div style="display:flex;justify-content:space-between"><span>${esc(r.name)}</span><b>${pct(r.last7)} · ${pct(r.prev7)}</b></div><div class="ratebar"><i style="width:${Math.round((r.last7||0)*100)}%;background:${h.type==='ANCHOR'?'var(--lime)':'var(--violet)'}"></i></div></div>`; }).join('')}
+      <h3>Дни</h3>${Object.entries(C.overall).map(([k,v])=>`<div style="display:flex;justify-content:space-between"><span>${esc(k)}</span><b>${v}</b></div>`).join('')}</div>
+    <div class="panel" style="position:static"><h3 style="margin-top:0">Миссии</h3>${S.missions.slice().reverse().map(m=>{const st=C.missions.find(x=>x.id===m.id)||{};return `<div style="display:flex;justify-content:space-between;margin:8px 0;gap:8px"><span>${esc(m.name)} <span class="muted">${st.green+st.blue} из ${7-(st.neutral||0)} · цели ${st.done}/${st.total}</span></span><span class="pill" style="background:${RESCOL[st.result]||'#8a8f9c'}">${esc(st.result)}</span></div>`}).join('') || '<span class="muted">нет</span>'}</div></div>`;
+}
+
+// ---------- Настройки ----------
+function settings(){
+  const t = S.tracker;
+  const hrow = h => `<tr><td class="sticky"><input data-k="h${h.id}" value="${esc(h.name)}" style="width:260px" onchange="saveHabit('${h.id}',{name:this.value})"></td>
+    <td><select onchange="saveHabit('${h.id}',{type:this.value})">${opts({ANCHOR:'Якорь',CORE:'Задача'},h.type)}</select></td>
+    <td style="text-align:center"><input type="checkbox" ${h.allowRest?'checked':''} onchange="saveHabit('${h.id}',{allowRest:this.checked})"></td>
+    <td style="text-align:center"><input type="checkbox" ${h.lightOk?'checked':''} onchange="saveHabit('${h.id}',{lightOk:this.checked})"></td>
+    <td style="text-align:center"><input type="checkbox" ${h.archived?'checked':''} onchange="saveHabit('${h.id}',{archived:this.checked})"></td>
+    <td><button class="btn danger sm" onclick="if(confirm('Удалить привычку?'))op({op:'deleteHabit',id:'${h.id}'})">✕</button></td></tr>`;
+  const num = (label, key, mul=1) => `<div class="field"><label>${label}</label><input type="number" data-k="t${key}" value="${Math.round((t[key]||0)*mul)}" onchange="setTracker({${key}:(+this.value||0)/${mul}})"></div>`;
+  return `<div class="split" style="grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)">
+    <div><h3 style="margin-top:0">Привычки</h3><div class="wrap" style="max-height:none"><table><thead><tr><th class="sticky">Название</th><th>Вид</th><th>Можно «Отдых»</th><th>В лёгкий день</th><th>На паузе</th><th></th></tr></thead>
+      <tbody>${S.habits.map(hrow).join('')}</tbody></table></div><button class="btn sm" style="margin-top:8px" onclick="op({op:'newHabit'})">+ привычка</button>
+      <h3>Правила</h3>${S.rules.map((r,i)=>`<div style="display:flex;gap:6px;margin:6px 0"><b style="color:var(--violet);width:22px">${i+1}.</b><textarea data-k="rule${i}" rows="2" style="flex:1;border-color:var(--line)" onchange="setRule(${i},this.value)">${esc(r)}</textarea><button class="btn danger sm" onclick="op({op:'setRules',value:S.rules.filter((_,j)=>j!==${i})})">✕</button></div>`).join('')}
+      <button class="btn ghost sm" onclick="op({op:'setRules',value:S.rules.concat([''])})">+ правило</button></div>
+    <div class="panel" style="position:static"><h3 style="margin-top:0">День и миссии</h3>
+      <div class="field"><label>Главное дело (фокус)</label><input data-k="tfn" value="${esc(t.focusName)}" onchange="setTracker({focusName:this.value})"></div>
+      ${num('План фокуса на обычный день, мин','focusPlanMin')}${num('Окно погашения недобора, дней','debtWindow')}${num('Отдых для якорей: не больше за 7 дней','restCap')}
+      ${num('Лимит телефона утром, мин (0 — не следить)','phoneLimit')}${num('Цель серии, дней','streakGoal')}
+      ${num('Не красных дней из 7 для победы','daysThreshold',7)}${num('Выполнить целей, %','objectivesThreshold',100)}
+      <div class="field"><label>Счётчик «без…»</label><input data-k="tfl" value="${esc(t.freeLabel)}" onchange="setTracker({freeLabel:this.value})"></div>
+      <div class="field"><label>С какого дня</label><input type="date" value="${t.freeSince||''}" onchange="setTracker({freeSince:this.value||null})"></div>
+      <a class="btn ghost sm" href="/api/backup?t=${token}">Скачать резервную копию всего (zip)</a></div></div>`;
+}
+function saveHabit(id, patch){ const h = S.habits.find(x => x.id === id); op({op:'saveHabit', value: Object.assign({}, h, patch)}); }
+function setTracker(patch){ op({op:'setTracker', value: Object.assign({}, S.tracker, patch)}); }
+function setRule(i, v){ const r = S.rules.slice(); r[i] = v; op({op:'setRules', value:r}); }
+
+if (token) start(); else showLogin();
+</script>
+</body>
+</html>

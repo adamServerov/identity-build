@@ -41,5 +41,34 @@ tap "Привычки";  show "Привычки"; back
 tap "Статистика"; show "Статистика"; back
 tap "Правила";   show "Правила"; back
 tap "Сегодня";   show "Сегодня снова"
+# ---- PC version: switch it on, then talk to it like the PC browser would ----
+tap "Ещё"; tap "ПК-версия"; tap "Включить"; sleep 3
+show "ПК-версия включена"
+PIN=$(python3 -c "import re;x=open('ui.xml',encoding='utf-8').read();m=re.search(r'text=\"(\d{6})\"',x);print(m.group(1) if m else '')")
+echo "PIN=$PIN"
+adb forward tcp:8765 tcp:8765
+echo "===== PC: page =====";  curl -s -m 10 http://localhost:8765/ | head -c 120; echo
+TOKEN=$(curl -s -m 10 -X POST -H 'Content-Type: application/json' -d "{\"pin\":\"$PIN\"}" http://localhost:8765/api/login | python3 -c "import sys,json;print(json.load(sys.stdin).get('token',''))")
+echo "TOKEN=${TOKEN:0:8}..."
+echo "===== PC: wrong pin =====";  curl -s -m 10 -X POST -d '{"pin":"000000"}' http://localhost:8765/api/login; echo
+echo "===== PC: state ====="
+curl -s -m 10 -H "X-Token: $TOKEN" http://localhost:8765/api/state | python3 -c "import sys,json;j=json.load(sys.stdin);print('version',j['version'],'habits',len(j['store']['habits']),'days',len(j['computed']['days']),'missions',len(j['store']['missions']))"
+TODAY=$(date +%F)
+echo "===== PC: write focus minutes for today ====="
+curl -s -m 10 -X POST -H "X-Token: $TOKEN" -H 'Content-Type: application/json' -d "{\"op\":\"saveDay\",\"value\":{\"date\":\"$TODAY\",\"type\":\"NORMAL\",\"marks\":{\"h_wake\":\"DONE\",\"h_sport\":\"DONE\"},\"focusMin\":47,\"phoneMin\":0,\"breach\":false,\"note\":\"с компьютера\"}}" http://localhost:8765/api/op; echo
+echo "===== PC: new record + upload a file ====="
+RID=$(curl -s -m 10 -X POST -H "X-Token: $TOKEN" -H 'Content-Type: application/json' -d '{"op":"newRec","kind":"DOCUMENT","category":"Налоги и госпошлины"}' http://localhost:8765/api/op | python3 -c "import sys,json;print(json.load(sys.stdin)['id'])")
+echo "%PDF-1.4 test" > t.pdf
+curl -s -m 10 -X POST -H "X-Token: $TOKEN" -H 'Content-Type: application/pdf' --data-binary @t.pdf "http://localhost:8765/api/upload?rec=$RID&name=test.pdf"; echo
+curl -s -m 10 -H "X-Token: $TOKEN" http://localhost:8765/api/state | python3 -c "
+import sys,json;j=json.load(sys.stdin);r=[x for x in j['store']['records'] if x['id']=='$RID'][0]
+print('record files',len(r['files']),r['files'][0]['path'] if r['files'] else '')
+d=[x for x in j['store']['days'] if x['date']=='$TODAY'];print('today focus',d[0]['focusMin'] if d else None)"
+echo "===== PC: live wait (should return after a change) ====="
+V=$(curl -s -m 10 -H "X-Token: $TOKEN" http://localhost:8765/api/state | python3 -c "import sys,json;print(json.load(sys.stdin)['version'])")
+( sleep 2; curl -s -m 10 -X POST -H "X-Token: $TOKEN" -H 'Content-Type: application/json' -d '{"op":"addCategory","name":"Тест"}' http://localhost:8765/api/op >/dev/null ) &
+START=$(date +%s); curl -s -m 30 -H "X-Token: $TOKEN" "http://localhost:8765/api/state?since=$V" | python3 -c "import sys,json;print('woke with version',json.load(sys.stdin)['version'])"; echo "waited $(( $(date +%s) - START )) s (about 2 expected)"
+adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 2
+tap "Сегодня"; show "Сегодня после записи с ПК (ждём 47 мин)"
 echo "===== CRASHES ====="
 adb logcat -d -b crash

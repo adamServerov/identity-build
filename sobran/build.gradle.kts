@@ -17,6 +17,17 @@ android {
         versionName = "1.0"
     }
 
+    flavorDimensions += "data"
+    productFlavors {
+        create("clean") {
+            dimension = "data"
+        }
+        create("personal") {
+            dimension = "data"
+            applicationIdSuffix = ".me"
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
@@ -54,4 +65,6 @@ dependencies {
     implementation("androidx.work:work-runtime-ktx:2.10.1")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
     implementation("com.google.android.gms:play-services-mlkit-document-scanner:16.0.0")
+    // Tiny web server for the PC version (serves the page and the data over Wi-Fi)
+    implementation("org.nanohttpd:nanohttpd:2.3.1")
 }

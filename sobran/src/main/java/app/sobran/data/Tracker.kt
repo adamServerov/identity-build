@@ -65,6 +65,8 @@ data class TrackerSettings(
     val daysThreshold: Double = 5.0 / 7.0,
     val objectivesThreshold: Double = 0.7,
     val restCap: Int = 3,
+    /** The rest cap counts from this day; earlier days keep their colours. null = always. */
+    val restCapFrom: String? = null,
     val debtWindow: Int = 7,
     val streakGoal: Int = 30,
     val trackStart: String? = null,
@@ -114,6 +116,7 @@ class Engine(val store: Store, val today: LocalDate = LocalDate.now()) {
     val start: LocalDate = t.trackStart?.let { Dates.parse(it) } ?: store.days.minOfOrNull { LocalDate.parse(it.date) } ?: today
     val lastDate: LocalDate = if (latest != null && latest.isAfter(today)) latest else today
 
+    private val restCapStart: LocalDate? = Dates.parse(t.restCapFrom)
     private val raw = HashMap<LocalDate, Colour>()
     private val results = HashMap<LocalDate, DayResult>()
 
@@ -123,7 +126,7 @@ class Engine(val store: Store, val today: LocalDate = LocalDate.now()) {
 
     fun anchorMet(h: Habit, d: LocalDate, day: Day?): Boolean = when (day?.marks?.get(h.id)) {
         Mark.DONE, Mark.SICK -> true
-        Mark.REST -> h.allowRest && restCount(h, d) <= t.restCap
+        Mark.REST -> h.allowRest && (restCapStart?.let { d.isBefore(it) } == true || restCount(h, d) <= t.restCap)
         else -> false
     }
 

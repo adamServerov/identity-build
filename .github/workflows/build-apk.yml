@@ -31,7 +31,8 @@ jobs:
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk IdentityBuild.apk
           cp papka/build/outputs/apk/debug/papka-debug.apk Papka.apk
-          cp sobran/build/outputs/apk/debug/sobran-debug.apk Sobran.apk
+          cp sobran/build/outputs/apk/clean/debug/sobran-clean-debug.apk Sobran.apk
+          cp sobran/build/outputs/apk/personal/debug/sobran-personal-debug.apk Sobran-moy.apk
 
       - uses: actions/upload-artifact@v4
         with:
@@ -40,6 +41,7 @@ jobs:
             IdentityBuild.apk
             Papka.apk
             Sobran.apk
+            Sobran-moy.apk
 
       - name: Publish as a release (direct download link)
         uses: softprops/action-gh-release@v2
@@ -50,3 +52,4 @@ jobs:
             IdentityBuild.apk
             Papka.apk
             Sobran.apk
+            Sobran-moy.apk
