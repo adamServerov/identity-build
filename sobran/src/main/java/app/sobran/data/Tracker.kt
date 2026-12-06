@@ -77,7 +77,7 @@ data class TrackerSettings(
 
 enum class Colour(val ru: String) {
     GREEN("Зелёный"), GREEN_R("Зелёный (правило)"), BLUE("Синий"), RED("Красный"),
-    NEUTRAL("Нейтральный"), MISSING("Нет записи"), OPEN("Не начат"),
+    NEUTRAL("Нейтральный"), MISSING("Нет записи"), OPEN("Не начат"), PROGRESS("В процессе"),
 }
 
 data class DayResult(
@@ -146,6 +146,9 @@ class Engine(val store: Store, val today: LocalDate = LocalDate.now()) {
         when {
             day != null && day.type == DayType.NEUTRAL -> Colour.NEUTRAL
             !opened(day) -> if (latest != null && d.isBefore(latest) && !d.isBefore(start)) Colour.MISSING else Colour.OPEN
+            // Today, with an anchor not marked yet and none marked as missed: the day is still going.
+            !d.isBefore(today) && day != null && anchors.any { day.marks[it.id] == null } &&
+                anchors.none { day.marks[it.id] == Mark.MISSED } -> Colour.PROGRESS
             else -> {
                 val l = left(day) ?: 0
                 val b = breaches(day)
@@ -176,6 +179,7 @@ class Engine(val store: Store, val today: LocalDate = LocalDate.now()) {
         if (fin == Colour.GREEN_R) return "Засчитан по правилу: не хватило одной задачи, следующий день зелёный"
         return when (st) {
             Colour.GREEN, Colour.OPEN -> ""
+            Colour.PROGRESS -> "Отметьте все якоря" + (if (l > 0) " · задач осталось: $l" else "")
             Colour.NEUTRAL -> "Нейтральный день"
             Colour.MISSING -> "Нет записи за этот день"
             else -> {
@@ -220,7 +224,7 @@ class Engine(val store: Store, val today: LocalDate = LocalDate.now()) {
         while (!d.isBefore(start)) {
             when (result(d).final) {
                 Colour.GREEN, Colour.GREEN_R, Colour.BLUE -> n++
-                Colour.NEUTRAL -> {}
+                Colour.NEUTRAL, Colour.PROGRESS -> {}
                 else -> return n
             }
             d = d.minusDays(1)
@@ -235,7 +239,7 @@ class Engine(val store: Store, val today: LocalDate = LocalDate.now()) {
         while (!d.isAfter(l)) {
             when (result(d).final) {
                 Colour.GREEN, Colour.GREEN_R, Colour.BLUE -> { cur++; if (cur > best) best = cur }
-                Colour.NEUTRAL -> {}
+                Colour.NEUTRAL, Colour.PROGRESS -> {}
                 else -> cur = 0
             }
             d = d.plusDays(1)

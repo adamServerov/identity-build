@@ -5,7 +5,7 @@ SIZE=$(adb shell wm size | tail -1 | sed 's/.*: //')
 W=${SIZE%x*}; H=${SIZE#*x}
 echo "screen ${W}x${H}"
 dumpui() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml > ui.xml; }
-show() { dumpui; echo "===== SCREEN: $1 ====="; python3 -c "import re;x=open('ui.xml',encoding='utf-8').read();print(' | '.join(t for t in re.findall(r'text=\"([^\"]+)\"',x))[:1500])"; }
+show() { dumpui; echo "===== SCREEN: $1 ====="; python3 -c "import re;x=open('ui.xml',encoding='utf-8').read();print(' | '.join(t for t in re.findall(r'(?:text|content-desc)=\"([^\"]+)\"',x))[:1800])"; }
 find() { python3 -c "
 import re
 x=open('ui.xml',encoding='utf-8').read()
@@ -27,18 +27,14 @@ adb shell pm grant app.sobran android.permission.POST_NOTIFICATIONS 2>/dev/null
 adb shell am start -W -n app.sobran/app.sobran.MainActivity >/dev/null
 sleep 8
 show "Сегодня"
-tap "Старт";     show "Таймер идёт"
-tap "Стоп";      show "Таймер остановлен"
-tap "Сделано";   show "Отмечен первый якорь"
-tap "Дневник";   show "Дневник"
+tap "Сделано";   show "Отмечен первый якорь (ждём В процессе)"
 tap "Миссии";    show "Миссии"
-tap "Новая миссия"; show "Новая миссия"
+tap "Начать первую миссию"; show "Новая миссия"
 tap "Добавить цель"; show "Цель добавлена"
 back
 show "Миссии с миссией"
 tap "Архив";     show "Архив: документы"
-tap "Места";     tap "Создать";  show "Моя комната"
-back
+tap "Места";     show "Места"
 tap "Платежи";   show "Платежи"
 tap "Ещё";       show "Ещё"
 tap "Привычки";  show "Привычки"; back

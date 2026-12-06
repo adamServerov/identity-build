@@ -97,6 +97,7 @@ fun colourOf(c: Colour): Color = when (c) {
     Colour.NEUTRAL -> Palette.grey
     Colour.MISSING -> Palette.orange
     Colour.OPEN -> Color(0x33FFFFFF)
+    Colour.PROGRESS -> Palette.violet
 }
 
 fun resultColour(r: String): Color = when (r) {
@@ -454,6 +455,10 @@ fun MissionsScreen(vm: AppVm, store: Store, open: (Route) -> Unit) {
                             Text("Миссии", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
                             Text("Неделя с названием, девизом и целями. Победа — если 5 из 7 дней не красные и выполнено 70% целей.", color = Color.White)
                             Text("Неудачная неделя — это одна проигранная миссия, а не провал всего плана.", color = Color.White.copy(alpha = 0.85f))
+                            Button(
+                                onClick = { open(Route.MissionR(vm.newMission().id)) },
+                                colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Palette.violet),
+                            ) { Text("Начать первую миссию", fontWeight = FontWeight.Bold) }
                         }
                     }
                 }
