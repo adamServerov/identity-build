@@ -1,5 +1,7 @@
 package app.sobran
 
+import app.sobran.data.L
+
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import app.sobran.data.Dates
@@ -204,7 +206,7 @@ class AppVm(app: Application) : AndroidViewModel(app) {
         update { s -> s.copy(tracker = s.tracker.copy(taskTimerHabit = habitId, taskTimerStart = System.currentTimeMillis())) }
         val done = _store.value.days.firstOrNull { it.date == java.time.LocalDate.now().toString() }?.taskMin?.get(habitId) ?: 0
         val left = (h.minutes - done).coerceAtLeast(0)
-        if (left > 0) TaskAlarm.schedule(getApplication(), h.name, left)
+        if (left > 0) TaskAlarm.schedule(getApplication<Application>(), h.name, left)
     }
 
     /**
@@ -217,7 +219,7 @@ class AppVm(app: Application) : AndroidViewModel(app) {
         val st = t.taskTimerStart ?: return 0
         val h = _store.value.habits.firstOrNull { it.id == hid }
         val mins = ((System.currentTimeMillis() - st + 30_000L) / 60000L).toInt().coerceAtLeast(0)
-        TaskAlarm.cancel(getApplication())
+        TaskAlarm.cancel(getApplication<Application>())
         update { s -> s.copy(tracker = s.tracker.copy(taskTimerHabit = null, taskTimerStart = null)) }
         val today = java.time.LocalDate.now().toString()
         val d = day(today)

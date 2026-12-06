@@ -1,5 +1,7 @@
 package app.sobran
 
+import app.sobran.data.L
+
 import android.app.Application
 import android.app.Notification
 import android.app.NotificationChannel
@@ -13,7 +15,9 @@ import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
+import app.sobran.data.Attachment
 import app.sobran.data.Day
+import app.sobran.data.I18n
 import app.sobran.data.Engine
 import app.sobran.data.Habit
 import app.sobran.data.Kind
@@ -242,7 +246,7 @@ class WebServer(private val app: Application, port: Int, private val onSeen: () 
         val rates = eng.habitRates().map { RateOut(it.habit.id, it.habit.name, it.last7, it.prev7) }
         val computed = Computed(
             today = LocalDate.now().toString(),
-            lang = if (app.sobran.data.I18n.en) "en" else "ru",
+            lang = if (I18n.en) "en" else "ru",
             days = days,
             missions = missions,
             streak = eng.streak(),
@@ -323,7 +327,7 @@ class WebServer(private val app: Application, port: Int, private val onSeen: () 
         f.parentFile?.mkdirs()
         f.writeBytes(data)
         val cur = vm.get(recId) ?: return err(Response.Status.NOT_FOUND, "rec")
-        vm.save(cur.copy(files = cur.files + app.sobran.data.Attachment(rel, name, mime, LocalDate.now().toString())))
+        vm.save(cur.copy(files = cur.files + Attachment(rel, name, mime, LocalDate.now().toString())))
         return ok("{\"ok\":true}")
     }
 

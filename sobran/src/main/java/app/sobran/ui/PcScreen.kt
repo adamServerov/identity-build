@@ -1,5 +1,7 @@
 package app.sobran.ui
 
+import app.sobran.data.L
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box

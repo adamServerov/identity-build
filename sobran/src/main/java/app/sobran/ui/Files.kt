@@ -1,5 +1,7 @@
 package app.sobran.ui
 
+import app.sobran.data.L
+
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context

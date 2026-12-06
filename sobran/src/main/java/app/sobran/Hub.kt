@@ -16,7 +16,7 @@ import kotlinx.coroutines.launch
  * and the PC server, so a change from either side shows up on the other.
  */
 object Hub {
-    private lateinit var repo: Repo
+    private lateinit var repoRef: Repo
     lateinit var state: MutableStateFlow<Store>
         private set
     private val lock = Object()
@@ -27,17 +27,17 @@ object Hub {
 
     @Synchronized
     fun init(ctx: Context) {
-        if (!::repo.isInitialized) {
+        if (!::repoRef.isInitialized) {
             val buildDefault = ctx.getString(R.string.default_lang)
             app.sobran.data.I18n.en = buildDefault == "en"
-            repo = Repo(ctx.applicationContext)
-            val loaded = repo.load()
+            repoRef = Repo(ctx.applicationContext)
+            val loaded = repoRef.load()
             if (loaded.settings.language.isNotBlank()) app.sobran.data.I18n.en = loaded.settings.language == "en"
             state = MutableStateFlow(loaded)
         }
     }
 
-    fun repo(): Repo = repo
+    fun repo(): Repo = repoRef
 
     fun update(f: (Store) -> Store) {
         synchronized(lock) {
@@ -48,14 +48,14 @@ object Hub {
         saveJob?.cancel()
         saveJob = scope.launch {
             delay(400)
-            repo.save(state.value)
+            repoRef.save(state.value)
         }
     }
 
     fun flush() {
         saveJob?.cancel()
         val snapshot = state.value
-        scope.launch { repo.save(snapshot) }
+        scope.launch { repoRef.save(snapshot) }
     }
 
     /** Waits until the data changes after [since], or until [timeoutMs] passes. Returns the current version. */
