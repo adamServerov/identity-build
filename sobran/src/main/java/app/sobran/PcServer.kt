@@ -52,7 +52,7 @@ data class DayOut(val date: String, val colour: String, val label: String, val w
 
 @Serializable
 data class MissionOut(
-    val id: String, val result: String, val first: String, val last: String,
+    val id: String, val result: String, val resultKey: String, val first: String, val last: String,
     val green: Int, val blue: Int, val red: Int, val neutral: Int, val done: Int, val total: Int, val focusMin: Int,
 )
 
@@ -65,6 +65,7 @@ data class RateOut(val habitId: String, val name: String, val last7: Double? = n
 @Serializable
 data class Computed(
     val today: String,
+    val lang: String,
     val days: List<DayOut>,
     val missions: List<MissionOut>,
     val streak: Int,
@@ -126,15 +127,15 @@ class SyncService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val nm = getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel("sobran_pc", "ПК-версия", NotificationManager.IMPORTANCE_LOW))
+        nm.createNotificationChannel(NotificationChannel("sobran_pc", L("ПК-версия", "PC version"), NotificationManager.IMPORTANCE_LOW))
         val open = PendingIntent.getActivity(
             this, 1, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE,
         )
         val n: Notification = NotificationCompat.Builder(this, "sobran_pc")
             .setSmallIcon(R.drawable.ic_notify)
-            .setContentTitle("ПК-версия включена")
-            .setContentText((PcServer.addresses().firstOrNull() ?: "Wi-Fi не найден") + " · код ${PcServer.pin}")
+            .setContentTitle(L("ПК-версия включена", "PC version is on"))
+            .setContentText((PcServer.addresses().firstOrNull() ?: L("Wi-Fi не найден", "No Wi-Fi")) + L(" · код ${PcServer.pin}", " · code ${PcServer.pin}"))
             .setContentIntent(open)
             .setOngoing(true)
             .build()
@@ -234,13 +235,14 @@ class WebServer(private val app: Application, port: Int, private val onSeen: () 
         }
         val missions = store.missions.map { m ->
             val st = eng.missionStats(m)
-            MissionOut(m.id, st.result, st.first.toString(), st.last.toString(), st.green, st.blue, st.red, st.neutral, st.done, st.total, st.focusMin)
+            MissionOut(m.id, st.result.ru, st.result.name, st.first.toString(), st.last.toString(), st.green, st.blue, st.red, st.neutral, st.done, st.total, st.focusMin)
         }
         val alerts = Logic.alerts(store).map { AlertOut(it.rec.id, Logic.displayTitle(it.rec), it.text, it.overdue) }
         val paths = store.places.associate { it.id to Logic.placePath(store, it.id) }
         val rates = eng.habitRates().map { RateOut(it.habit.id, it.habit.name, it.last7, it.prev7) }
         val computed = Computed(
             today = LocalDate.now().toString(),
+            lang = if (app.sobran.data.I18n.en) "en" else "ru",
             days = days,
             missions = missions,
             streak = eng.streak(),
@@ -291,6 +293,9 @@ class WebServer(private val app: Application, port: Int, private val onSeen: () 
             "setRules" -> vm.setRules(json.decodeFromJsonElement(ListSerializer(String.serializer()), v!!))
             "setTracker" -> vm.setTracker(json.decodeFromJsonElement(TrackerSettings.serializer(), v!!))
             "addCategory" -> vm.addCategory(str("name") ?: "")
+            "setLanguage" -> vm.setLanguage(str("lang") ?: "")
+            "taskTimerStart" -> vm.startTaskTimer(str("habit")!!)
+            "taskTimerStop" -> vm.stopTaskTimer()
             else -> return "{\"error\":\"unknown op\"}"
         }
         return "{\"ok\":true,\"version\":${Hub.version},\"id\":\"$created\"}"
@@ -309,7 +314,7 @@ class WebServer(private val app: Application, port: Int, private val onSeen: () 
 
     private fun upload(s: IHTTPSession): Response {
         val recId = s.parameters["rec"]?.firstOrNull() ?: return err(Response.Status.BAD_REQUEST, "rec")
-        val name = s.parameters["name"]?.firstOrNull() ?: "Файл"
+        val name = s.parameters["name"]?.firstOrNull() ?: L("Файл", "File")
         val mime = s.headers["content-type"]?.substringBefore(';') ?: "application/octet-stream"
         val data = bytes(s)
         val ext = name.substringAfterLast('.', "bin").take(8)

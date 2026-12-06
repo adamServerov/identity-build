@@ -2,6 +2,8 @@
 
 package app.sobran.ui
 
+import app.sobran.data.L
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -73,10 +75,10 @@ private fun AddPlaceButton(parent: PlaceKind?, onAdd: (PlaceKind) -> Unit, exten
             ExtendedFloatingActionButton(
                 onClick = { menu = true },
                 icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-                text = { Text(if (parent == null) "Новое место" else "Добавить внутрь") },
+                text = { Text(if (parent == null) L("Новое место", "New place") else L("Добавить внутрь", "Add inside")) },
             )
         } else {
-            FilledTonalButton(onClick = { menu = true }) { Text("Добавить внутрь") }
+            FilledTonalButton(onClick = { menu = true }) { Text(L("Добавить внутрь", "Add inside")) }
         }
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             childKinds(parent).forEach { k ->
@@ -101,9 +103,9 @@ private fun PlaceRow(store: Store, p: Place, onClick: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Text(Logic.placeLabel(p), fontWeight = FontWeight.SemiBold)
             val parts = mutableListOf(p.kind.ru)
-            if (direct > 0) parts += "лежит здесь: $direct"
-            if (inner > 0) parts += "внутри мест: $inner"
-            if (all > direct) parts += "всего: $all"
+            if (direct > 0) parts += L("лежит здесь: $direct", "kept here: $direct")
+            if (inner > 0) parts += L("внутри мест: $inner", "places inside: $inner")
+            if (all > direct) parts += L("всего: $all", "total: $all")
             Text(parts.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
         }
         if (p.code.isNotBlank()) Badge("№" + p.code, PlaceColour)
@@ -120,14 +122,14 @@ fun PlacesScreen(vm: AppVm, store: Store, open: (Route) -> Unit) {
             if (top.isEmpty()) {
                 item {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Где что лежит", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                        Text("Опишите свои места хранения: комнату, шкаф, полки, ящики, коробки, папки с документами.")
-                        Text("Каждому месту даётся номер — напишите его на стикере и наклейте на ящик или папку.")
-                        Text("Потом в каждое место кладите вещи и документы. Поиск ответит, например: «Диплом — Моя комната → Ящик №1».")
+                        Text(L("Где что лежит", "Where things are"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(L("Опишите свои места хранения: комнату, шкаф, полки, ящики, коробки, папки с документами.", "Describe your storage places: room, wardrobe, shelves, drawers, boxes, document folders."))
+                        Text(L("Каждому месту даётся номер — напишите его на стикере и наклейте на ящик или папку.", "Each place gets a number: write it on a sticker and put it on the drawer or folder."))
+                        Text(L("Потом в каждое место кладите вещи и документы. Поиск ответит, например: «Диплом — Моя комната → Ящик №1».", "Then put items and documents into each place. Search will answer, for example: «Diploma: My room → Drawer #1»."))
                         Button(onClick = {
                             val room = vm.addPlace(null, PlaceKind.ROOM)
                             open(Route.PlaceR(room.id))
-                        }) { Text("Создать «Моя комната»") }
+                        }) { Text(L("Создать «Моя комната»", "Create «My room»")) }
                     }
                 }
             }
@@ -136,7 +138,7 @@ fun PlacesScreen(vm: AppVm, store: Store, open: (Route) -> Unit) {
             if (nowhere > 0) {
                 item {
                     Text(
-                        "Вещей без места: $nowhere. Откройте вещь и укажите «Где лежит».",
+                        L("Вещей без места: $nowhere. Откройте вещь и укажите «Где лежит».", "Items without a place: $nowhere. Open an item and set «Where it is kept»."),
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(16.dp),
                     )
@@ -182,16 +184,16 @@ fun PlaceScreen(vm: AppVm, store: Store, id: String, open: (Route) -> Unit, back
                 }
             }
         }
-        item { TextIn("Название", p.name, { vm.savePlace(p.copy(name = it)) }) }
+        item { TextIn(L("Название", "Name"), p.name, { vm.savePlace(p.copy(name = it)) }) }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { TextIn("Номер на стикере", p.code, { vm.savePlace(p.copy(code = it.take(8))) }) }
+                Box(Modifier.weight(1f)) { TextIn(L("Номер на стикере", "Sticker number"), p.code, { vm.savePlace(p.copy(code = it.take(8))) }) }
                 if (p.code.isNotBlank()) Badge("№" + p.code, PlaceColour)
             }
         }
         item {
             Column {
-                Text("Что это", style = MaterialTheme.typography.labelLarge)
+                Text(L("Что это", "What it is"), style = MaterialTheme.typography.labelLarge)
                 ChipChoice(PlaceKind.entries.map { it.ru }, p.kind.ordinal, { i ->
                     vm.savePlace(p.copy(kind = PlaceKind.entries[i.coerceAtLeast(0)]))
                 }, allowNone = false)
@@ -201,7 +203,7 @@ fun PlaceScreen(vm: AppVm, store: Store, id: String, open: (Route) -> Unit, back
         // --- places inside ---
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                SectionTitle("Внутри (${kids.size})")
+                SectionTitle(L("Внутри (${kids.size})", "Inside (${kids.size})"))
                 Spacer(Modifier.weight(1f))
                 AddPlaceButton(p.kind, { k -> open(Route.PlaceR(vm.addPlace(id, k).id)) }, extended = false)
             }
@@ -211,18 +213,18 @@ fun PlaceScreen(vm: AppVm, store: Store, id: String, open: (Route) -> Unit, back
         // --- what is kept here ---
         item {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                SectionTitle("Содержимое (${recs.size})" + if (undecided > 0) " · без решения: $undecided" else "")
+                SectionTitle(L("Содержимое (${recs.size})", "Contents (${recs.size})") + if (undecided > 0) L(" · без решения: $undecided", " · undecided: $undecided") else "")
                 if (kids.isNotEmpty()) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(selected = nested, onClick = { nested = true }, label = { Text("Со всем вложенным") })
-                        FilterChip(selected = !nested, onClick = { nested = false }, label = { Text("Только здесь") })
+                        FilterChip(selected = nested, onClick = { nested = true }, label = { Text(L("Со всем вложенным", "Including everything inside")) })
+                        FilterChip(selected = !nested, onClick = { nested = false }, label = { Text(L("Только здесь", "Only here")) })
                     }
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { open(Route.RecR(vm.newRec(Kind.THING, placeId = id).id)) }) { Text("Вещь сюда") }
-                    FilledTonalButton(onClick = adders.scan) { Text("Скан сюда") }
-                    FilledTonalButton(onClick = adders.photo) { Text("Фото сюда") }
-                    OutlinedButton(onClick = { putting = true }) { Text("Положить запись") }
+                    Button(onClick = { open(Route.RecR(vm.newRec(Kind.THING, placeId = id).id)) }) { Text(L("Вещь сюда", "Item here")) }
+                    FilledTonalButton(onClick = adders.scan) { Text(L("Скан сюда", "Scan here")) }
+                    FilledTonalButton(onClick = adders.photo) { Text(L("Фото сюда", "Photo here")) }
+                    OutlinedButton(onClick = { putting = true }) { Text(L("Положить запись", "Put a record here")) }
                 }
             }
         }
@@ -231,13 +233,13 @@ fun PlaceScreen(vm: AppVm, store: Store, id: String, open: (Route) -> Unit, back
             RecRow(r, { open(Route.RecR(r.id)) }, where)
             HorizontalDivider()
         }
-        if (recs.isEmpty()) item { Text("Здесь пока ничего нет.", style = MaterialTheme.typography.bodySmall) }
+        if (recs.isEmpty()) item { Text(L("Здесь пока ничего нет.", "Nothing here yet."), style = MaterialTheme.typography.bodySmall) }
 
-        item { TextIn("Заметки", p.notes, { vm.savePlace(p.copy(notes = it)) }, singleLine = false) }
+        item { TextIn(L("Заметки", "Notes"), p.notes, { vm.savePlace(p.copy(notes = it)) }, singleLine = false) }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { moving = true }) { Text("Переместить") }
-                OutlinedButton(onClick = { deleting = true }) { Text("Удалить место") }
+                OutlinedButton(onClick = { moving = true }) { Text(L("Переместить", "Move")) }
+                OutlinedButton(onClick = { deleting = true }) { Text(L("Удалить место", "Delete place")) }
             }
         }
     }
@@ -245,16 +247,16 @@ fun PlaceScreen(vm: AppVm, store: Store, id: String, open: (Route) -> Unit, back
     if (putting) RecordPicker(store, id, onPick = { vm.setPlace(it, id) }, onDone = { putting = false })
     if (moving) {
         val blocked = Logic.subtree(store, id)
-        PlacePicker(store, title = "Куда переместить «${Logic.placeLabel(p)}»", exclude = blocked, allowNone = true, noneLabel = "На верхний уровень",
+        PlacePicker(store, title = L("Куда переместить «${Logic.placeLabel(p)}»", "Move «${Logic.placeLabel(p)}» to"), exclude = blocked, allowNone = true, noneLabel = L("На верхний уровень", "To the top level"),
             onPick = { target -> vm.savePlace(p.copy(parentId = target)) }, onDone = { moving = false })
     }
     if (deleting) {
         AlertDialog(
             onDismissRequest = { deleting = false },
-            title = { Text("Удалить «${Logic.placeLabel(p)}»?") },
-            text = { Text("Вещи, документы и вложенные места не удаляются — они переместятся уровнем выше.") },
-            confirmButton = { TextButton(onClick = { deleting = false; back(); vm.deletePlace(id) }) { Text("Удалить") } },
-            dismissButton = { TextButton(onClick = { deleting = false }) { Text("Отмена") } },
+            title = { Text(L("Удалить «${Logic.placeLabel(p)}»?", "Delete «${Logic.placeLabel(p)}»?")) },
+            text = { Text(L("Вещи, документы и вложенные места не удаляются — они переместятся уровнем выше.", "Items, documents and places inside are not deleted: they move one level up.")) },
+            confirmButton = { TextButton(onClick = { deleting = false; back(); vm.deletePlace(id) }) { Text(L("Удалить", "Delete")) } },
+            dismissButton = { TextButton(onClick = { deleting = false }) { Text(L("Отмена", "Cancel")) } },
         )
     }
 }
@@ -266,7 +268,7 @@ fun PlacePicker(
     title: String,
     exclude: Set<String> = emptySet(),
     allowNone: Boolean,
-    noneLabel: String = "Не указано",
+    noneLabel: String = L("Не указано", "Not set"),
     onPick: (String?) -> Unit,
     onDone: () -> Unit,
 ) {
@@ -276,7 +278,7 @@ fun PlacePicker(
         title = { Text(title) },
         text = {
             Column {
-                if (tree.isEmpty()) Text("Мест пока нет. Создайте их на вкладке «Места».")
+                if (tree.isEmpty()) Text(L("Мест пока нет. Создайте их на вкладке «Места».", "No places yet. Create them on the «Places» tab."))
                 LazyColumn(Modifier.heightIn(max = 420.dp)) {
                     if (allowNone) {
                         item {
@@ -307,7 +309,7 @@ fun PlacePicker(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDone) { Text("Закрыть") } },
+        confirmButton = { TextButton(onClick = onDone) { Text(L("Закрыть", "Close")) } },
     )
 }
 
@@ -321,20 +323,20 @@ private fun RecordPicker(store: Store, placeId: String, onPick: (String) -> Unit
         .sortedWith(compareBy<Rec> { it.placeId != null }.thenByDescending { it.updated })
     AlertDialog(
         onDismissRequest = onDone,
-        title = { Text("Положить сюда") },
+        title = { Text(L("Положить сюда", "Put here")) },
         text = {
             Column {
-                OutlinedTextField(value = q, onValueChange = { q = it }, singleLine = true, placeholder = { Text("Поиск") }, modifier = Modifier.fillMaxWidth())
-                if (list.isEmpty()) Text("Нет подходящих записей.", modifier = Modifier.padding(top = 8.dp))
+                OutlinedTextField(value = q, onValueChange = { q = it }, singleLine = true, placeholder = { Text(L("Поиск", "Search")) }, modifier = Modifier.fillMaxWidth())
+                if (list.isEmpty()) Text(L("Нет подходящих записей.", "No matching records."), modifier = Modifier.padding(top = 8.dp))
                 LazyColumn(Modifier.heightIn(max = 380.dp)) {
                     items(list, key = { it.id }) { r ->
-                        RecRow(r, { onPick(r.id); onDone() }, Logic.placePath(store, r.placeId).let { if (it.isBlank()) "без места" else "сейчас: $it" })
+                        RecRow(r, { onPick(r.id); onDone() }, Logic.placePath(store, r.placeId).let { if (it.isBlank()) L("без места", "no place") else L("сейчас: $it", "now: $it") })
                         HorizontalDivider()
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDone) { Text("Закрыть") } },
+        confirmButton = { TextButton(onClick = onDone) { Text(L("Закрыть", "Close")) } },
     )
 }
 
@@ -342,7 +344,7 @@ private fun RecordPicker(store: Store, placeId: String, onPick: (String) -> Unit
 @Composable
 fun DecisionChips(value: String, onChange: (String) -> Unit) {
     Column {
-        Text("Решение (при разборе)", style = MaterialTheme.typography.labelLarge)
-        ChipChoice(Defaults.decisions, Defaults.decisions.indexOf(value), { i -> onChange(Defaults.decisions.getOrElse(i) { "" }) })
+        Text(L("Решение (при разборе)", "Decision (when sorting)"), style = MaterialTheme.typography.labelLarge)
+        ChipChoice(Defaults.decisions.map { Defaults.decisionLabel(it) }, Defaults.decisions.indexOf(value), { i -> onChange(Defaults.decisions.getOrElse(i) { "" }) })
     }
 }

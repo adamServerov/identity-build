@@ -5,6 +5,8 @@
 
 package app.sobran.ui
 
+import app.sobran.data.L
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -68,6 +70,7 @@ sealed interface Route {
     data object TrackerSettingsR : Route
     data object Backup : Route
     data object Pc : Route
+    data object Lang : Route
     /** Not a screen: switches to the Archive tab. */
     data object Archive : Route
 }
@@ -75,14 +78,14 @@ sealed interface Route {
 private data class TabDef(val title: String, val icon: ImageVector)
 
 private val tabs = listOf(
-    TabDef("Сегодня", Icons.Filled.Home),
-    TabDef("Дневник", Icons.Filled.DateRange),
-    TabDef("Миссии", Icons.Filled.Star),
-    TabDef("Архив", Icons.AutoMirrored.Filled.List),
-    TabDef("Ещё", Icons.Filled.Menu),
+    TabDef(L("Сегодня", "Today"), Icons.Filled.Home),
+    TabDef(L("Дневник", "Journal"), Icons.Filled.DateRange),
+    TabDef(L("Миссии", "Missions"), Icons.Filled.Star),
+    TabDef(L("Архив", "Archive"), Icons.AutoMirrored.Filled.List),
+    TabDef(L("Ещё", "More"), Icons.Filled.Menu),
 )
 
-private val archiveTabs = listOf("Документы", "Места", "Разделы", "Платежи")
+private val archiveTabs = listOf(L("Документы", "Documents"), L("Места", "Places"), L("Разделы", "Sections"), L("Платежи", "Payments"))
 
 @Composable
 fun MainScreen(vm: AppVm) {
@@ -98,21 +101,23 @@ fun MainScreen(vm: AppVm) {
 
     val current = stack.lastOrNull()
     val title = when (current) {
-        null -> if (tab == 0) "Собран" else tabs[tab].title
-        is Route.RecR -> store.records.firstOrNull { it.id == current.id }?.let { Logic.displayTitle(it) } ?: "Запись"
-        is Route.Folder -> current.name.ifBlank { "Без раздела" }
-        is Route.PlaceR -> Logic.place(store, current.id)?.let { Logic.placeLabel(it) } ?: "Место"
-        is Route.DayR -> "День"
-        is Route.MissionR -> store.missions.firstOrNull { it.id == current.id }?.name ?: "Миссия"
-        Route.Stats -> "Статистика"
-        Route.Habits -> "Привычки"
-        Route.Rules -> "Правила"
-        Route.TrackerSettingsR -> "Настройки дня и миссий"
-        Route.Backup -> "Напоминания и копия"
-        Route.Pc -> "ПК-версия"
-        Route.Archive -> "Архив"
+        null -> if (tab == 0) L("Собран", "Sobran") else tabs[tab].title
+        is Route.RecR -> store.records.firstOrNull { it.id == current.id }?.let { Logic.displayTitle(it) } ?: L("Запись", "Record")
+        is Route.Folder -> current.name.ifBlank { L("Без раздела", "No section") }
+        is Route.PlaceR -> Logic.place(store, current.id)?.let { Logic.placeLabel(it) } ?: L("Место", "Place")
+        is Route.DayR -> L("День", "Day")
+        is Route.MissionR -> store.missions.firstOrNull { it.id == current.id }?.name ?: L("Миссия", "Mission")
+        Route.Stats -> L("Статистика", "Stats")
+        Route.Habits -> L("Привычки", "Habits")
+        Route.Rules -> L("Правила", "Rules")
+        Route.TrackerSettingsR -> L("Настройки дня и миссий", "Day and mission settings")
+        Route.Backup -> L("Напоминания и копия", "Reminders and backup")
+        Route.Pc -> L("ПК-версия", "PC version")
+        Route.Lang -> "Язык / Language"
+        Route.Archive -> L("Архив", "Archive")
     }
 
+    key(store.settings.language) {
     Scaffold(
         topBar = {
             TopAppBar(
@@ -124,7 +129,7 @@ fun MainScreen(vm: AppVm) {
                 },
                 navigationIcon = {
                     if (current != null) {
-                        IconButton(onClick = back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Назад") }
+                        IconButton(onClick = back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = L("Назад", "Back")) }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
@@ -178,8 +183,38 @@ fun MainScreen(vm: AppVm) {
                 Route.TrackerSettingsR -> TrackerSettingsScreen(vm, store)
                 Route.Backup -> BackupScreen(vm, store)
                 Route.Pc -> PcScreen()
+                Route.Lang -> LanguageScreen(vm, store)
                 Route.Archive -> {}
             }
+        }
+    }
+    }
+}
+
+@Composable
+private fun LanguageScreen(vm: AppVm, store: Store) {
+    val en = app.sobran.data.I18n.en
+    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+        items(listOf("ru" to "Русский", "en" to "English")) { (code, name) ->
+            val on = (code == "en") == en
+            Card(
+                Modifier.fillMaxWidth().clickable { vm.setLanguage(code) },
+                shape = RoundedCornerShape(22.dp),
+                colors = androidx.compose.material3.CardDefaults.cardColors(
+                    containerColor = if (on) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+                ),
+            ) {
+                Row(Modifier.padding(18.dp)) {
+                    Text(name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    if (on) Text("✓", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Black)
+                }
+            }
+        }
+        item {
+            Text(
+                L("Меняется язык приложения и ПК-версии. Ваши записи остаются как есть.", "Changes the language of the app and the PC version. Your own entries stay as they are."),
+                style = MaterialTheme.typography.bodySmall,
+            )
         }
     }
 }
@@ -187,12 +222,13 @@ fun MainScreen(vm: AppVm) {
 @Composable
 private fun MoreMenu(store: Store, open: (Route) -> Unit) {
     val rows = listOf(
-        Triple("ПК-версия", "Таблица на компьютере, синхронно с телефоном", Route.Pc),
-        Triple("Статистика", "Серии, привычки, миссии", Route.Stats),
-        Triple("Привычки", "Якоря и задачи дня: ${store.habits.count { !it.archived }}", Route.Habits),
-        Triple("Правила", "Ваш свод правил: ${store.rules.size}", Route.Rules),
-        Triple("Настройки дня и миссий", "Фокус, лимиты, условия победы, счётчик «без…»", Route.TrackerSettingsR),
-        Triple("Напоминания и резервная копия", "Уведомления, копия всего в одном архиве", Route.Backup),
+        Triple("Язык / Language", if (app.sobran.data.I18n.en) "English" else "Русский", Route.Lang),
+        Triple(L("ПК-версия", "PC version"), L("Таблица на компьютере, синхронно с телефоном", "A spreadsheet on your computer, in sync with the phone"), Route.Pc),
+        Triple(L("Статистика", "Stats"), L("Серии, привычки, миссии", "Streaks, habits, missions"), Route.Stats),
+        Triple(L("Привычки", "Habits"), L("Якоря и задачи дня: ${store.habits.count { !it.archived }}", "Anchors and tasks: ${store.habits.count { !it.archived }}"), Route.Habits),
+        Triple(L("Правила", "Rules"), L("Ваш свод правил: ${store.rules.size}", "Your rules: ${store.rules.size}"), Route.Rules),
+        Triple(L("Настройки дня и миссий", "Day and mission settings"), L("Фокус, лимиты, условия победы, счётчик «без…»", "Focus, limits, win conditions, «free from» counter"), Route.TrackerSettingsR),
+        Triple(L("Напоминания и резервная копия", "Reminders and backup"), L("Уведомления, копия всего в одном архиве", "Notifications, a backup of everything in one archive"), Route.Backup),
     )
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
         items(rows) { (title, sub, route) ->

@@ -3,21 +3,27 @@ package app.sobran.data
 import kotlinx.serialization.Serializable
 
 @Serializable
-enum class Kind(val ru: String, val ruMany: String, val hint: String) {
-    DOCUMENT("Документ", "Документы", "Паспорт, СНИЛС, свидетельство, справка, полис"),
-    CONTRACT("Договор", "Договоры и основания", "То, из-за чего вы платите: договор, уведомление, решение"),
-    PAYMENT("Платёж", "Платежи", "Квитанция, чек об оплате, счёт к оплате"),
-    WARRANTY("Гарантия", "Гарантии и чеки", "Чек на покупку, гарантийный талон, заказ-наряд"),
-    THING("Вещь", "Вещи", "То, что у вас есть и что стоит учитывать"),
+enum class Kind(private val ruL: String, private val enL: String, private val ruM: String, private val enM: String, private val ruH: String, private val enH: String) {
+    DOCUMENT("Документ", "Document", "Документы", "Documents", "Паспорт, СНИЛС, свидетельство, справка, полис", "Passport, ID, certificate, policy"),
+    CONTRACT("Договор", "Contract", "Договоры и основания", "Contracts and bases", "То, из-за чего вы платите: договор, уведомление, решение", "What makes you pay: a contract, a notice, a decision"),
+    PAYMENT("Платёж", "Payment", "Платежи", "Payments", "Квитанция, чек об оплате, счёт к оплате", "Receipt, proof of payment, bill to pay"),
+    WARRANTY("Гарантия", "Warranty", "Гарантии и чеки", "Warranties and receipts", "Чек на покупку, гарантийный талон, заказ-наряд", "Purchase receipt, warranty card, work order"),
+    THING("Вещь", "Item", "Вещи", "Items", "То, что у вас есть и что стоит учитывать", "Something you own and want to keep track of");
+
+    val ru: String get() = L(ruL, enL)
+    val ruMany: String get() = L(ruM, enM)
+    val hint: String get() = L(ruH, enH)
 }
 
 @Serializable
-enum class Repeat(val ru: String, val months: Int) {
-    NONE("Разово", 0),
-    MONTHLY("Каждый месяц", 1),
-    QUARTERLY("Раз в квартал", 3),
-    HALF_YEAR("Раз в полгода", 6),
-    YEARLY("Раз в год", 12),
+enum class Repeat(private val ruL: String, private val enL: String, val months: Int) {
+    NONE("Разово", "One-off", 0),
+    MONTHLY("Каждый месяц", "Monthly", 1),
+    QUARTERLY("Раз в квартал", "Quarterly", 3),
+    HALF_YEAR("Раз в полгода", "Every 6 months", 6),
+    YEARLY("Раз в год", "Yearly", 12);
+
+    val ru: String get() = L(ruL, enL)
 }
 
 /** A file attached to a record. [path] is relative to the app's files folder. */
@@ -67,14 +73,16 @@ data class Rec(
 )
 
 @Serializable
-enum class PlaceKind(val ru: String) {
-    ROOM("Комната"),
-    FURNITURE("Шкаф / мебель"),
-    SHELF("Полка"),
-    DRAWER("Ящик"),
-    BOX("Коробка"),
-    FOLDER("Папка с документами"),
-    OTHER("Другое"),
+enum class PlaceKind(private val ruL: String, private val enL: String) {
+    ROOM("Комната", "Room"),
+    FURNITURE("Шкаф / мебель", "Wardrobe / furniture"),
+    SHELF("Полка", "Shelf"),
+    DRAWER("Ящик", "Drawer"),
+    BOX("Коробка", "Box"),
+    FOLDER("Папка с документами", "Document folder"),
+    OTHER("Другое", "Other");
+
+    val ru: String get() = L(ruL, enL)
 }
 
 /** A physical place: a room, a wardrobe, a shelf, a drawer, a box, a paper folder. Places nest. */
@@ -93,6 +101,8 @@ data class Place(
 data class Settings(
     val remindersOn: Boolean = true,
     val expiryWarnDays: Int = 30,
+    /** "ru", "en" or "" (the build's default). */
+    val language: String = "",
 )
 
 @Serializable
@@ -111,14 +121,36 @@ data class Store(
 )
 
 object Defaults {
-    val habits = listOf(
+    /** Stored decisions are always the Russian words; [decisionLabel] shows them in the current language. */
+    val decisions = listOf("Оставить", "Отдать", "Продать", "Выбросить")
+    private val decisionsEn = mapOf("Оставить" to "Keep", "Отдать" to "Give away", "Продать" to "Sell", "Выбросить" to "Throw away")
+    fun decisionLabel(d: String): String = if (I18n.en) decisionsEn[d] ?: d else d
+
+    val habits: List<Habit> get() = if (I18n.en) listOf(
+        Habit("h_wake", "Wake up on time", HabitType.ANCHOR),
+        Habit("h_sport", "Sport 15 min", HabitType.ANCHOR, allowRest = true, minutes = 15),
+        Habit("h_skill", "Main skill 30 min", HabitType.CORE, minutes = 30, countsFocus = true),
+        Habit("h_read", "Reading 20 min", HabitType.CORE, lightOk = true, minutes = 20),
+        Habit("h_lang", "Foreign language 15 min", HabitType.CORE, lightOk = true, minutes = 15),
+    ) else listOf(
         Habit("h_wake", "Подъём вовремя", HabitType.ANCHOR),
-        Habit("h_sport", "Спорт 15 минут", HabitType.ANCHOR, allowRest = true),
-        Habit("h_skill", "Главный навык 30 минут", HabitType.CORE),
-        Habit("h_read", "Чтение 20 минут", HabitType.CORE, lightOk = true),
-        Habit("h_lang", "Иностранный язык 15 минут", HabitType.CORE, lightOk = true),
+        Habit("h_sport", "Спорт 15 минут", HabitType.ANCHOR, allowRest = true, minutes = 15),
+        Habit("h_skill", "Главный навык 30 минут", HabitType.CORE, minutes = 30, countsFocus = true),
+        Habit("h_read", "Чтение 20 минут", HabitType.CORE, lightOk = true, minutes = 20),
+        Habit("h_lang", "Иностранный язык 15 минут", HabitType.CORE, lightOk = true, minutes = 15),
     )
-    val rules = listOf(
+
+    val rules: List<String> get() = if (I18n.en) listOf(
+        "Anchors are the base of the day: without them the day is Red. Everything else can be caught up.",
+        "Green day: all anchors and all tasks. Blue: the anchors are done. Red: an anchor was missed.",
+        "If a Blue day missed exactly one task and the next day is Green, it becomes Green too.",
+        "A Neutral day is declared in the morning: it isn't scored and doesn't break the streak.",
+        "Light day (no computer, travelling): only the tasks marked «also on a light day» are needed.",
+        "Rest counts for sport, but no more than 3 times in any 7 days. Being sick always counts.",
+        "Focus time above the plan pays back shortfalls, but only from the last 7 days.",
+        "A mission is won when 5 of 7 days are not Red and 70% of the objectives are done.",
+        "Rules don't change in the middle of a mission, only between missions.",
+    ) else listOf(
         "Якоря — основа дня: без них день красный. Остальное можно догнать.",
         "Зелёный день — все якоря и все задачи. Синий — якоря выполнены. Красный — пропущен якорь.",
         "Если в синем дне не хватило одной задачи, а следующий день зелёный — он тоже становится зелёным.",
@@ -130,21 +162,12 @@ object Defaults {
         "Правила не меняются посреди миссии — только между миссиями.",
     )
 
-    val decisions = listOf("Оставить", "Отдать", "Продать", "Выбросить")
-
-    val categories = listOf(
-        "ЖКХ и коммунальные услуги",
-        "Налоги и госпошлины",
-        "Автомобиль",
-        "Дом и недвижимость",
-        "Здоровье",
-        "Техника и покупки",
-        "Банк и кредиты",
-        "Страхование",
-        "Личные документы",
-        "Работа",
-        "Образование",
-        "Семья и дети",
-        "Прочее",
+    val categories: List<String> get() = if (I18n.en) listOf(
+        "Utilities and bills", "Taxes and fees", "Car", "Home and property", "Health", "Electronics and purchases",
+        "Bank and loans", "Insurance", "Personal documents", "Work", "Education", "Family and children", "Other",
+    ) else listOf(
+        "ЖКХ и коммунальные услуги", "Налоги и госпошлины", "Автомобиль", "Дом и недвижимость", "Здоровье",
+        "Техника и покупки", "Банк и кредиты", "Страхование", "Личные документы", "Работа", "Образование",
+        "Семья и дети", "Прочее",
     )
 }

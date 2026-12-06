@@ -18,16 +18,29 @@ data class Habit(
     /** Also required on a light day. */
     val lightOk: Boolean = false,
     val archived: Boolean = false,
+    /** Target time for the task timer, minutes (0 = no timer). */
+    val minutes: Int = 0,
+    /** Time spent on this task also counts as focus time. */
+    val countsFocus: Boolean = false,
 )
 
 @Serializable
-enum class Mark(val ru: String) { DONE("Сделано"), MISSED("Пропуск"), REST("Отдых"), SICK("Болезнь") }
+enum class Mark(private val ruL: String, private val enL: String) {
+    DONE("Сделано", "Done"), MISSED("Пропуск", "Missed"), REST("Отдых", "Rest"), SICK("Болезнь", "Sick");
+    val ru: String get() = L(ruL, enL)
+}
 
 @Serializable
-enum class DayType(val ru: String) { NORMAL("Обычный"), NEUTRAL("Нейтральный"), LIGHT("Лёгкий") }
+enum class DayType(private val ruL: String, private val enL: String) {
+    NORMAL("Обычный", "Normal"), NEUTRAL("Нейтральный", "Neutral"), LIGHT("Лёгкий", "Light");
+    val ru: String get() = L(ruL, enL)
+}
 
 @Serializable
-enum class BreachMode(val ru: String) { RED("День красный"), CAP_AT_BLUE("Не выше синего"), COUNT_ONLY("Только учитывать") }
+enum class BreachMode(private val ruL: String, private val enL: String) {
+    RED("День красный", "Day turns Red"), CAP_AT_BLUE("Не выше синего", "No better than Blue"), COUNT_ONLY("Только учитывать", "Only count it");
+    val ru: String get() = L(ruL, enL)
+}
 
 @Serializable
 data class Day(
@@ -38,6 +51,8 @@ data class Day(
     val phoneMin: Int = 0,
     val breach: Boolean = false,
     val note: String = "",
+    /** Minutes spent on each task with the task timer. */
+    val taskMin: Map<String, Int> = emptyMap(),
 )
 
 @Serializable
@@ -57,7 +72,7 @@ data class Mission(
 
 @Serializable
 data class TrackerSettings(
-    val focusName: String = "Фокус",
+    val focusName: String = L("Фокус", "Focus"),
     val focusPlanMin: Int = 60,
     /** 0 = no limit. */
     val phoneLimit: Int = 0,
@@ -75,11 +90,21 @@ data class TrackerSettings(
     val freeSince: String? = null,
     /** A running focus timer: start time in epoch millis. */
     val timerStart: Long? = null,
+    /** A running task timer: which task, and when it started. */
+    val taskTimerHabit: String? = null,
+    val taskTimerStart: Long? = null,
 )
 
-enum class Colour(val ru: String) {
-    GREEN("Зелёный"), GREEN_R("Зелёный (правило)"), BLUE("Синий"), RED("Красный"),
-    NEUTRAL("Нейтральный"), MISSING("Нет записи"), OPEN("Не начат"), PROGRESS("В процессе"),
+enum class Colour(private val ruL: String, private val enL: String) {
+    GREEN("Зелёный", "Green"), GREEN_R("Зелёный (правило)", "Green (rule)"), BLUE("Синий", "Blue"), RED("Красный", "Red"),
+    NEUTRAL("Нейтральный", "Neutral"), MISSING("Нет записи", "No entry"), OPEN("Не начат", "Not started"), PROGRESS("В процессе", "In progress");
+    val ru: String get() = L(ruL, enL)
+}
+
+enum class MissionResult(private val ruL: String, private val enL: String) {
+    SOON("Скоро", "Upcoming"), RUNNING("Идёт", "Running"), UNFINISHED("Не завершена", "Unfinished"),
+    NO_GOALS("Нет целей", "No objectives"), WON("Победа", "Won"), LOST("Поражение", "Lost");
+    val ru: String get() = L(ruL, enL)
 }
 
 data class DayResult(
@@ -96,7 +121,7 @@ data class DayResult(
 data class MissionStats(
     val m: Mission, val first: LocalDate, val last: LocalDate, val days: Int,
     val green: Int, val blue: Int, val red: Int, val neutral: Int,
-    val focusMin: Int, val done: Int, val total: Int, val result: String,
+    val focusMin: Int, val done: Int, val total: Int, val result: MissionResult,
 )
 
 data class HabitRate(val habit: Habit, val last7: Double?, val prev7: Double?)
@@ -179,25 +204,25 @@ class Engine(val store: Store, val today: LocalDate = LocalDate.now()) {
     }
 
     private fun why(d: LocalDate, day: Day?, st: Colour, fin: Colour, l: Int, b: Int): String {
-        if (fin == Colour.GREEN_R) return "Засчитан по правилу: не хватило одной задачи, следующий день зелёный"
+        if (fin == Colour.GREEN_R) return L("Засчитан по правилу: не хватило одной задачи, следующий день зелёный", "Counted by the rule: one task short, next day Green")
         return when (st) {
             Colour.GREEN, Colour.OPEN -> ""
-            Colour.PROGRESS -> "Отметьте все якоря" + (if (l > 0) " · задач осталось: $l" else "")
-            Colour.NEUTRAL -> "Нейтральный день"
-            Colour.MISSING -> "Нет записи за этот день"
+            Colour.PROGRESS -> L("Отметьте все якоря", "Mark all anchors") + (if (l > 0) L(" · задач осталось: $l", " · tasks left: $l") else "")
+            Colour.NEUTRAL -> L("Нейтральный день", "Neutral day")
+            Colour.MISSING -> L("Нет записи за этот день", "No entry for this day")
             else -> {
                 val missed = anchors.filter { !anchorMet(it, d, day) }
                 val breach = buildList {
-                    if (day != null && t.phoneLimit > 0 && day.phoneMin > t.phoneLimit) add("телефон ${day.phoneMin} > ${t.phoneLimit} мин")
-                    if (day?.breach == true) add("отмечено вручную")
+                    if (day != null && t.phoneLimit > 0 && day.phoneMin > t.phoneLimit) add(L("телефон ${day.phoneMin} > ${t.phoneLimit} мин", "phone ${day.phoneMin} > ${t.phoneLimit} min"))
+                    if (day?.breach == true) add(L("отмечено вручную", "marked by hand"))
                 }.joinToString("; ")
                 when {
-                    missed.isNotEmpty() -> "Пропущен якорь: " + missed.joinToString(", ") {
-                        if (day?.marks?.get(it.id) == Mark.REST) it.name + " (лимит отдыха)" else it.name
+                    missed.isNotEmpty() -> L("Пропущен якорь: ", "Missed anchor: ") + missed.joinToString(", ") {
+                        if (day?.marks?.get(it.id) == Mark.REST) it.name + L(" (лимит отдыха)", " (rest limit)") else it.name
                     }
-                    b > 0 && st == Colour.RED -> "Нарушение: $breach"
-                    b > 0 && st == Colour.BLUE && l == 0 -> "Нарушение, не выше синего: $breach"
-                    else -> "Осталось задач: $l" + if (b > 0) "; нарушение: $breach" else ""
+                    b > 0 && st == Colour.RED -> L("Нарушение: $breach", "Breach: $breach")
+                    b > 0 && st == Colour.BLUE && l == 0 -> L("Нарушение, не выше синего: $breach", "Breach, capped at Blue: $breach")
+                    else -> L("Осталось задач: $l", "Tasks left: $l") + if (b > 0) L("; нарушение: $breach", "; breach: $breach") else ""
                 }
             }
         }
@@ -282,12 +307,12 @@ class Engine(val store: Store, val today: LocalDate = LocalDate.now()) {
         val total = m.objectives.size
         val l = latest
         val res = when {
-            today.isBefore(first) -> "Скоро"
-            l == null || l.isBefore(end.minusDays(1)) -> if (today.isBefore(end)) "Идёт" else "Не завершена"
-            total == 0 -> "Нет целей"
+            today.isBefore(first) -> MissionResult.SOON
+            l == null || l.isBefore(end.minusDays(1)) -> if (today.isBefore(end)) MissionResult.RUNNING else MissionResult.UNFINISHED
+            total == 0 -> MissionResult.NO_GOALS
             (g + b).toDouble() / maxOf(1, days - n) >= t.daysThreshold - 1e-9 &&
-                done.toDouble() / total >= t.objectivesThreshold - 1e-9 -> "Победа"
-            else -> "Поражение"
+                done.toDouble() / total >= t.objectivesThreshold - 1e-9 -> MissionResult.WON
+            else -> MissionResult.LOST
         }
         return MissionStats(m, first, end.minusDays(1), days, g, b, r, n, mins, done, total, res)
     }
@@ -317,6 +342,6 @@ class Engine(val store: Store, val today: LocalDate = LocalDate.now()) {
             }
             d = d.plusDays(1)
         }
-        return linkedMapOf("Дней в дневнике" to g + b + r + n, "Зелёных" to g, "Синих" to b, "Красных" to r, "Нейтральных" to n)
+        return linkedMapOf(L("Дней в дневнике", "Days in journal") to g + b + r + n, L("Зелёных", "Green") to g, L("Синих", "Blue") to b, L("Красных", "Red") to r, L("Нейтральных", "Neutral") to n)
     }
 }

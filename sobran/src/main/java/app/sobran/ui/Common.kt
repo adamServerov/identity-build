@@ -2,6 +2,8 @@
 
 package app.sobran.ui
 
+import app.sobran.data.L
+
 import android.app.DatePickerDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -207,13 +209,13 @@ fun ChoiceIn(label: String, value: String, options: List<String>, onChange: (Str
             label = { Text(label) },
             singleLine = true,
             trailingIcon = {
-                IconButton(onClick = { open = true }) { Icon(Icons.Filled.ArrowDropDown, contentDescription = "Выбрать") }
+                IconButton(onClick = { open = true }) { Icon(Icons.Filled.ArrowDropDown, contentDescription = L("Выбрать", "Choose")) }
             },
             modifier = Modifier.fillMaxWidth(),
         )
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             if (allowEmpty) {
-                DropdownMenuItem(text = { Text("(не выбрано)") }, onClick = { onChange(""); open = false })
+                DropdownMenuItem(text = { Text(L("(не выбрано)", "(none)")) }, onClick = { onChange(""); open = false })
             }
             options.forEach { o ->
                 DropdownMenuItem(text = { Text(o) }, onClick = { onChange(o); open = false })
@@ -235,7 +237,7 @@ fun DateIn(label: String, value: String?, onChange: (String?) -> Unit, clearable
             singleLine = true,
             trailingIcon = {
                 if (clearable && !value.isNullOrBlank()) {
-                    IconButton(onClick = { onChange(null) }) { Icon(Icons.Filled.Clear, contentDescription = "Очистить") }
+                    IconButton(onClick = { onChange(null) }) { Icon(Icons.Filled.Clear, contentDescription = L("Очистить", "Clear")) }
                 }
             },
             modifier = Modifier.fillMaxWidth(),

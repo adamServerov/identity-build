@@ -2,6 +2,8 @@
 
 package app.sobran.ui
 
+import app.sobran.data.L
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -76,6 +78,7 @@ import app.sobran.data.HabitType
 import app.sobran.data.Logic
 import app.sobran.data.Mark
 import app.sobran.data.Mission
+import app.sobran.data.MissionResult
 import app.sobran.data.Objective
 import app.sobran.data.Store
 import kotlinx.coroutines.delay
@@ -100,10 +103,10 @@ fun colourOf(c: Colour): Color = when (c) {
     Colour.PROGRESS -> Palette.violet
 }
 
-fun resultColour(r: String): Color = when (r) {
-    "Победа" -> Palette.green
-    "Поражение", "Не завершена" -> Palette.red
-    "Идёт" -> Palette.violet
+fun resultColour(r: MissionResult): Color = when (r) {
+    MissionResult.WON -> Palette.green
+    MissionResult.LOST, MissionResult.UNFINISHED -> Palette.red
+    MissionResult.RUNNING -> Palette.violet
     else -> Palette.grey
 }
 
@@ -218,13 +221,13 @@ fun TodayScreen(vm: AppVm, store: Store, open: (Route) -> Unit) {
                             val n = ChronoUnit.DAYS.between(first, today) + 1
                             val all = ChronoUnit.DAYS.between(first, LocalDate.parse(mission.end))
                             Text(
-                                "${mission.name} · день $n из $all",
+                                L("${mission.name} · день $n из $all", "${mission.name} · day $n of $all"),
                                 color = Color.White.copy(alpha = 0.9f),
                                 modifier = Modifier.clickable { open(Route.MissionR(mission.id)) },
                             )
                             if (mission.motto.isNotBlank()) Text("«${mission.motto}»", color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodySmall)
                         } else {
-                            Text("Миссия не запущена", color = Color.White.copy(alpha = 0.85f))
+                            Text(L("Миссия не запущена", "No mission running"), color = Color.White.copy(alpha = 0.85f))
                         }
                         Spacer(Modifier.height(4.dp))
                         Box(
@@ -234,23 +237,23 @@ fun TodayScreen(vm: AppVm, store: Store, open: (Route) -> Unit) {
                                 .padding(horizontal = 12.dp, vertical = 5.dp),
                         ) {
                             Text(
-                                if (r.final == Colour.OPEN) "День не начат" else r.final.ru,
+                                if (r.final == Colour.OPEN) L("День не начат", "Day not started") else r.final.ru,
                                 color = Color.White, fontWeight = FontWeight.SemiBold,
                             )
                         }
                     }
-                    Ring(if (total == 0) 0f else doneCount.toFloat() / total, "$doneCount/$total", "сделано")
+                    Ring(if (total == 0) 0f else doneCount.toFloat() / total, "$doneCount/$total", L("сделано", "done"))
                 }
             }
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Tile("Серия", "${eng.streak()}", Modifier.weight(1f), "дней · цель ${t.streakGoal}", Palette.lime)
+                Tile(L("Серия", "Streak"), "${eng.streak()}", Modifier.weight(1f), L("дней · цель ${t.streakGoal}", "days · goal ${t.streakGoal}"), Palette.lime)
                 val bal = eng.latest?.let { eng.windowBalance(it) }
-                Tile(t.focusName + " за 7 дней", bal?.let { signed(it) } ?: "—", Modifier.weight(1f), "мин к плану", Palette.violet)
+                Tile(t.focusName + L(" за 7 дней", ", 7 days"), bal?.let { signed(it) } ?: "—", Modifier.weight(1f), L("мин к плану", "min vs plan"), Palette.violet)
                 if (t.freeLabel.isNotBlank() && t.freeSince != null) {
                     val n = Dates.parse(t.freeSince)?.let { ChronoUnit.DAYS.between(it, today) } ?: 0
-                    Tile(t.freeLabel, "$n", Modifier.weight(1f), "дней", Palette.pink)
+                    Tile(t.freeLabel, "$n", Modifier.weight(1f), L("дней", "days"), Palette.pink)
                 }
             }
         }
@@ -259,7 +262,7 @@ fun TodayScreen(vm: AppVm, store: Store, open: (Route) -> Unit) {
             item {
                 Card(Modifier.fillMaxWidth().clickable { open(Route.Archive) }, shape = RoundedCornerShape(22.dp)) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Требует внимания: ${alerts.size}", fontWeight = FontWeight.Bold, color = Palette.orange)
+                        Text(L("Требует внимания: ${alerts.size}", "Needs attention: ${alerts.size}"), fontWeight = FontWeight.Bold, color = Palette.orange)
                         alerts.take(3).forEach { a ->
                             Text("${Logic.displayTitle(a.rec)} — ${a.text}", style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
@@ -267,10 +270,10 @@ fun TodayScreen(vm: AppVm, store: Store, open: (Route) -> Unit) {
                 }
             }
         }
-        item { SectionTitle("Мой день") }
-        item { DayEditor(eng, day, r) { vm.saveDay(it) } }
+        item { SectionTitle(L("Мой день", "My day")) }
+        item { DayEditor(eng, day, r, timer = { h -> TaskTimer(vm, store, h, day) }) { vm.saveDay(it) } }
         if (eng.habits.isEmpty()) {
-            item { OutlinedButton(onClick = { open(Route.Habits) }) { Text("Добавить привычки") } }
+            item { OutlinedButton(onClick = { open(Route.Habits) }) { Text(L("Добавить привычки", "Add habits")) } }
         }
     }
 }
@@ -290,46 +293,46 @@ private fun FocusTimer(vm: AppVm, store: Store, day: Day) {
                     val sec = ((now - start) / 1000).coerceAtLeast(0)
                     Text("%d:%02d:%02d".format(sec / 3600, (sec % 3600) / 60, sec % 60), fontSize = 30.sp, fontWeight = FontWeight.Black, color = Palette.lime)
                 } else {
-                    Text("${day.focusMin} мин сегодня", fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                    Text("план ${store.tracker.focusPlanMin} мин", style = MaterialTheme.typography.bodySmall)
+                    Text(L("${day.focusMin} мин сегодня", "${day.focusMin} min today"), fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    Text(L("план ${store.tracker.focusPlanMin} мин", "plan ${store.tracker.focusPlanMin} min"), style = MaterialTheme.typography.bodySmall)
                 }
             }
             if (start != null) {
-                TextButton(onClick = { vm.cancelTimer() }) { Text("Сброс") }
-                Button(onClick = { vm.stopTimer() }) { Text("Стоп") }
+                TextButton(onClick = { vm.cancelTimer() }) { Text(L("Сброс", "Reset")) }
+                Button(onClick = { vm.stopTimer() }) { Text(L("Стоп", "Stop")) }
             } else {
                 Button(
                     onClick = { vm.startTimer() },
                     colors = ButtonDefaults.buttonColors(containerColor = Palette.lime, contentColor = Color(0xFF14161B)),
-                ) { Text("Старт", fontWeight = FontWeight.Bold) }
+                ) { Text(L("Старт", "Start"), fontWeight = FontWeight.Bold) }
             }
         }
     }
 }
 
 @Composable
-fun DayEditor(eng: Engine, day: Day, r: DayResult, onChange: (Day) -> Unit) {
+fun DayEditor(eng: Engine, day: Day, r: DayResult, timer: (@Composable (Habit) -> Unit)? = null, onChange: (Day) -> Unit) {
     val d = LocalDate.parse(day.date)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         StatusPill(r)
         ChipChoice(DayType.entries.map { it.ru }, day.type.ordinal, { i ->
             onChange(day.copy(type = DayType.entries[i.coerceAtLeast(0)]))
         }, allowNone = false)
-        if (eng.anchors.isNotEmpty()) Text("Якоря", style = MaterialTheme.typography.labelLarge, color = Palette.lime)
-        eng.anchors.forEach { h -> AnchorRow(h, day.marks[h.id], eng.anchorMet(h, d, day)) { m -> onChange(day.copy(marks = setMark(day.marks, h.id, m))) } }
-        if (eng.core.isNotEmpty()) Text("Задачи", style = MaterialTheme.typography.labelLarge, color = Palette.violet)
+        if (eng.anchors.isNotEmpty()) Text(L("Якоря", "Anchors"), style = MaterialTheme.typography.labelLarge, color = Palette.lime)
+        eng.anchors.forEach { h -> AnchorRow(h, day.marks[h.id], eng.anchorMet(h, d, day), timer) { m -> onChange(day.copy(marks = setMark(day.marks, h.id, m))) } }
+        if (eng.core.isNotEmpty()) Text(L("Задачи", "Tasks"), style = MaterialTheme.typography.labelLarge, color = Palette.violet)
         eng.core.forEach { h ->
             val need = day.type != DayType.LIGHT || h.lightOk
-            HabitCheck(h.name + if (!need) " (не нужно сегодня)" else "", day.marks[h.id] == Mark.DONE) { c ->
+            HabitCheck(h.name + if (!need) L(" (не нужно сегодня)", " (not needed today)") else "", day.marks[h.id] == Mark.DONE, { timer?.invoke(h) }) { c ->
                 onChange(day.copy(marks = setMark(day.marks, h.id, if (c) Mark.DONE else null)))
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            IntIn("${eng.t.focusName}, мин", day.focusMin, { onChange(day.copy(focusMin = it)) }, Modifier.weight(1f))
-            if (eng.t.phoneLimit > 0) IntIn("Телефон утром, мин", day.phoneMin, { onChange(day.copy(phoneMin = it)) }, Modifier.weight(1f))
+            IntIn(L("${eng.t.focusName}, мин", "${eng.t.focusName}, min"), day.focusMin, { onChange(day.copy(focusMin = it)) }, Modifier.weight(1f))
+            if (eng.t.phoneLimit > 0) IntIn(L("Телефон утром, мин", "Phone in the morning, min"), day.phoneMin, { onChange(day.copy(phoneMin = it)) }, Modifier.weight(1f))
         }
-        SwitchRow("Нарушение правил", day.breach) { onChange(day.copy(breach = it)) }
-        OutlinedTextField(value = day.note, onValueChange = { onChange(day.copy(note = it)) }, label = { Text("Заметка") }, modifier = Modifier.fillMaxWidth())
+        SwitchRow(L("Нарушение правил", "Rule breach"), day.breach) { onChange(day.copy(breach = it)) }
+        OutlinedTextField(value = day.note, onValueChange = { onChange(day.copy(note = it)) }, label = { Text(L("Заметка", "Note")) }, modifier = Modifier.fillMaxWidth())
     }
 }
 
@@ -337,13 +340,14 @@ private fun setMark(marks: Map<String, Mark>, id: String, m: Mark?): Map<String,
     if (m == null) marks - id else marks + (id to m)
 
 @Composable
-private fun AnchorRow(h: Habit, mark: Mark?, met: Boolean, onMark: (Mark?) -> Unit) {
+private fun AnchorRow(h: Habit, mark: Mark?, met: Boolean, timer: (@Composable (Habit) -> Unit)?, onMark: (Mark?) -> Unit) {
     Card(shape = RoundedCornerShape(18.dp)) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(10.dp).clip(CircleShape).background(if (met) Palette.green else if (mark != null) Palette.red else Palette.grey))
                 Spacer(Modifier.width(8.dp))
-                Text(h.name, fontWeight = FontWeight.SemiBold)
+                Text(h.name, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                timer?.invoke(h)
             }
             val options = buildList {
                 add(Mark.DONE); add(Mark.MISSED)
@@ -356,13 +360,36 @@ private fun AnchorRow(h: Habit, mark: Mark?, met: Boolean, onMark: (Mark?) -> Un
 }
 
 @Composable
-private fun HabitCheck(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+private fun HabitCheck(label: String, checked: Boolean, trailing: @Composable () -> Unit, onChange: (Boolean) -> Unit) {
     Card(shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth().clickable { onChange(!checked) }) {
         Row(Modifier.padding(horizontal = 6.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             Checkbox(checked = checked, onCheckedChange = onChange)
-            Text(label, color = if (checked) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
+            Text(label, color = if (checked) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+            trailing()
         }
     }
+}
+
+/** Countdown for one task. Runs from the task's target time; stops itself and ticks the task off at zero. */
+@Composable
+fun TaskTimer(vm: AppVm, store: Store, h: Habit, day: Day) {
+    if (h.minutes <= 0) return
+    val t = store.tracker
+    val start = t.taskTimerStart
+    val running = t.taskTimerHabit == h.id && start != null
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(running) { while (running) { now = System.currentTimeMillis(); delay(1000) } }
+    val spent = (day.taskMin[h.id] ?: 0) * 60L
+    val elapsed = if (running && start != null) ((now - start) / 1000).coerceAtLeast(0) else 0L
+    val left = h.minutes * 60L - spent - elapsed
+    val timeUp = running && left <= 0
+    LaunchedEffect(timeUp) { if (timeUp) vm.stopTaskTimer() }
+    val label = if (running) "■ %d:%02d".format(left.coerceAtLeast(0) / 60, left.coerceAtLeast(0) % 60)
+    else "▶ ${day.taskMin[h.id] ?: 0}/${h.minutes}"
+    TextButton(
+        onClick = { if (running) vm.stopTaskTimer() else vm.startTaskTimer(h.id) },
+        colors = ButtonDefaults.textButtonColors(contentColor = if (running) Palette.lime else MaterialTheme.colorScheme.primary),
+    ) { Text(label, fontWeight = FontWeight.Bold) }
 }
 
 // ---------------- Дневник ----------------
@@ -375,7 +402,7 @@ fun JournalScreen(store: Store, open: (Route) -> Unit) {
         item {
             Card(shape = RoundedCornerShape(22.dp)) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("12 недель", fontWeight = FontWeight.Bold)
+                    Text(L("12 недель", "12 weeks"), fontWeight = FontWeight.Bold)
                     Heatmap(eng) { open(Route.DayR(it.toString())) }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         listOf(Colour.GREEN, Colour.BLUE, Colour.RED, Colour.NEUTRAL).forEach { c ->
@@ -390,7 +417,7 @@ fun JournalScreen(store: Store, open: (Route) -> Unit) {
             }
         }
         if (eng.latest == null) {
-            item { Text("Дневник пуст. Отметьте сегодняшний день на вкладке «Сегодня».", modifier = Modifier.padding(8.dp)) }
+            item { Text(L("Дневник пуст. Отметьте сегодняшний день на вкладке «Сегодня».", "The journal is empty. Mark today on the «Today» tab."), modifier = Modifier.padding(8.dp)) }
         }
         items(days, key = { it.toString() }) { d ->
             val r = eng.result(d)
@@ -409,7 +436,7 @@ fun JournalScreen(store: Store, open: (Route) -> Unit) {
                     Text(fmtDay(d), fontWeight = FontWeight.SemiBold)
                     val sub = listOfNotNull(
                         eng.missionFor(d)?.name,
-                        r.day?.focusMin?.takeIf { it > 0 }?.let { "$it мин" },
+                        r.day?.focusMin?.takeIf { it > 0 }?.let { L("$it мин", "$it min") },
                         r.why.takeIf { it.isNotBlank() },
                     ).joinToString(" · ")
                     if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -428,15 +455,15 @@ fun DayScreen(vm: AppVm, store: Store, date: String) {
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { Text(fmtDay(d), fontSize = 22.sp, fontWeight = FontWeight.Bold) }
         item { DayEditor(eng, day, eng.result(d)) { vm.saveDay(it) } }
-        item { OutlinedButton(onClick = { confirm = true }) { Text("Очистить день") } }
+        item { OutlinedButton(onClick = { confirm = true }) { Text(L("Очистить день", "Clear day")) } }
     }
     if (confirm) {
         AlertDialog(
             onDismissRequest = { confirm = false },
-            title = { Text("Очистить ${Dates.fmt(date)}?") },
-            text = { Text("Все отметки за этот день будут удалены.") },
-            confirmButton = { TextButton(onClick = { vm.clearDay(date); confirm = false }) { Text("Очистить") } },
-            dismissButton = { TextButton(onClick = { confirm = false }) { Text("Отмена") } },
+            title = { Text(L("Очистить ${Dates.fmt(date)}?", "Clear ${Dates.fmt(date)}?")) },
+            text = { Text(L("Все отметки за этот день будут удалены.", "Everything marked for this day will be removed.")) },
+            confirmButton = { TextButton(onClick = { vm.clearDay(date); confirm = false }) { Text(L("Очистить", "Clear")) } },
+            dismissButton = { TextButton(onClick = { confirm = false }) { Text(L("Отмена", "Cancel")) } },
         )
     }
 }
@@ -452,13 +479,13 @@ fun MissionsScreen(vm: AppVm, store: Store, open: (Route) -> Unit) {
                 item {
                     HeroCard {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("Миссии", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
-                            Text("Неделя с названием, девизом и целями. Победа — если 5 из 7 дней не красные и выполнено 70% целей.", color = Color.White)
-                            Text("Неудачная неделя — это одна проигранная миссия, а не провал всего плана.", color = Color.White.copy(alpha = 0.85f))
+                            Text(L("Миссии", "Missions"), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
+                            Text(L("Неделя с названием, девизом и целями. Победа — если 5 из 7 дней не красные и выполнено 70% целей.", "A week with a name, a motto and objectives. You win if 5 of 7 days are not Red and 70% of the objectives are done."), color = Color.White)
+                            Text(L("Неудачная неделя — это одна проигранная миссия, а не провал всего плана.", "A bad week is one lost mission, not the end of the whole plan."), color = Color.White.copy(alpha = 0.85f))
                             Button(
                                 onClick = { open(Route.MissionR(vm.newMission().id)) },
                                 colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Palette.violet),
-                            ) { Text("Начать первую миссию", fontWeight = FontWeight.Bold) }
+                            ) { Text(L("Начать первую миссию", "Start the first mission"), fontWeight = FontWeight.Bold) }
                         }
                     }
                 }
@@ -469,7 +496,7 @@ fun MissionsScreen(vm: AppVm, store: Store, open: (Route) -> Unit) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(m.name, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                            Badge(st.result, resultColour(st.result))
+                            Badge(st.result.ru, resultColour(st.result))
                         }
                         if (m.motto.isNotBlank()) Text("«${m.motto}»", style = MaterialTheme.typography.bodySmall)
                         Text("${Dates.fmt(st.first.toString())} – ${Dates.fmt(st.last.toString())}", style = MaterialTheme.typography.bodySmall)
@@ -481,7 +508,7 @@ fun MissionsScreen(vm: AppVm, store: Store, open: (Route) -> Unit) {
                                 d = d.plusDays(1)
                             }
                         }
-                        Text("Цели: ${st.done} из ${st.total} · ${eng.t.focusName}: ${st.focusMin / 60} ч ${st.focusMin % 60} мин")
+                        Text(L("Цели: ${st.done} из ${st.total} · ${eng.t.focusName}: ${st.focusMin / 60} ч ${st.focusMin % 60} мин", "Objectives: ${st.done} of ${st.total} · ${eng.t.focusName}: ${st.focusMin / 60} h ${st.focusMin % 60} min"))
                     }
                 }
             }
@@ -490,7 +517,7 @@ fun MissionsScreen(vm: AppVm, store: Store, open: (Route) -> Unit) {
         ExtendedFloatingActionButton(
             onClick = { open(Route.MissionR(vm.newMission().id)) },
             icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-            text = { Text("Новая миссия") },
+            text = { Text(L("Новая миссия", "New mission")) },
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
         )
     }
@@ -505,26 +532,26 @@ fun MissionScreen(vm: AppVm, store: Store, id: String, back: () -> Unit) {
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Итог", modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                Badge(st.result, resultColour(st.result))
+                Text(L("Итог", "Result"), modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                Badge(st.result.ru, resultColour(st.result))
             }
         }
         item {
             Text(
-                "Зелёных ${st.green} · синих ${st.blue} · красных ${st.red} · нейтральных ${st.neutral}\n" +
-                    "Победа: ${(store.tracker.daysThreshold * 7).roundToInt()} из 7 дней не красные и ${pct(store.tracker.objectivesThreshold)} целей",
+                L("Зелёных ${st.green} · синих ${st.blue} · красных ${st.red} · нейтральных ${st.neutral}\n", "Green ${st.green} · Blue ${st.blue} · Red ${st.red} · Neutral ${st.neutral}\n") +
+                    L("Победа: ${(store.tracker.daysThreshold * 7).roundToInt()} из 7 дней не красные и ${pct(store.tracker.objectivesThreshold)} целей", "Win: ${(store.tracker.daysThreshold * 7).roundToInt()} of 7 days not Red and ${pct(store.tracker.objectivesThreshold)} of objectives"),
                 style = MaterialTheme.typography.bodySmall,
             )
         }
-        item { TextIn("Название", m.name, { save(m.copy(name = it)) }) }
-        item { TextIn("Девиз", m.motto, { save(m.copy(motto = it)) }) }
-        item { DateIn("Первый день", m.start, { v -> v?.let { save(m.copy(start = it)) } }, clearable = false) }
+        item { TextIn(L("Название", "Name"), m.name, { save(m.copy(name = it)) }) }
+        item { TextIn(L("Девиз", "Motto"), m.motto, { save(m.copy(motto = it)) }) }
+        item { DateIn(L("Первый день", "First day"), m.start, { v -> v?.let { save(m.copy(start = it)) } }, clearable = false) }
         item {
-            DateIn("Последний день", LocalDate.parse(m.end).minusDays(1).toString(), { v ->
+            DateIn(L("Последний день", "Last day"), LocalDate.parse(m.end).minusDays(1).toString(), { v ->
                 v?.let { save(m.copy(end = LocalDate.parse(it).plusDays(1).toString())) }
             }, clearable = false)
         }
-        item { SectionTitle("Цели (${st.done} из ${st.total})") }
+        item { SectionTitle(L("Цели (${st.done} из ${st.total})", "Objectives (${st.done} of ${st.total})")) }
         items(m.objectives, key = { it.id }) { ob ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(checked = ob.done, onCheckedChange = { c ->
@@ -534,28 +561,28 @@ fun MissionScreen(vm: AppVm, store: Store, id: String, back: () -> Unit) {
                     value = ob.text,
                     onValueChange = { tx -> save(m.copy(objectives = m.objectives.map { if (it.id == ob.id) it.copy(text = tx) else it })) },
                     modifier = Modifier.weight(1f),
-                    placeholder = { Text("Цель, которую можно проверить") },
+                    placeholder = { Text(L("Цель, которую можно проверить", "An objective you can check")) },
                 )
                 IconButton(onClick = { save(m.copy(objectives = m.objectives.filter { it.id != ob.id })) }) {
-                    Icon(Icons.Filled.Delete, contentDescription = "Удалить цель")
+                    Icon(Icons.Filled.Delete, contentDescription = L("Удалить цель", "Delete objective"))
                 }
             }
         }
         item {
             FilledTonalButton(onClick = { save(m.copy(objectives = m.objectives + Objective(UUID.randomUUID().toString(), ""))) }) {
-                Text("Добавить цель")
+                Text(L("Добавить цель", "Add objective"))
             }
         }
-        item { TextIn("Заметки", m.notes, { save(m.copy(notes = it)) }, singleLine = false) }
-        item { OutlinedButton(onClick = { confirm = true }) { Text("Удалить миссию") } }
+        item { TextIn(L("Заметки", "Notes"), m.notes, { save(m.copy(notes = it)) }, singleLine = false) }
+        item { OutlinedButton(onClick = { confirm = true }) { Text(L("Удалить миссию", "Delete mission")) } }
     }
     if (confirm) {
         AlertDialog(
             onDismissRequest = { confirm = false },
-            title = { Text("Удалить «${m.name}»?") },
-            text = { Text("Отметки дней останутся.") },
-            confirmButton = { TextButton(onClick = { confirm = false; back(); vm.deleteMission(m.id) }) { Text("Удалить") } },
-            dismissButton = { TextButton(onClick = { confirm = false }) { Text("Отмена") } },
+            title = { Text(L("Удалить «${m.name}»?", "Delete «${m.name}»?")) },
+            text = { Text(L("Отметки дней останутся.", "Day entries will stay.")) },
+            confirmButton = { TextButton(onClick = { confirm = false; back(); vm.deleteMission(m.id) }) { Text(L("Удалить", "Delete")) } },
+            dismissButton = { TextButton(onClick = { confirm = false }) { Text(L("Отмена", "Cancel")) } },
         )
     }
 }
@@ -568,15 +595,15 @@ fun StatsScreen(store: Store) {
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Tile("Серия", "${eng.streak()}", Modifier.weight(1f), "сейчас", Palette.lime)
-                Tile("Рекорд", "${eng.bestStreak()}", Modifier.weight(1f), "дней подряд", Palette.violet)
+                Tile(L("Серия", "Streak"), "${eng.streak()}", Modifier.weight(1f), L("сейчас", "now"), Palette.lime)
+                Tile(L("Рекорд", "Best"), "${eng.bestStreak()}", Modifier.weight(1f), L("дней подряд", "days in a row"), Palette.violet)
                 val mins = store.days.sumOf { it.focusMin }
-                Tile(eng.t.focusName, "${mins / 60}", Modifier.weight(1f), "часов всего", Palette.pink)
+                Tile(eng.t.focusName, "${mins / 60}", Modifier.weight(1f), L("часов всего", "hours total"), Palette.pink)
             }
         }
-        item { SectionTitle("Дни") }
+        item { SectionTitle(L("Дни", "Days")) }
         items(eng.overall().entries.toList()) { (k, v) -> KeyValue(k, v.toString()) }
-        item { SectionTitle("Привычки: эта неделя · прошлая") }
+        item { SectionTitle(L("Привычки: эта неделя · прошлая", "Habits: this week · last week")) }
         items(eng.habitRates()) { h ->
             Column {
                 Row {
@@ -589,15 +616,15 @@ fun StatsScreen(store: Store) {
                 }
             }
         }
-        item { SectionTitle("Миссии") }
+        item { SectionTitle(L("Миссии", "Missions")) }
         items(store.missions.reversed()) { m ->
             val st = eng.missionStats(m)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(m.name, fontWeight = FontWeight.SemiBold)
-                    Text("${st.green + st.blue} из ${st.days - st.neutral} дней · цели ${st.done}/${st.total}", style = MaterialTheme.typography.bodySmall)
+                    Text(L("${st.green + st.blue} из ${st.days - st.neutral} дней · цели ${st.done}/${st.total}", "${st.green + st.blue} of ${st.days - st.neutral} days · objectives ${st.done}/${st.total}"), style = MaterialTheme.typography.bodySmall)
                 }
-                Badge(st.result, resultColour(st.result))
+                Badge(st.result.ru, resultColour(st.result))
             }
         }
     }
@@ -617,7 +644,7 @@ fun HabitsScreen(vm: AppVm, store: Store) {
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Text(
-                "Якоря — то, без чего день красный (подъём, спорт). Задачи — то, что делает день зелёным.",
+                L("Якоря — то, без чего день красный (подъём, спорт). Задачи — то, что делает день зелёным.", "Anchors: without them the day is Red (waking up, sport). Tasks: what makes the day Green."),
                 style = MaterialTheme.typography.bodySmall,
             )
         }
@@ -625,36 +652,38 @@ fun HabitsScreen(vm: AppVm, store: Store) {
             Card(shape = RoundedCornerShape(20.dp)) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.weight(1f)) { TextIn("Название", h.name, { vm.saveHabit(h.copy(name = it)) }) }
+                        Box(Modifier.weight(1f)) { TextIn(L("Название", "Name"), h.name, { vm.saveHabit(h.copy(name = it)) }) }
                         Column {
-                            IconButton(onClick = { vm.moveHabit(h.id, -1) }) { Icon(Icons.Filled.KeyboardArrowUp, contentDescription = "Выше") }
-                            IconButton(onClick = { vm.moveHabit(h.id, 1) }) { Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Ниже") }
+                            IconButton(onClick = { vm.moveHabit(h.id, -1) }) { Icon(Icons.Filled.KeyboardArrowUp, contentDescription = L("Выше", "Up")) }
+                            IconButton(onClick = { vm.moveHabit(h.id, 1) }) { Icon(Icons.Filled.KeyboardArrowDown, contentDescription = L("Ниже", "Down")) }
                         }
                     }
-                    ChipChoice(listOf("Якорь", "Задача"), h.type.ordinal, { i ->
+                    ChipChoice(listOf(L("Якорь", "Anchor"), L("Задача", "Task")), h.type.ordinal, { i ->
                         vm.saveHabit(h.copy(type = if (i == 0) HabitType.ANCHOR else HabitType.CORE))
                     }, allowNone = false)
+                    IntIn(L("Таймер, мин (0 — без таймера)", "Timer, min (0 = no timer)"), h.minutes, { vm.saveHabit(h.copy(minutes = it.coerceIn(0, 600))) }, Modifier.fillMaxWidth())
+                    SwitchRow(L("Время идёт в фокус", "Time counts as focus"), h.countsFocus) { vm.saveHabit(h.copy(countsFocus = it)) }
                     if (h.type == HabitType.ANCHOR) {
-                        SwitchRow("Можно «Отдых» (как у спорта)", h.allowRest) { vm.saveHabit(h.copy(allowRest = it)) }
+                        SwitchRow(L("Можно «Отдых» (как у спорта)", "«Rest» allowed (like sport)"), h.allowRest) { vm.saveHabit(h.copy(allowRest = it)) }
                     } else {
-                        SwitchRow("Нужно и в лёгкий день", h.lightOk) { vm.saveHabit(h.copy(lightOk = it)) }
+                        SwitchRow(L("Нужно и в лёгкий день", "Also needed on a light day"), h.lightOk) { vm.saveHabit(h.copy(lightOk = it)) }
                     }
                     Row {
-                        SwitchRow("На паузе", h.archived) { vm.saveHabit(h.copy(archived = it)) }
+                        SwitchRow(L("На паузе", "Paused"), h.archived) { vm.saveHabit(h.copy(archived = it)) }
                     }
-                    TextButton(onClick = { deleting = h }) { Text("Удалить") }
+                    TextButton(onClick = { deleting = h }) { Text(L("Удалить", "Delete")) }
                 }
             }
         }
-        item { Button(onClick = { vm.newHabit() }) { Text("Добавить привычку") } }
+        item { Button(onClick = { vm.newHabit() }) { Text(L("Добавить привычку", "Add habit")) } }
     }
     deleting?.let { h ->
         AlertDialog(
             onDismissRequest = { deleting = null },
-            title = { Text("Удалить «${h.name}»?") },
-            text = { Text("Отметки этой привычки в прошлых днях перестанут учитываться. Чтобы сохранить историю, поставьте её на паузу.") },
-            confirmButton = { TextButton(onClick = { vm.deleteHabit(h.id); deleting = null }) { Text("Удалить") } },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Отмена") } },
+            title = { Text(L("Удалить «${h.name}»?", "Delete «${h.name}»?")) },
+            text = { Text(L("Отметки этой привычки в прошлых днях перестанут учитываться. Чтобы сохранить историю, поставьте её на паузу.", "Past marks of this habit will stop counting. To keep the history, pause it instead.")) },
+            confirmButton = { TextButton(onClick = { vm.deleteHabit(h.id); deleting = null }) { Text(L("Удалить", "Delete")) } },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text(L("Отмена", "Cancel")) } },
         )
     }
 }
@@ -662,7 +691,7 @@ fun HabitsScreen(vm: AppVm, store: Store) {
 @Composable
 fun RulesScreen(vm: AppVm, store: Store) {
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item { Text("Ваши правила. Меняйте их между миссиями, а не посреди.", style = MaterialTheme.typography.bodySmall) }
+        item { Text(L("Ваши правила. Меняйте их между миссиями, а не посреди.", "Your rules. Change them between missions, not in the middle of one."), style = MaterialTheme.typography.bodySmall) }
         items(store.rules.indices.toList()) { i ->
             Row(verticalAlignment = Alignment.Top) {
                 Text("${i + 1}.", fontWeight = FontWeight.Bold, color = Palette.violet, modifier = Modifier.padding(top = 18.dp, end = 8.dp))
@@ -672,11 +701,11 @@ fun RulesScreen(vm: AppVm, store: Store) {
                     modifier = Modifier.weight(1f),
                 )
                 IconButton(onClick = { vm.setRules(store.rules.filterIndexed { j, _ -> j != i }) }) {
-                    Icon(Icons.Filled.Delete, contentDescription = "Удалить правило")
+                    Icon(Icons.Filled.Delete, contentDescription = L("Удалить правило", "Delete rule"))
                 }
             }
         }
-        item { FilledTonalButton(onClick = { vm.setRules(store.rules + "") }) { Text("Добавить правило") } }
+        item { FilledTonalButton(onClick = { vm.setRules(store.rules + "") }) { Text(L("Добавить правило", "Add rule")) } }
     }
 }
 
@@ -684,35 +713,35 @@ fun RulesScreen(vm: AppVm, store: Store) {
 fun TrackerSettingsScreen(vm: AppVm, store: Store) {
     val t = store.tracker
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item { SectionTitle("Фокус") }
-        item { TextIn("Как называется ваше главное дело", t.focusName, { vm.setTracker(t.copy(focusName = it.take(24))) }) }
-        item { IntIn("План на обычный день, мин", t.focusPlanMin, { vm.setTracker(t.copy(focusPlanMin = it)) }, Modifier.fillMaxWidth()) }
-        item { IntIn("Окно погашения недобора, дней", t.debtWindow, { vm.setTracker(t.copy(debtWindow = it.coerceAtLeast(1))) }, Modifier.fillMaxWidth()) }
-        item { SectionTitle("Дни") }
-        item { IntIn("Отдых для якорей: не больше раз за 7 дней", t.restCap, { vm.setTracker(t.copy(restCap = it)) }, Modifier.fillMaxWidth()) }
-        item { IntIn("Лимит телефона утром, мин (0 — не следить)", t.phoneLimit, { vm.setTracker(t.copy(phoneLimit = it)) }, Modifier.fillMaxWidth()) }
+        item { SectionTitle(L("Фокус", "Focus")) }
+        item { TextIn(L("Как называется ваше главное дело", "What your main work is called"), t.focusName, { vm.setTracker(t.copy(focusName = it.take(24))) }) }
+        item { IntIn(L("План на обычный день, мин", "Plan for a normal day, min"), t.focusPlanMin, { vm.setTracker(t.copy(focusPlanMin = it)) }, Modifier.fillMaxWidth()) }
+        item { IntIn(L("Окно погашения недобора, дней", "Shortfall payback window, days"), t.debtWindow, { vm.setTracker(t.copy(debtWindow = it.coerceAtLeast(1))) }, Modifier.fillMaxWidth()) }
+        item { SectionTitle(L("Дни", "Days")) }
+        item { IntIn(L("Отдых для якорей: не больше раз за 7 дней", "Rest for anchors: at most times in 7 days"), t.restCap, { vm.setTracker(t.copy(restCap = it)) }, Modifier.fillMaxWidth()) }
+        item { IntIn(L("Лимит телефона утром, мин (0 — не следить)", "Morning phone limit, min (0 = off)"), t.phoneLimit, { vm.setTracker(t.copy(phoneLimit = it)) }, Modifier.fillMaxWidth()) }
         item {
             Column {
-                Text("Что делает нарушение", style = MaterialTheme.typography.labelLarge)
+                Text(L("Что делает нарушение", "What a breach does"), style = MaterialTheme.typography.labelLarge)
                 ChipChoice(BreachMode.entries.map { it.ru }, t.breachMode.ordinal, { i ->
                     vm.setTracker(t.copy(breachMode = BreachMode.entries[i.coerceAtLeast(0)]))
                 }, allowNone = false)
             }
         }
-        item { IntIn("Цель серии, дней", t.streakGoal, { vm.setTracker(t.copy(streakGoal = it)) }, Modifier.fillMaxWidth()) }
-        item { SectionTitle("Миссии") }
+        item { IntIn(L("Цель серии, дней", "Streak goal, days"), t.streakGoal, { vm.setTracker(t.copy(streakGoal = it)) }, Modifier.fillMaxWidth()) }
+        item { SectionTitle(L("Миссии", "Missions")) }
         item {
-            IntIn("Не красных дней из 7 для победы", (t.daysThreshold * 7).roundToInt(), {
+            IntIn(L("Не красных дней из 7 для победы", "Non-Red days out of 7 to win"), (t.daysThreshold * 7).roundToInt(), {
                 vm.setTracker(t.copy(daysThreshold = it.coerceIn(0, 7) / 7.0))
             }, Modifier.fillMaxWidth())
         }
         item {
-            IntIn("Выполнить целей, %", (t.objectivesThreshold * 100).roundToInt(), {
+            IntIn(L("Выполнить целей, %", "Objectives to complete, %"), (t.objectivesThreshold * 100).roundToInt(), {
                 vm.setTracker(t.copy(objectivesThreshold = it.coerceIn(0, 100) / 100.0))
             }, Modifier.fillMaxWidth())
         }
-        item { SectionTitle("Счётчик «без…»") }
-        item { TextIn("Например: Без сигарет, Без сахара", t.freeLabel, { vm.setTracker(t.copy(freeLabel = it.take(20))) }) }
-        item { DateIn("С какого дня", t.freeSince, { vm.setTracker(t.copy(freeSince = it)) }) }
+        item { SectionTitle(L("Счётчик «без…»", "«Free from…» counter")) }
+        item { TextIn(L("Например: Без сигарет, Без сахара", "For example: No cigarettes, No sugar"), t.freeLabel, { vm.setTracker(t.copy(freeLabel = it.take(20))) }) }
+        item { DateIn(L("С какого дня", "Since"), t.freeSince, { vm.setTracker(t.copy(freeSince = it)) }) }
     }
 }

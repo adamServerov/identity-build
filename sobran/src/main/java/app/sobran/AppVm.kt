@@ -96,7 +96,7 @@ class AppVm(app: Application) : AndroidViewModel(app) {
         val p = Rec(
             id = UUID.randomUUID().toString(),
             kind = Kind.PAYMENT,
-            title = "Оплата: " + Logic.displayTitle(c),
+            title = L("Оплата: ", "Payment: ") + Logic.displayTitle(c),
             category = c.category,
             date = Dates.today(),
             amountKop = c.amountKop,
@@ -146,7 +146,7 @@ class AppVm(app: Application) : AndroidViewModel(app) {
             parentId = parentId,
             kind = kind,
             code = if (kind == PlaceKind.ROOM) "" else code,
-            name = if (kind == PlaceKind.ROOM) "Моя комната" else "${kind.ru} №$code",
+            name = if (kind == PlaceKind.ROOM) L("Моя комната", "My room") else "${kind.ru} №$code",
         )
         update { st -> st.copy(places = st.places + p) }
         return p
@@ -192,6 +192,43 @@ class AppVm(app: Application) : AndroidViewModel(app) {
         return mins
     }
 
+    fun setLanguage(lang: String) {
+        app.sobran.data.I18n.en = lang == "en"
+        update { s -> s.copy(settings = s.settings.copy(language = lang)) }
+    }
+
+    /** Starts the countdown for one task; a reminder fires when its target time is up. */
+    fun startTaskTimer(habitId: String) {
+        val h = _store.value.habits.firstOrNull { it.id == habitId } ?: return
+        if (_store.value.tracker.taskTimerHabit != null) stopTaskTimer()
+        update { s -> s.copy(tracker = s.tracker.copy(taskTimerHabit = habitId, taskTimerStart = System.currentTimeMillis())) }
+        val done = _store.value.days.firstOrNull { it.date == java.time.LocalDate.now().toString() }?.taskMin?.get(habitId) ?: 0
+        val left = (h.minutes - done).coerceAtLeast(0)
+        if (left > 0) TaskAlarm.schedule(getApplication(), h.name, left)
+    }
+
+    /**
+     * Stops the task timer: adds the minutes to the task (and to focus time if the task counts as focus),
+     * and ticks the task off once its target time is reached.
+     */
+    fun stopTaskTimer(): Int {
+        val t = _store.value.tracker
+        val hid = t.taskTimerHabit ?: return 0
+        val st = t.taskTimerStart ?: return 0
+        val h = _store.value.habits.firstOrNull { it.id == hid }
+        val mins = ((System.currentTimeMillis() - st + 30_000L) / 60000L).toInt().coerceAtLeast(0)
+        TaskAlarm.cancel(getApplication())
+        update { s -> s.copy(tracker = s.tracker.copy(taskTimerHabit = null, taskTimerStart = null)) }
+        val today = java.time.LocalDate.now().toString()
+        val d = day(today)
+        val total = (d.taskMin[hid] ?: 0) + mins
+        var nd = d.copy(taskMin = d.taskMin + (hid to total))
+        if (h != null && h.countsFocus) nd = nd.copy(focusMin = nd.focusMin + mins)
+        if (h != null && h.minutes > 0 && total >= h.minutes) nd = nd.copy(marks = nd.marks + (hid to app.sobran.data.Mark.DONE))
+        saveDay(nd)
+        return mins
+    }
+
     fun cancelTimer() = update { s -> s.copy(tracker = s.tracker.copy(timerStart = null)) }
 
     fun saveHabit(h: Habit) = update { s ->
@@ -200,7 +237,7 @@ class AppVm(app: Application) : AndroidViewModel(app) {
     }
 
     fun newHabit(): Habit {
-        val h = Habit(id = "h_" + UUID.randomUUID().toString().take(8), name = "Новая привычка")
+        val h = Habit(id = "h_" + UUID.randomUUID().toString().take(8), name = L("Новая привычка", "New habit"))
         saveHabit(h)
         return h
     }
@@ -227,7 +264,7 @@ class AppVm(app: Application) : AndroidViewModel(app) {
     fun newMission(): Mission {
         val start = java.time.LocalDate.now()
         val n = _store.value.missions.size + 1
-        val m = Mission(id = UUID.randomUUID().toString(), name = "Миссия $n", start = start.toString(), end = start.plusDays(7).toString())
+        val m = Mission(id = UUID.randomUUID().toString(), name = L("Миссия $n", "Mission $n"), start = start.toString(), end = start.plusDays(7).toString())
         saveMission(m)
         return m
     }

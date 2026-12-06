@@ -53,30 +53,30 @@ object Logic {
             val days = ChronoUnit.DAYS.between(today, due)
             when (r.kind) {
                 Kind.PAYMENT ->
-                    if (!r.paid && days <= maxOf(r.remindDays, 7)) Alert(r, payText(days, "Оплатить"), days) else null
+                    if (!r.paid && days <= maxOf(r.remindDays, 7)) Alert(r, payText(days, L("Оплатить", "Payment due")), days) else null
                 Kind.CONTRACT ->
                     if (r.repeat != Repeat.NONE) {
-                        if (days <= maxOf(r.remindDays, 1)) Alert(r, payText(days, "Платёж"), days) else null
-                    } else if (days <= warn) Alert(r, expiryText(days, "Договор"), days) else null
+                        if (days <= maxOf(r.remindDays, 1)) Alert(r, payText(days, L("Платёж", "Payment")), days) else null
+                    } else if (days <= warn) Alert(r, expiryText(days, L("Договор", "Contract")), days) else null
                 Kind.WARRANTY ->
-                    if (days in 0..warn || days in -30L..-1L) Alert(r, expiryText(days, "Гарантия"), days) else null
+                    if (days in 0..warn || days in -30L..-1L) Alert(r, expiryText(days, L("Гарантия", "Warranty")), days) else null
                 else ->
-                    if (days <= warn) Alert(r, expiryText(days, "Срок"), days) else null
+                    if (days <= warn) Alert(r, expiryText(days, L("Срок", "Validity")), days) else null
             }
         }.sortedBy { it.days }
     }
 
     private fun payText(days: Long, what: String): String = when {
-        days < 0 -> "$what просрочен на ${-days} дн."
-        days == 0L -> "$what сегодня"
-        days == 1L -> "$what завтра"
-        else -> "$what через $days дн."
+        days < 0 -> L("$what просрочен на ${-days} дн.", "$what overdue by ${-days} d")
+        days == 0L -> L("$what сегодня", "$what today")
+        days == 1L -> L("$what завтра", "$what tomorrow")
+        else -> L("$what через $days дн.", "$what in $days d")
     }
 
     private fun expiryText(days: Long, what: String): String = when {
-        days < 0 -> "$what истёк ${-days} дн. назад"
-        days == 0L -> "$what истекает сегодня"
-        else -> "$what истекает через $days дн."
+        days < 0 -> L("$what истёк ${-days} дн. назад", "$what expired ${-days} d ago")
+        days == 0L -> L("$what истекает сегодня", "$what expires today")
+        else -> L("$what истекает через $days дн.", "$what expires in $days d")
     }
 
     fun nextDue(iso: String?, repeat: Repeat): String? {
@@ -165,17 +165,17 @@ object Logic {
         linked(store, contract).filter { it.kind == Kind.PAYMENT && it.paid && Dates.parse(it.date)?.year == year }
             .sumOf { it.amountKop ?: 0L }
 
-    fun displayTitle(r: Rec): String = r.title.ifBlank { "${r.kind.ru} без названия" }
+    fun displayTitle(r: Rec): String = r.title.ifBlank { L("${r.kind.ru} без названия", "Untitled ${r.kind.ru.lowercase()}") }
 
     fun subtitle(r: Rec): String {
         val parts = mutableListOf<String>()
         if (r.counterparty.isNotBlank()) parts += r.counterparty
         if (r.kind == Kind.PAYMENT && r.period.isNotBlank()) parts += r.period
         if (r.amountKop != null) parts += Money.fmt(r.amountKop)
-        if (r.kind == Kind.PAYMENT) parts += if (r.paid) "оплачено ${Dates.fmt(r.date)}".trim() else "к оплате"
+        if (r.kind == Kind.PAYMENT) parts += if (r.paid) L("оплачено ${Dates.fmt(r.date)}", "paid ${Dates.fmt(r.date)}").trim() else L("к оплате", "to pay")
         else if (r.date != null) parts += Dates.fmt(r.date)
-        if (r.files.isNotEmpty()) parts += "файлов: ${r.files.size}"
-        if (r.decision.isNotBlank()) parts += r.decision.lowercase()
+        if (r.files.isNotEmpty()) parts += L("файлов: ${r.files.size}", "files: ${r.files.size}")
+        if (r.decision.isNotBlank()) parts += Defaults.decisionLabel(r.decision).lowercase()
         return parts.joinToString(" · ")
     }
 }

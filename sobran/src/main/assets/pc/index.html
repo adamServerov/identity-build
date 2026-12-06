@@ -88,6 +88,17 @@ a{color:var(--violet)}
 <div id="toast" class="toast hidden"></div>
 <script>
 'use strict';
+const TR = [["Записей нет. Сканируйте документы на телефоне или нажмите «Новая запись»", "No records. Scan documents on the phone or click «New record»"], ["Номер места пишите на стикере — поиск подскажет, где что лежит", "Write the place number on a sticker; search will tell you where things are"], ["Удалить место? Содержимое переместится уровнем выше", "Delete the place? Its contents move one level up"], ["Лимит телефона утром, мин (0 — не следить)", "Morning phone limit, min (0 = off)"], ["Изменения сразу появляются на телефоне", "Changes appear on the phone right away"], ["Отдых для якорей: не больше за 7 дней", "Rest for anchors: at most per 7 days"], ["Выберите миссию, чтобы изменить цели", "Pick a mission to edit its objectives"], ["Скачать резервную копию всего (zip)", "Download a backup of everything (zip)"], ["ПК-версия» и введите код с экрана", "PC version» and enter the code shown"], ["План фокуса на обычный день, мин", "Focus plan for a normal day, min"], ["Не красных дней из 7 для победы", "Non-Red days out of 7 to win"], ["Окно погашения недобора, дней", "Shortfall payback window, days"], ["Файлы загружены на телефон", "Files uploaded to the phone"], ["Удалить запись и её файлы?", "Delete the record and its files?"], ["Откройте на телефоне «Ещё", "On the phone, open «More"], ["Срок / следующий платёж", "Due / next payment"], ["Контрагент / кем выдан", "Counterparty / issued by"], ["из 7 дней не красные и", "of 7 days not Red and"], ["Выберите запись слева", "Pick a record on the left"], ["Резервная копия (zip)", "Backup (zip)"], ["нет связи с телефоном", "no connection to the phone"], ["синхронно с телефоном", "in sync with the phone"], ["Главное дело (фокус)", "Main work (focus)"], ["Номер / лицевой счёт", "Number / account"], ["Привычки: эта неделя", "Habits: this week"], ["Папка с документами", "Document folder"], ["Скачать CSV (Excel)", "Download CSV (Excel)"], ["Выполнить целей, %", "Objectives to complete, %"], ["Регулярные платежи", "Regular payments"], ["Платежей пока нет", "No payments yet"], ["Удалить привычку?", "Delete the habit?"], ["Как часто платить", "How often to pay"], ["Требует внимания", "Needs attention"], ["Цель серии, дней", "Streak goal, days"], ["Номер на стикере", "Sticker number"], ["Связанные записи", "Linked records"], ["Миссий пока нет", "No missions yet"], ["Записать оплату", "Record payment"], ["Удалить миссию?", "Delete the mission?"], ["Выберите место", "Pick a place"], ["Удалить миссию", "Delete mission"], ["Удалить запись", "Delete record"], ["Счётчик «без…»", "«Free from…» counter"], ["Платёж записан", "Payment recorded"], ["Последний день", "Last day"], ["Можно «Отдых»", "«Rest» allowed"], ["Шкаф / мебель", "Wardrobe / furniture"], ["День и миссии", "Day and missions"], ["Раз в квартал", "Quarterly"], ["Удалить место", "Delete place"], ["В лёгкий день", "On a light day"], ["всё в порядке", "all good"], ["Мест пока нет", "No places yet"], ["Раз в полгода", "Every 6 months"], ["Неверный код", "Wrong code"], ["С какого дня", "Since"], ["Новая запись", "New record"], ["Каждый месяц", "Monthly"], ["подключение…", "connecting…"], ["Содержимое (", "Contents ("], ["Новая миссия", "New mission"], ["без названия", "untitled"], ["Не завершена", "Unfinished"], ["Первый день", "First day"], ["Новое место", "New place"], ["Все разделы", "All sections"], ["мин к плану", "min vs plan"], ["Нейтральный", "Neutral"], ["Без раздела", "No section"], ["Контрагент", "Counterparty"], ["Статистика", "Stats"], ["Не указано", "Not set"], ["связать с…", "link to…"], ["По месяцам", "By month"], ["Все месяцы", "All months"], ["Оплачено в", "Paid in"], ["Все миссии", "All missions"], ["Где лежит", "Kept in"], ["Следующий", "Next"], ["за 7 дней", ", 7 days"], ["Как часто", "How often"], ["Поражение", "Lost"], ["За период", "Period"], ["Настройки", "Settings"], ["Нарушение", "Breach"], ["Раз в год", "Yearly"], ["оплачено", "paid"], ["Документ", "Document"], ["Оплачено", "Paid"], ["Название", "Name"], ["Все типы", "All types"], ["привычка", "habit"], ["На паузе", "Paused"], ["к оплате", "to pay"], ["Привычки", "Habits"], ["К оплате", "To pay"], ["Гарантия", "Warranty"], ["Телефон", "Phone"], ["Договор", "Contract"], ["Что это", "What it is"], ["Тип дня", "Day type"], ["Болезнь", "Sick"], ["Оплачен", "Paid on"], ["Обычный", "Normal"], ["Пропуск", "Missed"], ["Заметки", "Notes"], ["Заметка", "Note"], ["Правила", "Rules"], ["Коробка", "Box"], ["правило", "rule"], ["Сделано", "Done"], ["Итого (", "Total ("], ["Платежи", "Payments"], ["Комната", "Room"], ["прошлая", "last week"], ["Дневник", "Journal"], ["Платёж", "Payment"], ["Другое", "Other"], ["Ошибка", "Error"], ["внутрь", "inside"], ["Разово", "One-off"], ["Собран", "Sobran"], ["Период", "Period"], ["Миссия", "Mission"], ["Победа", "Won"], ["Поиск…", "Search…"], ["Лёгкий", "Light"], ["Раздел", "Section"], ["Оплата", "Payment"], ["Файлов", "Files"], ["Статус", "Status"], ["рекорд", "best"], ["Задача", "Task"], ["Миссии", "Missions"], ["Почему", "Why"], ["Серия", "Streak"], ["Полка", "Shelf"], ["Якорь", "Anchor"], ["Связи", "Links"], ["Девиз", "Motto"], ["целей", "objectives"], ["пусто", "empty"], ["Войти", "Sign in"], ["Файлы", "Files"], ["Отдых", "Rest"], ["Архив", "Archive"], ["всего", "total"], ["Места", "Places"], ["Сумма", "Amount"], ["Номер", "Number"], ["дн.)", "days)"], ["цели", "objectives"], ["файл", "file"], ["цель", "objective"], ["Идёт", "Running"], ["Вещь", "Item"], ["Ящик", "Drawer"], ["дней", "days"], ["Цели", "Objectives"], ["Дата", "Date"], ["Срок", "Due"], ["мин", "min"], ["нет", "none"], ["Дни", "Days"], ["Тип", "Type"], ["Вид", "Kind"], ["ср", "We"], ["вт", "Tu"], ["чт", "Th"], ["из", "of"], ["да", "yes"], ["пн", "Mo"], ["сб", "Sa"], ["вс", "Su"], ["пт", "Fr"], ["З", "G"], ["К", "R"], ["С", "B"], ["ч", "h"]];
+let EN = localStorage.getItem('sobran_lang') === 'en';
+const TRX = TR.map(([a,b]) => [new RegExp('(?<![А-Яа-яЁё])' + a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![А-Яа-яЁё])', 'g'), b]);
+function tr(s){ if (!EN || !s || !/[А-Яа-яЁё]/.test(s)) return s; for (const [re, b] of TRX) s = s.replace(re, b); return s; }
+function translateDom(root){
+  if (!EN) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+  while ((n = w.nextNode())) if (/[А-Яа-яЁё]/.test(n.nodeValue)) n.nodeValue = tr(n.nodeValue);
+  root.querySelectorAll('[placeholder],[title]').forEach(e => { if (e.placeholder) e.placeholder = tr(e.placeholder); if (e.title) e.title = tr(e.title); });
+}
+const ask = q => confirm(tr(q));
 let token = localStorage.getItem('sobran_token');
 let S = null, C = null, V = -1;
 let tab = localStorage.getItem('sobran_tab') || 'journal';
@@ -102,7 +113,7 @@ const MARK = {DONE:'✓ Сделано',MISSED:'✗ Пропуск',REST:'Отд
 const DTYPE = {NORMAL:'Обычный',NEUTRAL:'Нейтральный',LIGHT:'Лёгкий'};
 const REPEAT = {NONE:'Разово',MONTHLY:'Каждый месяц',QUARTERLY:'Раз в квартал',HALF_YEAR:'Раз в полгода',YEARLY:'Раз в год'};
 const COL = {GREEN:'#2fd682',GREEN_R:'#2fd682',BLUE:'#4f8bff',RED:'#ff5c6c',NEUTRAL:'#8a8f9c',MISSING:'#ffa43a',OPEN:'#2a2d36',PROGRESS:'#7c5cff'};
-const RESCOL = {'Победа':'#2fd682','Поражение':'#ff5c6c','Не завершена':'#ff5c6c','Идёт':'#7c5cff'};
+const RESCOL = {WON:'#2fd682',LOST:'#ff5c6c',UNFINISHED:'#ff5c6c',RUNNING:'#7c5cff'};
 const WD = ['вс','пн','вт','ср','чт','пт','сб'];
 
 const $ = id => document.getElementById(id);
@@ -114,7 +125,7 @@ const pct = x => x == null ? '—' : Math.round(x*100) + '%';
 const opts = (map, cur, empty) => (empty !== undefined ? `<option value="">${empty}</option>` : '') +
   Object.entries(map).map(([k,v]) => `<option value="${esc(k)}"${k===cur?' selected':''}>${esc(v)}</option>`).join('');
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
-function toast(t){ const e=$('toast'); e.textContent=t; e.classList.remove('hidden'); clearTimeout(toast.h); toast.h=setTimeout(()=>e.classList.add('hidden'),2200); }
+function toast(t){ const e=$('toast'); e.textContent=tr(t); e.classList.remove('hidden'); clearTimeout(toast.h); toast.h=setTimeout(()=>e.classList.add('hidden'),2200); }
 
 // ---------- connection ----------
 async function api(path, o = {}) {
@@ -129,16 +140,16 @@ async function op(body) {
   if (j.error) toast('Ошибка: ' + j.error);
   return j;
 }
-function showLogin(){ $('app').classList.add('hidden'); $('login').classList.remove('hidden'); $('pin').focus(); }
+function showLogin(){ $('app').classList.add('hidden'); $('login').classList.remove('hidden'); translateDom($('login')); $('pin').focus(); }
 async function login(){
   const r = await fetch('/api/login', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({pin: $('pin').value.trim()})});
-  if (!r.ok) { $('loginErr').textContent = 'Неверный код'; return; }
+  if (!r.ok) { $('loginErr').textContent = tr('Неверный код'); return; }
   token = (await r.json()).token; localStorage.setItem('sobran_token', token);
   $('login').classList.add('hidden'); start();
 }
 $('pin').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
 
-function setConn(ok){ $('dot').className = 'dot' + (ok ? ' ok' : ''); $('connText').textContent = ok ? 'синхронно с телефоном' : 'нет связи с телефоном'; }
+function setConn(ok){ $('dot').className = 'dot' + (ok ? ' ok' : ''); $('connText').textContent = tr(ok ? 'синхронно с телефоном' : 'нет связи с телефоном'); }
 
 async function loop(){
   while (true) {
@@ -146,7 +157,7 @@ async function loop(){
       const r = await api('/api/state' + (V >= 0 ? '?since=' + V : ''));
       const j = await r.json();
       setConn(true);
-      if (j.version !== V || !S) { S = j.store; C = j.computed; V = j.version; queueRender(); }
+      if (j.version !== V || !S) { S = j.store; C = j.computed; V = j.version; const en = C.lang === 'en'; if (en !== EN) { EN = en; localStorage.setItem('sobran_lang', en ? 'en' : 'ru'); renderTabs(); } queueRender(); }
     } catch (e) {
       if (e.message === 'login') return;
       setConn(false); await sleep(3000);
@@ -165,7 +176,7 @@ function queueRender(){
   render();
 }
 function renderTabs(){
-  $('tabs').innerHTML = TABS.map(([k,v]) => `<button class="${k===tab?'on':''}" onclick="go('${k}')">${v}</button>`).join('');
+  $('tabs').innerHTML = TABS.map(([k,v]) => `<button class="${k===tab?'on':''}" onclick="go('${k}')">${v}</button>`).join(''); translateDom($('tabs')); $('connText').textContent = tr($('connText').textContent);
 }
 function go(t){ tab = t; localStorage.setItem('sobran_tab', t); renderTabs(); render(); }
 function render(){
@@ -173,6 +184,7 @@ function render(){
   const y = window.scrollY, w = document.querySelector('.wrap'), ws = w ? [w.scrollTop, w.scrollLeft] : null;
   const f = {journal, missions, archive, places, payments, stats, settings}[tab] || journal;
   $('main').innerHTML = f();
+  translateDom($('main'));
   const w2 = document.querySelector('.wrap'); if (w2 && ws) { w2.scrollTop = ws[0]; w2.scrollLeft = ws[1]; }
   window.scrollTo(0, y);
 }
@@ -258,7 +270,7 @@ function missions(){
   const cards = ms.map(m => { const st = C.missions.find(x => x.id === m.id) || {};
     let bars = ''; for (let d = new Date(m.start); d < new Date(m.end); d.setDate(d.getDate()+1)) { const iso = d.toISOString().slice(0,10); const cd = C.days.find(x => x.date === iso); bars += `<i style="background:${COL[cd?cd.colour:'OPEN']}"></i>`; }
     return `<div class="card" onclick="sel.mission='${m.id}';render()" style="${sel.mission===m.id?'border-color:var(--violet)':''}">
-      <div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:16px">${esc(m.name)}</b><span class="pill" style="background:${RESCOL[st.result]||'#8a8f9c'}">${esc(st.result||'')}</span></div>
+      <div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:16px">${esc(m.name)}</b><span class="pill" style="background:${RESCOL[st.resultKey]||'#8a8f9c'}">${esc(st.result||'')}</span></div>
       ${m.motto?`<div class="muted">«${esc(m.motto)}»</div>`:''}<div class="muted">${fmtD(m.start)} – ${fmtD(st.last||m.end)}</div>
       <div class="days7">${bars}</div><div>Цели ${st.done??0}/${st.total??0} · З ${st.green??0} · С ${st.blue??0} · К ${st.red??0} · ${Math.floor((st.focusMin||0)/60)} ч</div></div>`; }).join('');
   const m = S.missions.find(x => x.id === sel.mission);
@@ -273,7 +285,7 @@ function missions(){
         <button class="btn danger sm" onclick="delObj('${m.id}','${o.id}')">✕</button></div>`).join('')}
       <button class="btn ghost sm" onclick="addObj('${m.id}')">+ цель</button>
       <div class="field" style="margin-top:12px"><label>Заметки</label><textarea data-k="mt" rows="4" onchange="saveMission('${m.id}',{notes:this.value})">${esc(m.notes)}</textarea></div>
-      <button class="btn danger sm" onclick="if(confirm('Удалить миссию?')){op({op:'deleteMission',id:'${m.id}'});sel.mission=null}">Удалить миссию</button></div>` : `<div class="panel muted">Выберите миссию, чтобы изменить цели.</div>`;
+      <button class="btn danger sm" onclick="if(ask('Удалить миссию?')){op({op:'deleteMission',id:'${m.id}'});sel.mission=null}">Удалить миссию</button></div>` : `<div class="panel muted">Выберите миссию, чтобы изменить цели.</div>`;
   return `<div class="bar"><button class="btn" onclick="newMission()">+ Новая миссия</button>
     <span class="muted">Победа: ${Math.round(S.tracker.daysThreshold*7)} из 7 дней не красные и ${pct(S.tracker.objectivesThreshold)} целей.</span></div>
     <div class="split"><div class="cards">${cards || '<div class="muted">Миссий пока нет.</div>'}</div>${panel}</div>`;
@@ -333,7 +345,7 @@ function recPanel(){
     <div class="field"><label>Связанные записи</label>${linked.map(o=>`<div><a href="#" onclick="sel.rec='${o.id}';render();return false">${esc(title(o))}</a> <span class="muted">${KIND[o.kind]}</span> <button class="btn danger sm" onclick="op({op:'unlink',a:'${r.id}',b:'${o.id}'})">✕</button></div>`).join('') || '<span class="muted">нет</span>'}
       <select onchange="if(this.value)op({op:'link',a:'${r.id}',b:this.value})"><option value="">+ связать с…</option>${others.map(o=>`<option value="${o.id}">${esc(KIND[o.kind]+': '+title(o))}</option>`).join('')}</select></div>
     <div class="field"><label>Заметки</label><textarea data-k="rnotes" rows="4" onchange="saveRec('${r.id}',{notes:this.value})">${esc(r.notes)}</textarea></div>
-    <button class="btn danger sm" onclick="if(confirm('Удалить запись и её файлы?')){op({op:'deleteRec',id:'${r.id}'});sel.rec=null}">Удалить запись</button></div>`;
+    <button class="btn danger sm" onclick="if(ask('Удалить запись и её файлы?')){op({op:'deleteRec',id:'${r.id}'});sel.rec=null}">Удалить запись</button></div>`;
 }
 async function newRec(){ const j = await op({op:'newRec', kind: filt.kind || 'DOCUMENT', category: filt.cat}); sel.rec = j.id; }
 async function recordPayment(id){ const j = await op({op:'recordPayment', id}); if (j.id) { sel.rec = j.id; toast('Платёж записан'); } }
@@ -365,7 +377,7 @@ function places(){
       <div class="bar"><select id="addKind">${opts(PKIND,'DRAWER')}</select><button class="btn sm" onclick="addPlace('${p.id}')">+ внутрь</button></div>
       <b>Содержимое (${inside.length})</b>${inside.map(r=>`<div><a href="#" onclick="tab='archive';sel.rec='${r.id}';renderTabs();render();return false">${esc(title(r))}</a> <span class="muted">${KIND[r.kind]}${r.decision?' · '+esc(r.decision):''}</span></div>`).join('') || '<div class="muted">пусто</div>'}
       <div class="field" style="margin-top:10px"><label>Заметки</label><textarea data-k="pt" rows="3" onchange="savePlace('${p.id}',{notes:this.value})">${esc(p.notes)}</textarea></div>
-      <button class="btn danger sm" onclick="if(confirm('Удалить место? Содержимое переместится уровнем выше.')){op({op:'deletePlace',id:'${p.id}'});sel.place=null}">Удалить место</button></div>`;
+      <button class="btn danger sm" onclick="if(ask('Удалить место? Содержимое переместится уровнем выше.')){op({op:'deletePlace',id:'${p.id}'});sel.place=null}">Удалить место</button></div>`;
   }
   return `<div class="bar"><select id="addTopKind">${opts(PKIND,'ROOM')}</select><button class="btn" onclick="addPlace(null)">+ Новое место</button>
     <span class="muted">Номер места пишите на стикере — поиск подскажет, где что лежит.</span></div>
@@ -399,7 +411,7 @@ function stats(){
   return tiles() + `<div class="split" style="grid-template-columns:1fr 1fr">
     <div class="panel" style="position:static"><h3 style="margin-top:0">Привычки: эта неделя · прошлая</h3>${C.rates.map(r=>{ const h=S.habits.find(x=>x.id===r.habitId)||{}; return `<div style="margin:10px 0"><div style="display:flex;justify-content:space-between"><span>${esc(r.name)}</span><b>${pct(r.last7)} · ${pct(r.prev7)}</b></div><div class="ratebar"><i style="width:${Math.round((r.last7||0)*100)}%;background:${h.type==='ANCHOR'?'var(--lime)':'var(--violet)'}"></i></div></div>`; }).join('')}
       <h3>Дни</h3>${Object.entries(C.overall).map(([k,v])=>`<div style="display:flex;justify-content:space-between"><span>${esc(k)}</span><b>${v}</b></div>`).join('')}</div>
-    <div class="panel" style="position:static"><h3 style="margin-top:0">Миссии</h3>${S.missions.slice().reverse().map(m=>{const st=C.missions.find(x=>x.id===m.id)||{};return `<div style="display:flex;justify-content:space-between;margin:8px 0;gap:8px"><span>${esc(m.name)} <span class="muted">${st.green+st.blue} из ${7-(st.neutral||0)} · цели ${st.done}/${st.total}</span></span><span class="pill" style="background:${RESCOL[st.result]||'#8a8f9c'}">${esc(st.result)}</span></div>`}).join('') || '<span class="muted">нет</span>'}</div></div>`;
+    <div class="panel" style="position:static"><h3 style="margin-top:0">Миссии</h3>${S.missions.slice().reverse().map(m=>{const st=C.missions.find(x=>x.id===m.id)||{};return `<div style="display:flex;justify-content:space-between;margin:8px 0;gap:8px"><span>${esc(m.name)} <span class="muted">${st.green+st.blue} из ${7-(st.neutral||0)} · цели ${st.done}/${st.total}</span></span><span class="pill" style="background:${RESCOL[st.resultKey]||'#8a8f9c'}">${esc(st.result)}</span></div>`}).join('') || '<span class="muted">нет</span>'}</div></div>`;
 }
 
 // ---------- Настройки ----------
@@ -410,7 +422,7 @@ function settings(){
     <td style="text-align:center"><input type="checkbox" ${h.allowRest?'checked':''} onchange="saveHabit('${h.id}',{allowRest:this.checked})"></td>
     <td style="text-align:center"><input type="checkbox" ${h.lightOk?'checked':''} onchange="saveHabit('${h.id}',{lightOk:this.checked})"></td>
     <td style="text-align:center"><input type="checkbox" ${h.archived?'checked':''} onchange="saveHabit('${h.id}',{archived:this.checked})"></td>
-    <td><button class="btn danger sm" onclick="if(confirm('Удалить привычку?'))op({op:'deleteHabit',id:'${h.id}'})">✕</button></td></tr>`;
+    <td><button class="btn danger sm" onclick="if(ask('Удалить привычку?'))op({op:'deleteHabit',id:'${h.id}'})">✕</button></td></tr>`;
   const num = (label, key, mul=1) => `<div class="field"><label>${label}</label><input type="number" data-k="t${key}" value="${Math.round((t[key]||0)*mul)}" onchange="setTracker({${key}:(+this.value||0)/${mul}})"></div>`;
   return `<div class="split" style="grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)">
     <div><h3 style="margin-top:0">Привычки</h3><div class="wrap" style="max-height:none"><table><thead><tr><th class="sticky">Название</th><th>Вид</th><th>Можно «Отдых»</th><th>В лёгкий день</th><th>На паузе</th><th></th></tr></thead>

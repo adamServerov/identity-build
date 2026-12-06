@@ -35,7 +35,7 @@ object Files {
     fun file(ctx: Context, rel: String): File = File(ctx.filesDir, rel)
     fun uriFor(ctx: Context, f: File): Uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".files", f)
 
-    fun safe(s: String): String = s.replace(Regex("[^\\p{L}\\p{N}._ -]"), "_").trim().ifEmpty { "файл" }.take(60)
+    fun safe(s: String): String = s.replace(Regex("[^\\p{L}\\p{N}._ -]"), "_").trim().ifEmpty { L("файл", "file") }.take(60)
 
     /** A new empty file in the attachments folder. */
     fun newAttachmentFile(ctx: Context, ext: String): Pair<String, File> {
@@ -53,7 +53,7 @@ object Files {
     fun importUri(ctx: Context, uri: Uri): Attachment? {
         val cr = ctx.contentResolver
         val mime = cr.getType(uri) ?: "application/octet-stream"
-        var name = "Файл"
+        var name = L("Файл", "File")
         cr.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
             if (c.moveToFirst()) name = c.getString(0) ?: name
         }
@@ -72,7 +72,7 @@ object Files {
         try {
             ctx.startActivity(view)
         } catch (e: ActivityNotFoundException) {
-            Toast.makeText(ctx, "Нет приложения, чтобы открыть этот файл", Toast.LENGTH_LONG).show()
+            Toast.makeText(ctx, L("Нет приложения, чтобы открыть этот файл", "No app can open this file"), Toast.LENGTH_LONG).show()
         }
     }
 
@@ -80,7 +80,7 @@ object Files {
     fun share(ctx: Context, items: List<Attachment>, subject: String) {
         val existing = items.filter { file(ctx, it.path).exists() }
         if (existing.isEmpty()) {
-            Toast.makeText(ctx, "Нет файлов для отправки", Toast.LENGTH_SHORT).show()
+            Toast.makeText(ctx, L("Нет файлов для отправки", "No files to send"), Toast.LENGTH_SHORT).show()
             return
         }
         val uris = ArrayList(existing.map { uriFor(ctx, file(ctx, it.path)) })
@@ -97,7 +97,7 @@ object Files {
         }
         send.putExtra(Intent.EXTRA_SUBJECT, subject)
         send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        ctx.startActivity(Intent.createChooser(send, "Отправить: $subject"))
+        ctx.startActivity(Intent.createChooser(send, L("Отправить: $subject", "Send: $subject")))
     }
 
     fun shareFile(ctx: Context, f: File, mime: String) {
@@ -106,7 +106,7 @@ object Files {
             putExtra(Intent.EXTRA_STREAM, uriFor(ctx, f))
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        ctx.startActivity(Intent.createChooser(send, "Отправить ${f.name}"))
+        ctx.startActivity(Intent.createChooser(send, L("Отправить ${f.name}", "Send ${f.name}")))
     }
 
     fun thumb(ctx: Context, a: Attachment): ImageBitmap? {
@@ -140,14 +140,14 @@ fun rememberAdders(onAdded: (Attachment) -> Unit): Adders {
                 val (rel, f) = Files.newAttachmentFile(ctx, "pdf")
                 ctx.contentResolver.openInputStream(pdf.uri)?.use { input -> f.outputStream().use { input.copyTo(it) } }
                 val pages = pdf.pageCount
-                onAdded(Files.attachment(rel, Files.stampName("Скан") + " ($pages стр.)", "application/pdf"))
+                onAdded(Files.attachment(rel, Files.stampName(L("Скан", "Scan")) + L(" ($pages стр.)", " ($pages pages)"), "application/pdf"))
             }
         }
     }
     val pending = remember { arrayOfNulls<Pair<String, File>>(1) }
     val photoLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         val p = pending[0]
-        if (ok && p != null) onAdded(Files.attachment(p.first, Files.stampName("Фото"), "image/jpeg"))
+        if (ok && p != null) onAdded(Files.attachment(p.first, Files.stampName(L("Фото", "Photo")), "image/jpeg"))
         else p?.second?.delete()
         pending[0] = null
     }
@@ -165,7 +165,7 @@ fun rememberAdders(onAdded: (Attachment) -> Unit): Adders {
                 .getStartScanIntent(ctx.findActivity())
                 .addOnSuccessListener { sender -> scanLauncher.launch(IntentSenderRequest.Builder(sender).build()) }
                 .addOnFailureListener { e ->
-                    Toast.makeText(ctx, "Сканер недоступен: ${e.message}", Toast.LENGTH_LONG).show()
+                    Toast.makeText(ctx, L("Сканер недоступен: ${e.message}", "Scanner unavailable: ${e.message}"), Toast.LENGTH_LONG).show()
                 }
         },
         photo = {

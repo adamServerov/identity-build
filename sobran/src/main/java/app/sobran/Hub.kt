@@ -28,8 +28,12 @@ object Hub {
     @Synchronized
     fun init(ctx: Context) {
         if (!::repo.isInitialized) {
+            val buildDefault = ctx.getString(R.string.default_lang)
+            app.sobran.data.I18n.en = buildDefault == "en"
             repo = Repo(ctx.applicationContext)
-            state = MutableStateFlow(repo.load())
+            val loaded = repo.load()
+            if (loaded.settings.language.isNotBlank()) app.sobran.data.I18n.en = loaded.settings.language == "en"
+            state = MutableStateFlow(loaded)
         }
     }
 

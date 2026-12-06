@@ -46,10 +46,10 @@ fun PcScreen() {
         item {
             HeroCard {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("ПК-версия", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
+                    Text(L("ПК-версия", "PC version"), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
                     Text(
-                        "Таблица как в Excel на большом экране. Телефон и компьютер должны быть в одной Wi-Fi сети. " +
-                            "Изменения видны в обе стороны примерно за секунду. Данные не уходят в интернет.",
+                        L("Таблица как в Excel на большом экране. Телефон и компьютер должны быть в одной Wi-Fi сети. ", "A spreadsheet-style view on a big screen. The phone and the computer must be on the same Wi-Fi. ") +
+                            L("Изменения видны в обе стороны примерно за секунду. Данные не уходят в интернет.", "Changes show up both ways in about a second. Your data never goes to the internet."),
                         color = Color.White,
                     )
                 }
@@ -61,22 +61,22 @@ fun PcScreen() {
                     onClick = { PcServer.start(ctx) },
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = Palette.lime, contentColor = Color(0xFF14161B)),
-                ) { Text("Включить ПК-версию", fontWeight = FontWeight.Bold) }
+                ) { Text(L("Включить ПК-версию", "Turn on the PC version"), fontWeight = FontWeight.Bold) }
             }
         } else {
             item {
                 Card(shape = RoundedCornerShape(22.dp)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("1. На компьютере откройте в браузере:", style = MaterialTheme.typography.labelLarge)
-                        if (addresses.isEmpty()) Text("Телефон не подключён к Wi-Fi.", color = Palette.red)
+                        Text(L("1. На компьютере откройте в браузере:", "1. On the computer, open in a browser:"), style = MaterialTheme.typography.labelLarge)
+                        if (addresses.isEmpty()) Text(L("Телефон не подключён к Wi-Fi.", "The phone is not connected to Wi-Fi."), color = Palette.red)
                         addresses.forEach { a -> Text(a, fontFamily = FontFamily.Monospace, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Palette.violet) }
-                        Text("2. Введите код:", style = MaterialTheme.typography.labelLarge)
+                        Text(L("2. Введите код:", "2. Enter the code:"), style = MaterialTheme.typography.labelLarge)
                         Box(Modifier.clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(horizontal = 16.dp, vertical = 8.dp)) {
                             Text(PcServer.pin, fontFamily = FontFamily.Monospace, fontSize = 32.sp, fontWeight = FontWeight.Black, letterSpacing = 6.sp)
                         }
                         val ago = (now - lastSeen) / 1000
                         Text(
-                            if (lastSeen == 0L) "Компьютер ещё не подключался" else if (ago < 40) "Компьютер подключён" else "Последнее подключение $ago с назад",
+                            if (lastSeen == 0L) L("Компьютер ещё не подключался", "No computer has connected yet") else if (ago < 40) L("Компьютер подключён", "Computer connected") else L("Последнее подключение $ago с назад", "Last seen $ago s ago"),
                             color = if (lastSeen != 0L && ago < 40) Palette.green else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -84,11 +84,11 @@ fun PcScreen() {
             }
             item {
                 Text(
-                    "Пока ПК-версия включена, в шторке висит уведомление. Новый код создаётся при каждом включении.",
+                    L("Пока ПК-версия включена, в шторке висит уведомление. Новый код создаётся при каждом включении.", "While the PC version is on, a notification stays in the shade. A new code is made each time you turn it on."),
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
-            item { OutlinedButton(onClick = { PcServer.stop(ctx) }, modifier = Modifier.fillMaxWidth()) { Text("Выключить") } }
+            item { OutlinedButton(onClick = { PcServer.stop(ctx) }, modifier = Modifier.fillMaxWidth()) { Text(L("Выключить", "Turn off")) } }
         }
     }
 }

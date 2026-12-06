@@ -6,67 +6,83 @@
  "habits": [
   {
    "id": "h_wake",
-   "name": "Подъём 5:00–5:35",
+   "name": "Wake 5:00–5:35",
    "type": "ANCHOR",
    "allowRest": false,
    "lightOk": false,
-   "archived": false
+   "archived": false,
+   "minutes": 0,
+   "countsFocus": false
   },
   {
    "id": "h_sport",
-   "name": "Спорт 15 минут",
+   "name": "Sport 15 min",
    "type": "ANCHOR",
    "allowRest": true,
    "lightOk": false,
-   "archived": false
+   "archived": false,
+   "minutes": 15,
+   "countsFocus": false
   },
   {
    "id": "h_core",
-   "name": "Код: основа 30 мин",
+   "name": "Code core 30 min",
    "type": "CORE",
    "allowRest": false,
    "lightOk": false,
-   "archived": false
+   "archived": false,
+   "minutes": 30,
+   "countsFocus": true
   },
   {
    "id": "h_leet",
-   "name": "LeetCode 30 мин",
+   "name": "LeetCode 30 min",
    "type": "CORE",
    "allowRest": false,
    "lightOk": false,
-   "archived": false
+   "archived": false,
+   "minutes": 30,
+   "countsFocus": true
   },
   {
    "id": "h_proj",
-   "name": "Проект 1 час",
+   "name": "Project 1 h",
    "type": "CORE",
    "allowRest": false,
    "lightOk": false,
-   "archived": false
+   "archived": false,
+   "minutes": 60,
+   "countsFocus": true
   },
   {
    "id": "h_gread",
-   "name": "Немецкий: чтение 20 мин",
+   "name": "German reading 20 min",
    "type": "CORE",
    "allowRest": false,
    "lightOk": true,
-   "archived": false
+   "archived": false,
+   "minutes": 20,
+   "countsFocus": false
   },
   {
    "id": "h_gwords",
-   "name": "Немецкий: слова 10 мин",
+   "name": "German words 10 min",
    "type": "CORE",
    "allowRest": false,
    "lightOk": true,
-   "archived": false
+   "archived": false,
+   "minutes": 10,
+   "countsFocus": false
   },
   {
    "id": "h_eng",
-   "name": "Английский: чтение 15 мин",
+   "name": "English reading 15 min",
    "type": "CORE",
    "allowRest": false,
    "lightOk": true,
-   "archived": false
+   "archived": false,
+   "minutes": 15,
+   "countsFocus": false
   }
  ],
  "days": [
@@ -561,43 +577,43 @@
    "objectives": [
     {
      "id": "op9_0",
-     "text": "Цель выполнена (из старой таблицы)",
+     "text": "Objective done (from the old table)",
      "done": true,
      "doneDate": null
     },
     {
      "id": "op9_1",
-     "text": "Цель выполнена (из старой таблицы)",
+     "text": "Objective done (from the old table)",
      "done": true,
      "doneDate": null
     },
     {
      "id": "op9_2",
-     "text": "Цель не выполнена (из старой таблицы)",
+     "text": "Objective not done (from the old table)",
      "done": false,
      "doneDate": null
     },
     {
      "id": "op9_3",
-     "text": "Цель не выполнена (из старой таблицы)",
+     "text": "Objective not done (from the old table)",
      "done": false,
      "doneDate": null
     },
     {
      "id": "op9_4",
-     "text": "Цель не выполнена (из старой таблицы)",
+     "text": "Objective not done (from the old table)",
      "done": false,
      "doneDate": null
     },
     {
      "id": "op9_5",
-     "text": "Цель не выполнена (из старой таблицы)",
+     "text": "Objective not done (from the old table)",
      "done": false,
      "doneDate": null
     },
     {
      "id": "op9_6",
-     "text": "Цель не выполнена (из старой таблицы)",
+     "text": "Objective not done (from the old table)",
      "done": false,
      "doneDate": null
     }
@@ -613,43 +629,43 @@
    "objectives": [
     {
      "id": "op10_0",
-     "text": "Цель выполнена (из старой таблицы)",
+     "text": "Objective done (from the old table)",
      "done": true,
      "doneDate": null
     },
     {
      "id": "op10_1",
-     "text": "Цель выполнена (из старой таблицы)",
+     "text": "Objective done (from the old table)",
      "done": true,
      "doneDate": null
     },
     {
      "id": "op10_2",
-     "text": "Цель выполнена (из старой таблицы)",
+     "text": "Objective done (from the old table)",
      "done": true,
      "doneDate": null
     },
     {
      "id": "op10_3",
-     "text": "Цель выполнена (из старой таблицы)",
+     "text": "Objective done (from the old table)",
      "done": true,
      "doneDate": null
     },
     {
      "id": "op10_4",
-     "text": "Цель выполнена (из старой таблицы)",
+     "text": "Objective done (from the old table)",
      "done": true,
      "doneDate": null
     },
     {
      "id": "op10_5",
-     "text": "Цель не выполнена (из старой таблицы)",
+     "text": "Objective not done (from the old table)",
      "done": false,
      "doneDate": null
     },
     {
      "id": "op10_6",
-     "text": "Цель не выполнена (из старой таблицы)",
+     "text": "Objective not done (from the old table)",
      "done": false,
      "doneDate": null
     }
@@ -665,43 +681,43 @@
    "objectives": [
     {
      "id": "op11_0",
-     "text": "Цель не выполнена (из старой таблицы)",
+     "text": "Objective not done (from the old table)",
      "done": false,
      "doneDate": null
     },
     {
      "id": "op11_1",
-     "text": "Цель не выполнена (из старой таблицы)",
+     "text": "Objective not done (from the old table)",
      "done": false,
      "doneDate": null
     },
     {
      "id": "op11_2",
-     "text": "Цель не выполнена (из старой таблицы)",
+     "text": "Objective not done (from the old table)",
      "done": false,
      "doneDate": null
     },
     {
      "id": "op11_3",
-     "text": "Цель не выполнена (из старой таблицы)",
+     "text": "Objective not done (from the old table)",
      "done": false,
      "doneDate": null
     },
     {
      "id": "op11_4",
-     "text": "Цель не выполнена (из старой таблицы)",
+     "text": "Objective not done (from the old table)",
      "done": false,
      "doneDate": null
     },
     {
      "id": "op11_5",
-     "text": "Цель не выполнена (из старой таблицы)",
+     "text": "Objective not done (from the old table)",
      "done": false,
      "doneDate": null
     },
     {
      "id": "op11_6",
-     "text": "Цель не выполнена (из старой таблицы)",
+     "text": "Objective not done (from the old table)",
      "done": false,
      "doneDate": null
     }
@@ -717,43 +733,43 @@
    "objectives": [
     {
      "id": "op12_0",
-     "text": "Цель выполнена (из старой таблицы)",
+     "text": "Objective done (from the old table)",
      "done": true,
      "doneDate": null
     },
     {
      "id": "op12_1",
-     "text": "Цель выполнена (из старой таблицы)",
+     "text": "Objective done (from the old table)",
      "done": true,
      "doneDate": null
     },
     {
      "id": "op12_2",
-     "text": "Цель выполнена (из старой таблицы)",
+     "text": "Objective done (from the old table)",
      "done": true,
      "doneDate": null
     },
     {
      "id": "op12_3",
-     "text": "Цель выполнена (из старой таблицы)",
+     "text": "Objective done (from the old table)",
      "done": true,
      "doneDate": null
     },
     {
      "id": "op12_4",
-     "text": "Цель не выполнена (из старой таблицы)",
+     "text": "Objective not done (from the old table)",
      "done": false,
      "doneDate": null
     },
     {
      "id": "op12_5",
-     "text": "Цель не выполнена (из старой таблицы)",
+     "text": "Objective not done (from the old table)",
      "done": false,
      "doneDate": null
     },
     {
      "id": "op12_6",
-     "text": "Цель не выполнена (из старой таблицы)",
+     "text": "Objective not done (from the old table)",
      "done": false,
      "doneDate": null
     }
@@ -814,21 +830,21 @@
   }
  ],
  "rules": [
-  "Правило 1 (восстановление): если в дне не хватило одной задачи, а следующий день зелёный — он тоже зелёный.",
-  "Правило 2 (долг по коду): время сверх плана погашает недобор, но только за последние 7 дней.",
-  "Правило 3: сначала определи приоритет текущего дня.",
-  "Правило 4: нейтральный день объявляется в начале дня; он не оценивается и не прерывает серию.",
-  "Правило 5: в день без компьютера — немецкий и английский, 30/70.",
-  "Правило 6 (цвета дня): якоря — подъём 5:00–5:35 и спорт 15 мин. Отдых засчитывает спорт до 3 раз за 7 дней, болезнь — всегда.",
-  "Правило 7 (общение): до выполнения задач — буфер 30 минут; потом закончить 1 час кода и 20 минут немецкого. Время с R не считается.",
-  "Правило 8 (телефон утром): не больше 10 минут после подъёма; дольше — нарушение и срыв цели детокса.",
-  "Правило 9 (победа в операции): 70% целей (5 из 7) и не меньше 5 из 7 дней не красные.",
-  "Правило 10 (сон): в кровати к 20:20, если нет рабочих или семейных дел. Время с R — в приоритете.",
-  "Правило 11 (детокс): без Instagram, YouTube и других затягивающих приложений; WhatsApp и общение с R можно.",
-  "Правило 12 (нарушения): нарушение правил 7, 8 или 10 делает день красным."
+  "Rule 1 (recovery): if a day misses exactly one core task and the next day is fully Green, the earlier day counts as Green too.",
+  "Rule 2 (coding debt): extra coding time pays back shortfalls, but only from the last 7 days. Older debt is written off.",
+  "Rule 3: set the current day's priority first.",
+  "Rule 4: a day can be marked Neutral, decided at the start of the day. Neutral days aren't scored and don't break the streak.",
+  "Rule 5: on a day without a computer, do what you can (German and English), split 30/70.",
+  "Rule 6 (day colours): anchors are waking 5:00–5:35 and 15 min of sport. Rest meets the sport anchor up to 3 times in any 7 days; Sick always does.",
+  "Rule 7 (social time): before the core tasks are done, a 30-minute buffer; then finish 1 h of coding and 20 min of German. Time with R doesn't count.",
+  "Rule 8 (morning phone): up to 10 minutes after waking; longer is a breach and breaks the phone detox objective.",
+  "Rule 9 (winning an operation): 70% of objectives (5 of 7) and at least 5 of 7 days non-Red.",
+  "Rule 10 (bedtime): in bed by 20:20 unless work or family needs you. Time with R takes priority.",
+  "Rule 11 (phone detox): no Instagram, YouTube or other time-consuming apps. WhatsApp and talking with R are fine.",
+  "Rule 12 (breaches): a breach of rule 7, 8 or 10 turns the day Red."
  ],
  "tracker": {
-  "focusName": "Код",
+  "focusName": "Coding",
   "focusPlanMin": 120,
   "phoneLimit": 10,
   "breachMode": "RED",
@@ -839,8 +855,23 @@
   "debtWindow": 7,
   "streakGoal": 40,
   "trackStart": "2026-11-04",
-  "freeLabel": "Без никотина",
+  "freeLabel": "Nicotine-free",
   "freeSince": "2026-10-24",
   "timerStart": null
- }
+ },
+ "categories": [
+  "Utilities and bills",
+  "Taxes and fees",
+  "Car",
+  "Home and property",
+  "Health",
+  "Electronics and purchases",
+  "Bank and loans",
+  "Insurance",
+  "Personal documents",
+  "Work",
+  "Education",
+  "Family and children",
+  "Other"
+ ]
 }
