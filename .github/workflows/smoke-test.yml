@@ -37,6 +37,9 @@ jobs:
             adb install -r papka/build/outputs/apk/debug/papka-debug.apk
             adb logcat -c
             sh .github/smoke-papka.sh
+            adb install -r sobran/build/outputs/apk/debug/sobran-debug.apk
+            adb logcat -c
+            sh .github/smoke-sobran.sh
             adb exec-out screencap -p > screen-last.png
       - uses: actions/upload-artifact@v4
         if: always()

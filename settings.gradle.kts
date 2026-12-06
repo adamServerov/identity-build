@@ -15,3 +15,4 @@ dependencyResolutionManagement {
 rootProject.name = "IdentityBuild"
 include(":app")
 include(":papka")
+include(":sobran")
