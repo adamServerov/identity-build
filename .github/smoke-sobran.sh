@@ -49,7 +49,7 @@ echo "PIN=$PIN"
 adb forward tcp:8765 tcp:8765
 echo "===== PC: page =====";  curl -s -m 10 http://localhost:8765/ | head -c 120; echo
 TOKEN=$(curl -s -m 10 -X POST -H 'Content-Type: application/json' -d "{\"pin\":\"$PIN\"}" http://localhost:8765/api/login | python3 -c "import sys,json;print(json.load(sys.stdin).get('token',''))")
-echo "TOKEN=${TOKEN:0:8}..."
+echo "TOKEN length: $(printf %s "$TOKEN" | wc -c)"
 echo "===== PC: wrong pin =====";  curl -s -m 10 -X POST -d '{"pin":"000000"}' http://localhost:8765/api/login; echo
 echo "===== PC: state ====="
 curl -s -m 10 -H "X-Token: $TOKEN" http://localhost:8765/api/state | python3 -c "import sys,json;j=json.load(sys.stdin);print('version',j['version'],'habits',len(j['store']['habits']),'days',len(j['computed']['days']),'missions',len(j['store']['missions']))"
