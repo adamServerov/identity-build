@@ -597,8 +597,13 @@ private fun MonthCard(eng: Engine, ym: java.time.YearMonth, today: LocalDate, op
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(name, fontWeight = FontWeight.Bold, fontSize = 17.sp, modifier = Modifier.weight(1f))
-                val g = count(Colour.GREEN); val bl = count(Colour.BLUE); val rd = count(Colour.RED)
-                if (g + bl + rd > 0) Text("$g · $bl · $rd", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                listOf(Colour.GREEN, Colour.BLUE, Colour.RED).forEach { c ->
+                    val n = count(c)
+                    if (n > 0) {
+                        Box(Modifier.size(10.dp).clip(CircleShape).background(colourOf(c)))
+                        Text(" $n  ", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
             }
             if (focus > 0) Text(
                 L("${eng.t.focusName}: ${focus / 60} ч ${focus % 60} мин", "${eng.t.focusName}: ${focus / 60} h ${focus % 60} min"),
