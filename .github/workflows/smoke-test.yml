@@ -18,6 +18,14 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Build debug APK
         run: ./gradlew --no-daemon assembleDebug
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Prepare the Windows app code for a test against the emulator
+        run: |
+          mkdir -p desktop/page && cp sobran/src/main/assets/pc/index.html desktop/page/
+          cd desktop && npm install --no-audit --no-fund && npm i --no-save --no-audit --no-fund playwright@1.49.1
+          sudo apt-get install -y xvfb >/dev/null 2>&1 || true
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -40,6 +48,7 @@ jobs:
             adb install -r sobran/build/outputs/apk/clean/debug/sobran-clean-debug.apk
             adb logcat -c
             sh .github/smoke-sobran.sh
+            sh .github/e2e-desktop.sh
             adb exec-out screencap -p > screen-last.png
       - uses: actions/upload-artifact@v4
         if: always()

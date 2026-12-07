@@ -62,6 +62,16 @@ jobs:
           node test.js
           npm run dist
           ls dist
+      - name: Test the installed app on Windows (finds a phone on the network by itself)
+        shell: bash
+        run: |
+          cd desktop
+          npm i --no-save --no-audit --no-fund playwright@1.49.1
+          ipconfig | grep -i "IPv4" || true
+          node fakephone.js > fakephone.log 2>&1 &
+          sleep 2
+          PIN=123456 EXE="$PWD/dist/win-unpacked/Sobran.exe" DOWN_CMD='curl -s "http://127.0.0.1:8765/__down?ms=20000"' UP_WAIT=21000 node e2e.js | tee e2e.log | grep -v "^SHOT" ; test ${PIPESTATUS[0]} -eq 0
+          grep "^SHOT" e2e.log | cut -c1-40
       - uses: actions/upload-artifact@v4
         with:
           name: Sobran-windows

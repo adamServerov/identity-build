@@ -301,7 +301,7 @@ class WebServer(private val app: Application, port: Int, private val onSeen: () 
                 str("kind")?.let { k -> Kind.entries.firstOrNull { it.name == k } } ?: Kind.DOCUMENT,
                 str("category") ?: "",
                 str("placeId"),
-            ).id
+            ).let { r -> str("title")?.takeIf { it.isNotBlank() }?.let { t -> r.copy(title = t).also { vm.save(it) } } ?: r }.id
             "deleteRec" -> vm.delete(str("id")!!)
             "link" -> vm.link(str("a")!!, str("b")!!)
             "unlink" -> vm.unlink(str("a")!!, str("b")!!)
