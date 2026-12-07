@@ -134,3 +134,11 @@ d=next(x for x in s['days'] if x['date']==today)
 print('after untick: focus',d['focusMin'],'task',d['taskMin'].get(hid),'auto',d.get('autoMin'))"
 adb shell am start -W -n app.sobran/app.sobran.MainActivity >/dev/null; sleep 3
 tap "Сегодня"; top; show "Сегодня: карточка фокуса после проверки"
+echo "===== journal: month calendar ====="
+tap "Дневник"; sleep 2
+show "Дневник: календарь месяца (ждём название месяца и числа)"
+adb exec-out screencap -p > cal.png && python3 -c "
+import base64;from PIL import Image;im=Image.open('cal.png').convert('RGB');im.thumbnail((540,1200));im.save('cal.jpg',quality=60);print('CALSHOT '+base64.b64encode(open('cal.jpg','rb').read()).decode())" 2>/dev/null || echo "no screenshot"
+D=$(adb shell date +%d | tr -d '\r' | sed 's/^0//')
+tap "$D"; sleep 2
+show "Нажали на сегодня $D (ждём Работа за день)"

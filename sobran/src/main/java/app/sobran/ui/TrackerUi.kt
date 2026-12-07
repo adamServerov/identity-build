@@ -6,6 +6,7 @@ import app.sobran.data.L
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -557,21 +558,21 @@ fun SessionRow(se: app.sobran.data.Session, onDelete: (() -> Unit)?, name: Strin
 @Composable
 fun JournalScreen(store: Store, open: (Route) -> Unit) {
     val eng = Engine(store)
-    val days = eng.dates().reversed()
-    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    val today = LocalDate.now()
+    val firstDate = (eng.dates().minOrNull() ?: today).let { if (it.isAfter(today)) today else it }
+    // newest month first, scroll down for older ones
+    val months = generateSequence(java.time.YearMonth.from(today)) { it.minusMonths(1) }
+        .takeWhile { !it.isBefore(java.time.YearMonth.from(firstDate)) }
+        .toList()
+        .ifEmpty { listOf(java.time.YearMonth.from(today)) }
+    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            Card(shape = RoundedCornerShape(22.dp)) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(L("12 недель", "12 weeks"), fontWeight = FontWeight.Bold)
-                    Heatmap(eng) { open(Route.DayR(it.toString())) }
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        listOf(Colour.GREEN, Colour.BLUE, Colour.RED, Colour.NEUTRAL).forEach { c ->
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(colourOf(c)))
-                                Spacer(Modifier.width(4.dp))
-                                Text(c.ru, style = MaterialTheme.typography.labelSmall)
-                            }
-                        }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(Colour.GREEN, Colour.BLUE, Colour.RED, Colour.NEUTRAL, Colour.PROGRESS).forEach { c ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(12.dp).clip(RoundedCornerShape(3.dp)).background(colourOf(c)))
+                        Spacer(Modifier.width(4.dp))
+                        Text(c.ru, style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }
@@ -579,30 +580,82 @@ fun JournalScreen(store: Store, open: (Route) -> Unit) {
         if (eng.latest == null) {
             item { Text(L("Дневник пуст. Отметьте сегодняшний день на вкладке «Сегодня».", "The journal is empty. Mark today on the «Today» tab."), modifier = Modifier.padding(8.dp)) }
         }
-        items(days, key = { it.toString() }) { d ->
-            val r = eng.result(d)
-            if (r.final == Colour.OPEN && d != LocalDate.now()) return@items
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .clickable { open(Route.DayR(d.toString())) }
-                    .padding(horizontal = 8.dp, vertical = 10.dp),
-            ) {
-                Box(Modifier.size(12.dp).clip(CircleShape).background(colourOf(r.final)))
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(fmtDay(d), fontWeight = FontWeight.SemiBold)
-                    val sub = listOfNotNull(
-                        eng.missionFor(d)?.name,
-                        r.day?.focusMin?.takeIf { it > 0 }?.let { L("$it мин", "$it min") },
-                        r.why.takeIf { it.isNotBlank() },
-                    ).joinToString(" · ")
-                    if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        items(months, key = { it.toString() }) { ym -> MonthCard(eng, ym, today, open) }
+    }
+}
+
+/** One month as a classic 7-column calendar; each day coloured by its result, tap opens the day. */
+@Composable
+private fun MonthCard(eng: Engine, ym: java.time.YearMonth, today: LocalDate, open: (Route) -> Unit) {
+    val loc = if (app.sobran.data.I18n.en) java.util.Locale.ENGLISH else java.util.Locale("ru")
+    val name = ym.month.getDisplayName(java.time.format.TextStyle.FULL_STANDALONE, loc).replaceFirstChar { it.uppercase() } + " " + ym.year
+    val dates = (1..ym.lengthOfMonth()).map { ym.atDay(it) }
+    val results = dates.filter { !it.isAfter(today) }.associateWith { eng.result(it) }
+    val count = { c: Colour -> results.values.count { r -> r.final == c || (c == Colour.GREEN && r.final == Colour.GREEN_R) } }
+    val focus = results.values.sumOf { it.day?.focusMin ?: 0 }
+    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp)) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(name, fontWeight = FontWeight.Bold, fontSize = 17.sp, modifier = Modifier.weight(1f))
+                val g = count(Colour.GREEN); val bl = count(Colour.BLUE); val rd = count(Colour.RED)
+                if (g + bl + rd > 0) Text("$g · $bl · $rd", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (focus > 0) Text(
+                L("${eng.t.focusName}: ${focus / 60} ч ${focus % 60} мин", "${eng.t.focusName}: ${focus / 60} h ${focus % 60} min"),
+                style = MaterialTheme.typography.bodySmall, color = Palette.violet,
+            )
+            val wk = java.time.DayOfWeek.entries
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                wk.forEach { d ->
+                    Text(
+                        d.getDisplayName(java.time.format.TextStyle.SHORT_STANDALONE, loc).take(2).replaceFirstChar { it.uppercase() },
+                        modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            val lead = ym.atDay(1).dayOfWeek.value - 1 // Monday first
+            val cells: List<LocalDate?> = List(lead) { null } + dates
+            cells.chunked(7).forEach { week ->
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    (0 until 7).forEach { i ->
+                        val d = week.getOrNull(i)
+                        Box(Modifier.weight(1f).aspectRatio(1f)) {
+                            if (d != null) DayCell(d, results[d], d == today) { open(Route.DayR(d.toString())) }
+                        }
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun DayCell(d: LocalDate, r: DayResult?, isToday: Boolean, onTap: () -> Unit) {
+    val c = r?.final
+    val filled = c != null && c != Colour.OPEN && c != Colour.MISSING
+    val bg = if (filled) colourOf(c!!) else Color.Transparent
+    val fg = when {
+        !filled -> if (r == null) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f) else MaterialTheme.colorScheme.onSurfaceVariant
+        bg.luminance() > 0.5f -> Color(0xFF14161B)
+        else -> Color.White
+    }
+    Box(
+        Modifier
+            .fillMaxSize()
+            .clip(RoundedCornerShape(8.dp))
+            .background(bg)
+            .then(
+                when {
+                    isToday -> Modifier.border(2.dp, Palette.violet, RoundedCornerShape(8.dp))
+                    !filled -> Modifier.border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(8.dp))
+                    else -> Modifier
+                }
+            )
+            .clickable(enabled = r != null, onClick = onTap),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text("${d.dayOfMonth}", color = fg, fontWeight = if (filled || isToday) FontWeight.Bold else FontWeight.Normal, fontSize = 14.sp)
     }
 }
 
