@@ -10,6 +10,7 @@ import app.sobran.data.Habit
 import app.sobran.data.Kind
 import app.sobran.data.Mission
 import app.sobran.data.RunningTimer
+import app.sobran.data.Mark
 import app.sobran.data.TrackerSettings
 import app.sobran.data.Logic
 import app.sobran.data.Place
@@ -175,7 +176,38 @@ class AppVm(app: Application) : AndroidViewModel(app) {
 
     fun saveDay(d: Day) = update { s ->
         val tr = if (s.tracker.trackStart == null) s.tracker.copy(trackStart = d.date) else s.tracker
-        s.copy(days = s.days.filter { it.date != d.date } + d, tracker = tr)
+        val old = s.days.firstOrNull { it.date == d.date } ?: Day(d.date)
+        s.copy(days = s.days.filter { it.date != d.date } + creditTicked(old, d, s.habits), tracker = tr)
+    }
+
+    /**
+     * Ticking a task that has minutes and counts as focus (e.g. LeetCode 30 min) adds its minutes
+     * to the day's focus, minus what the timer already logged. Unticking takes back only those minutes.
+     */
+    private fun creditTicked(old: Day, d: Day, habits: List<Habit>): Day {
+        var x = d
+        for (h in habits) {
+            if (!h.countsFocus || h.minutes <= 0) continue
+            val was = old.marks[h.id] == Mark.DONE
+            val now = d.marks[h.id] == Mark.DONE
+            if (now && !was) {
+                val have = x.taskMin[h.id] ?: 0
+                val add = (h.minutes - have).coerceAtLeast(0)
+                if (add > 0) x = x.copy(
+                    focusMin = x.focusMin + add,
+                    taskMin = x.taskMin + (h.id to have + add),
+                    autoMin = x.autoMin + (h.id to add),
+                )
+            } else if (was && !now) {
+                val c = x.autoMin[h.id] ?: 0
+                if (c > 0) x = x.copy(
+                    focusMin = (x.focusMin - c).coerceAtLeast(0),
+                    taskMin = x.taskMin + (h.id to ((x.taskMin[h.id] ?: 0) - c).coerceAtLeast(0)),
+                    autoMin = x.autoMin - h.id,
+                )
+            }
+        }
+        return x
     }
 
     fun clearDay(date: String) = update { s -> s.copy(days = s.days.filter { it.date != date }) }

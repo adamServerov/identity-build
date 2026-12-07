@@ -55,6 +55,8 @@ data class Day(
     val taskMin: Map<String, Int> = emptyMap(),
     /** Every timer session of the day. */
     val sessions: List<Session> = emptyList(),
+    /** Minutes added by ticking a task by hand (not timed), so unticking can take back exactly these. */
+    val autoMin: Map<String, Int> = emptyMap(),
 )
 
 /** One stretch of work timed with the timer. [habitId] null = free focus time. Times are epoch millis. */

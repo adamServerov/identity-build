@@ -94,11 +94,43 @@ adb forward tcp:8765 tcp:8765
 curl -s -m 10 -o /dev/null -w "old token after restart -> HTTP %{http_code} (200 expected)\n" -H "X-Token: $TOKEN" http://localhost:8765/api/state
 echo "===== CRASHES ====="
 adb logcat -d -b crash
-echo "===== language switch renames built-in sections ====="
-adb shell am start -W -n app.sobran/app.sobran.MainActivity >/dev/null; sleep 4
-tap "Ещё"; tap "Язык / Language"; tap "English"; sleep 3
-back; tap "Archive"; sleep 2
-show "Archive in English (expect Utilities and bills, not ЖКХ)"
-tap "More"; tap "Язык / Language"; tap "Русский"; sleep 3
-back; tap "Архив"; sleep 2
-show "Архив по-русски (ждём ЖКХ и коммунальные услуги)"
+echo "===== language switch renames built-in sections (checked in the phone's data) ====="
+api() { curl -s -m 10 -X POST -H "X-Token: $TOKEN" -H 'Content-Type: application/json' -d "$1" http://localhost:8765/api/op >/dev/null; }
+state() { curl -s -m 10 -H "X-Token: $TOKEN" http://localhost:8765/api/state; }
+api '{"op":"setLanguage","lang":"en"}'; sleep 1
+state | python3 -c "import sys,json;c=json.load(sys.stdin)['store']['categories'];print('EN sections:',c[:3]);print('LANG-EN', 'OK' if 'Utilities and bills' in c and not any('ЖКХ' in x for x in c) else 'FAIL')"
+api '{"op":"setLanguage","lang":"ru"}'; sleep 1
+state | python3 -c "import sys,json;c=json.load(sys.stdin)['store']['categories'];print('RU sections:',c[:3]);print('LANG-RU', 'OK' if any('ЖКХ' in x for x in c) and 'Utilities and bills' not in c else 'FAIL')"
+echo "===== ticking a coding task adds its minutes ====="
+state > st.json
+python3 - <<'PY'
+import json,datetime
+s=json.load(open('st.json'))['store']
+today=datetime.date.today().isoformat()
+d=next((x for x in s['days'] if x['date']==today),{'date':today})
+h=next(h for h in s['habits'] if h.get('countsFocus') and h.get('minutes',0)>0)
+print('task:',h['name'],h['minutes'],'min; focus before:',d.get('focusMin',0),'timed:',d.get('taskMin',{}).get(h['id'],0))
+d['marks']={**d.get('marks',{}),h['id']:'DONE'}
+json.dump({'op':'saveDay','value':d},open('tick.json','w'))
+open('hid','w').write(h['id'])
+PY
+curl -s -m 10 -X POST -H "X-Token: $TOKEN" -H 'Content-Type: application/json' --data-binary @tick.json http://localhost:8765/api/op >/dev/null; sleep 1
+state > st2.json
+python3 - <<'PY'
+import json,datetime
+s=json.load(open('st2.json'))['store']; hid=open('hid').read()
+today=datetime.date.today().isoformat()
+d=next(x for x in s['days'] if x['date']==today)
+print('after tick: focus',d['focusMin'],'task',d['taskMin'].get(hid),'auto',d.get('autoMin'))
+d['marks'].pop(hid,None)
+json.dump({'op':'saveDay','value':d},open('untick.json','w'))
+open('f_after','w').write(str(d['focusMin']))
+PY
+curl -s -m 10 -X POST -H "X-Token: $TOKEN" -H 'Content-Type: application/json' --data-binary @untick.json http://localhost:8765/api/op >/dev/null; sleep 1
+state | python3 -c "
+import sys,json,datetime
+s=json.load(sys.stdin)['store'];hid=open('hid').read();today=datetime.date.today().isoformat()
+d=next(x for x in s['days'] if x['date']==today)
+print('after untick: focus',d['focusMin'],'task',d['taskMin'].get(hid),'auto',d.get('autoMin'))"
+adb shell am start -W -n app.sobran/app.sobran.MainActivity >/dev/null; sleep 3
+tap "Сегодня"; top; show "Сегодня: карточка фокуса после проверки"
