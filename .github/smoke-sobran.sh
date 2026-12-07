@@ -68,7 +68,26 @@ echo "===== PC: live wait (should return after a change) ====="
 V=$(curl -s -m 10 -H "X-Token: $TOKEN" http://localhost:8765/api/state | python3 -c "import sys,json;print(json.load(sys.stdin)['version'])")
 ( sleep 2; curl -s -m 10 -X POST -H "X-Token: $TOKEN" -H 'Content-Type: application/json' -d '{"op":"addCategory","name":"Тест"}' http://localhost:8765/api/op >/dev/null ) &
 START=$(date +%s); curl -s -m 30 -H "X-Token: $TOKEN" "http://localhost:8765/api/state?since=$V" | python3 -c "import sys,json;print('woke with version',json.load(sys.stdin)['version'])"; echo "waited $(( $(date +%s) - START )) s (about 2 expected)"
+echo "===== PC: hello (no login) + CORS ====="
+curl -s -m 10 http://localhost:8765/api/hello; echo
+curl -s -m 10 -i -X OPTIONS http://localhost:8765/api/state | grep -i "access-control" | head -3
+echo "===== PC: timer through the API ====="
+curl -s -m 10 -X POST -H "X-Token: $TOKEN" -H 'Content-Type: application/json' -d '{"op":"timerStart","habit":"h_core","target":"25"}' http://localhost:8765/api/op; echo
+curl -s -m 10 -H "X-Token: $TOKEN" http://localhost:8765/api/state | python3 -c "import sys,json;print('timer',json.load(sys.stdin)['store']['tracker'].get('timer'))"
+curl -s -m 10 -X POST -H "X-Token: $TOKEN" -H 'Content-Type: application/json' -d '{"op":"timerCancel"}' http://localhost:8765/api/op; echo
 adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 2
 tap "Сегодня"; show "Сегодня после записи с ПК (ждём 47 мин)"
+tap "мин сегодня"; show "Экран таймера (фокус)"
+tap "Старт"; sleep 3; show "Таймер идёт (ждём Пауза, Готово, +5)"
+tap "Пауза"; show "Таймер на паузе"
+tap "Готово"; show "Таймер сохранён"
+back
+echo "===== pairing survives an app restart ====="
+adb shell am force-stop app.sobran; sleep 2
+adb shell am start -W -n app.sobran/app.sobran.MainActivity >/dev/null; sleep 6
+tap "Ещё"; tap "ПК-версия"; tap "Включить"; sleep 3
+show "ПК-версия после перезапуска (ждём Подключённых компьютеров: 1)"
+adb forward tcp:8765 tcp:8765
+curl -s -m 10 -o /dev/null -w "old token after restart -> HTTP %{http_code} (200 expected)\n" -H "X-Token: $TOKEN" http://localhost:8765/api/state
 echo "===== CRASHES ====="
 adb logcat -d -b crash

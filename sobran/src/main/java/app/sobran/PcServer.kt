@@ -96,10 +96,23 @@ object PcServer {
     var pin: String = ""
         private set
 
+    // Paired computers keep their token across restarts, so a computer pairs once.
+    private fun prefs(ctx: Context) = ctx.getSharedPreferences("pc", Context.MODE_PRIVATE)
+    fun tokens(ctx: Context): Set<String> = prefs(ctx).getStringSet("tokens", emptySet()) ?: emptySet()
+    fun addToken(ctx: Context, t: String) { prefs(ctx).edit().putStringSet("tokens", tokens(ctx) + t).apply() }
+    fun forgetComputers(ctx: Context) { prefs(ctx).edit().remove("tokens").apply(); _paired.value = 0 }
+    private val _paired = MutableStateFlow(-1)
+    val paired: StateFlow<Int> = _paired
+    fun refreshPaired(ctx: Context) { _paired.value = tokens(ctx).size }
+    fun deviceId(ctx: Context): String = prefs(ctx).getString("id", null) ?: UUID.randomUUID().toString().also { prefs(ctx).edit().putString("id", it).apply() }
+    fun alwaysOn(ctx: Context) = prefs(ctx).getBoolean("always", false)
+    fun setAlwaysOn(ctx: Context, on: Boolean) { prefs(ctx).edit().putBoolean("always", on).apply(); if (on) start(ctx) }
+
     fun start(ctx: Context) {
         if (server != null) return
         Hub.init(ctx)
         pin = (100000 + SecureRandom().nextInt(900000)).toString()
+        refreshPaired(ctx)
         val s = WebServer(ctx.applicationContext as Application, PORT) { _lastSeen.value = System.currentTimeMillis() }
         s.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false)
         server = s
@@ -154,11 +167,17 @@ class WebServer(private val app: Application, port: Int, private val onSeen: () 
         ignoreUnknownKeys = true
         encodeDefaults = true
     }
-    private val tokens = ConcurrentHashMap.newKeySet<String>()
+    private val tokens = ConcurrentHashMap.newKeySet<String>().apply { addAll(PcServer.tokens(app)) }
     private val vm by lazy { AppVm(app) }
 
     private fun text(status: Response.Status, mime: String, body: String): Response =
         newFixedLengthResponse(status, mime, body).apply { addHeader("Cache-Control", "no-store") }
+
+    private fun cors(r: Response): Response = r.apply {
+        addHeader("Access-Control-Allow-Origin", "*")
+        addHeader("Access-Control-Allow-Headers", "x-token, content-type, x-name")
+        addHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+    }
 
     private fun ok(body: String) = text(Response.Status.OK, "application/json; charset=utf-8", body)
     private fun err(status: Response.Status, msg: String) = text(status, "application/json; charset=utf-8", "{\"error\":\"$msg\"}")
@@ -193,11 +212,11 @@ class WebServer(private val app: Application, port: Int, private val onSeen: () 
     }
 
     override fun serve(session: IHTTPSession): Response {
-        return try {
-            route(session)
+        return cors(try {
+            if (session.method == Method.OPTIONS) text(Response.Status.OK, "text/plain", "") else route(session)
         } catch (e: Exception) {
             err(Response.Status.INTERNAL_ERROR, (e.message ?: "error").replace("\"", "'"))
-        }
+        })
     }
 
     private fun route(s: IHTTPSession): Response {
@@ -206,11 +225,17 @@ class WebServer(private val app: Application, port: Int, private val onSeen: () 
             val html = app.assets.open("pc/index.html").bufferedReader().use { it.readText() }
             return text(Response.Status.OK, "text/html; charset=utf-8", html)
         }
+        if (uri == "/api/hello") {
+            val name = (Build.MANUFACTURER.replaceFirstChar { it.uppercase() } + " " + Build.MODEL).replace("\"", "'")
+            return ok("{\"app\":\"sobran\",\"id\":\"${PcServer.deviceId(app)}\",\"name\":\"$name\",\"lang\":\"${if (app.sobran.data.I18n.en) "en" else "ru"}\",\"paired\":${authed(s)}}")
+        }
         if (uri == "/api/login" && s.method == Method.POST) {
             val pin = json.parseToJsonElement(body(s)).jsonObject["pin"]?.jsonPrimitive?.content ?: ""
             if (pin != PcServer.pin) return err(Response.Status.UNAUTHORIZED, "wrong pin")
             val t = UUID.randomUUID().toString()
             tokens += t
+            PcServer.addToken(app, t)
+            PcServer.refreshPaired(app)
             return ok("{\"token\":\"$t\"}")
         }
         if (!authed(s)) return err(Response.Status.UNAUTHORIZED, "login")

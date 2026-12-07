@@ -43,6 +43,9 @@ fun PcScreen() {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(running) { while (running) { now = System.currentTimeMillis(); delay(2000) } }
     val addresses = remember(running) { PcServer.addresses() }
+    val paired by PcServer.paired.collectAsState()
+    var always by remember { androidx.compose.runtime.mutableStateOf(PcServer.alwaysOn(ctx)) }
+    LaunchedEffect(Unit) { PcServer.refreshPaired(ctx) }
 
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
@@ -54,6 +57,23 @@ fun PcScreen() {
                             L("Изменения видны в обе стороны примерно за секунду. Данные не уходят в интернет.", "Changes show up both ways in about a second. Your data never goes to the internet."),
                         color = Color.White,
                     )
+                }
+            }
+        }
+        item {
+            Card(shape = RoundedCornerShape(22.dp)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(L("Программа для Windows", "Windows app"), fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Text(
+                        L("Установите «Собран» на компьютер (файл Sobran-Setup.exe). Он сам найдёт телефон в Wi-Fi. Код нужен только один раз, при первом подключении.",
+                            "Install Sobran on the computer (the Sobran-Setup.exe file). It finds the phone on the Wi-Fi by itself. The code is needed only once, the first time."),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    SwitchRow(L("Включать вместе с приложением", "Turn on whenever the app opens"), always) { always = it; PcServer.setAlwaysOn(ctx, it) }
+                    if (paired > 0) {
+                        Text(L("Подключённых компьютеров: $paired", "Paired computers: $paired"), color = Palette.green, fontWeight = FontWeight.SemiBold)
+                        androidx.compose.material3.TextButton(onClick = { PcServer.forgetComputers(ctx) }) { Text(L("Забыть все компьютеры", "Forget all computers")) }
+                    }
                 }
             }
         }
@@ -86,7 +106,7 @@ fun PcScreen() {
             }
             item {
                 Text(
-                    L("Пока ПК-версия включена, в шторке висит уведомление. Новый код создаётся при каждом включении.", "While the PC version is on, a notification stays in the shade. A new code is made each time you turn it on."),
+                    L("Пока ПК-версия включена, в шторке висит уведомление. Код нужен только для нового компьютера; подключённые входят сами.", "While the PC version is on, a notification stays in the shade. The code is only for a new computer; paired ones sign in by themselves."),
                     style = MaterialTheme.typography.bodySmall,
                 )
             }

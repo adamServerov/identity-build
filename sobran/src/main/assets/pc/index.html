@@ -66,18 +66,30 @@ a{color:var(--violet)}
 #login{max-width:360px;margin:12vh auto;text-align:center}
 #login input{font-size:32px;letter-spacing:10px;text-align:center;width:100%;border:1px solid var(--line);margin:14px 0}
 .hidden{display:none}
+#offline{background:#ffa43a;color:#14161b;padding:6px 14px;font-weight:600;text-align:center}
+body.off main input,body.off main select,body.off main textarea,body.off main button{pointer-events:none;opacity:.55}
+#phones{display:flex;flex-direction:column;gap:8px;margin:10px 0;min-width:300px}
+#phones button{text-align:left}
+#manual{display:flex;gap:6px;margin-top:8px}
 .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);padding:10px 16px;border-radius:999px}
 </style>
 </head>
 <body>
 <div id="login" class="hidden">
   <div class="logo" style="font-size:36px">Собран</div>
+  <p class="muted" id="findMsg"></p>
+  <div id="phones"></div>
   <p class="muted">Откройте на телефоне «Ещё → ПК-версия» и введите код с экрана.</p>
   <input id="pin" inputmode="numeric" maxlength="6" placeholder="••••••" autocomplete="off">
   <button class="btn" onclick="login()">Войти</button>
   <p id="loginErr" style="color:var(--red)"></p>
+  <div id="deskTools" class="hidden">
+    <button class="btn ghost sm" onclick="findPhones()">Искать снова</button>
+    <div id="manual"><input id="addr" placeholder="192.168.1.23" style="width:160px"><button class="btn ghost sm" onclick="manualAddr()">Подключить по адресу</button></div>
+  </div>
 </div>
 <div id="app" class="hidden">
+  <div id="offline" class="hidden"></div>
   <header>
     <div class="logo">Собран</div>
     <nav id="tabs"></nav>
@@ -88,7 +100,7 @@ a{color:var(--violet)}
 <div id="toast" class="toast hidden"></div>
 <script>
 'use strict';
-const TR = [["Записей нет. Сканируйте документы на телефоне или нажмите «Новая запись»", "No records. Scan documents on the phone or click «New record»"], ["Номер места пишите на стикере — поиск подскажет, где что лежит", "Write the place number on a sticker; search will tell you where things are"], ["Удалить место? Содержимое переместится уровнем выше", "Delete the place? Its contents move one level up"], ["Лимит телефона утром, мин (0 — не следить)", "Morning phone limit, min (0 = off)"], ["Изменения сразу появляются на телефоне", "Changes appear on the phone right away"], ["Отдых для якорей: не больше за 7 дней", "Rest for anchors: at most per 7 days"], ["Выберите миссию, чтобы изменить цели", "Pick a mission to edit its objectives"], ["Скачать резервную копию всего (zip)", "Download a backup of everything (zip)"], ["ПК-версия» и введите код с экрана", "PC version» and enter the code shown"], ["План фокуса на обычный день, мин", "Focus plan for a normal day, min"], ["Не красных дней из 7 для победы", "Non-Red days out of 7 to win"], ["Окно погашения недобора, дней", "Shortfall payback window, days"], ["Файлы загружены на телефон", "Files uploaded to the phone"], ["Удалить запись и её файлы?", "Delete the record and its files?"], ["Откройте на телефоне «Ещё", "On the phone, open «More"], ["Срок / следующий платёж", "Due / next payment"], ["Контрагент / кем выдан", "Counterparty / issued by"], ["из 7 дней не красные и", "of 7 days not Red and"], ["Выберите запись слева", "Pick a record on the left"], ["Резервная копия (zip)", "Backup (zip)"], ["нет связи с телефоном", "no connection to the phone"], ["синхронно с телефоном", "in sync with the phone"], ["Главное дело (фокус)", "Main work (focus)"], ["Номер / лицевой счёт", "Number / account"], ["Привычки: эта неделя", "Habits: this week"], ["Папка с документами", "Document folder"], ["Скачать CSV (Excel)", "Download CSV (Excel)"], ["Выполнить целей, %", "Objectives to complete, %"], ["Регулярные платежи", "Regular payments"], ["Платежей пока нет", "No payments yet"], ["Удалить привычку?", "Delete the habit?"], ["Как часто платить", "How often to pay"], ["Требует внимания", "Needs attention"], ["Цель серии, дней", "Streak goal, days"], ["Номер на стикере", "Sticker number"], ["Связанные записи", "Linked records"], ["Миссий пока нет", "No missions yet"], ["Записать оплату", "Record payment"], ["Удалить миссию?", "Delete the mission?"], ["Выберите место", "Pick a place"], ["Удалить миссию", "Delete mission"], ["Удалить запись", "Delete record"], ["Счётчик «без…»", "«Free from…» counter"], ["Платёж записан", "Payment recorded"], ["Последний день", "Last day"], ["Можно «Отдых»", "«Rest» allowed"], ["Шкаф / мебель", "Wardrobe / furniture"], ["День и миссии", "Day and missions"], ["Раз в квартал", "Quarterly"], ["Удалить место", "Delete place"], ["В лёгкий день", "On a light day"], ["всё в порядке", "all good"], ["Мест пока нет", "No places yet"], ["Раз в полгода", "Every 6 months"], ["Неверный код", "Wrong code"], ["С какого дня", "Since"], ["Новая запись", "New record"], ["Каждый месяц", "Monthly"], ["подключение…", "connecting…"], ["Содержимое (", "Contents ("], ["Новая миссия", "New mission"], ["без названия", "untitled"], ["Не завершена", "Unfinished"], ["Первый день", "First day"], ["Новое место", "New place"], ["Все разделы", "All sections"], ["мин к плану", "min vs plan"], ["Нейтральный", "Neutral"], ["Без раздела", "No section"], ["Контрагент", "Counterparty"], ["Статистика", "Stats"], ["Не указано", "Not set"], ["связать с…", "link to…"], ["По месяцам", "By month"], ["Все месяцы", "All months"], ["Оплачено в", "Paid in"], ["Все миссии", "All missions"], ["Где лежит", "Kept in"], ["Следующий", "Next"], ["за 7 дней", ", 7 days"], ["Как часто", "How often"], ["Поражение", "Lost"], ["За период", "Period"], ["Настройки", "Settings"], ["Нарушение", "Breach"], ["Раз в год", "Yearly"], ["оплачено", "paid"], ["Документ", "Document"], ["Оплачено", "Paid"], ["Название", "Name"], ["Все типы", "All types"], ["привычка", "habit"], ["На паузе", "Paused"], ["к оплате", "to pay"], ["Привычки", "Habits"], ["К оплате", "To pay"], ["Гарантия", "Warranty"], ["Телефон", "Phone"], ["Договор", "Contract"], ["Что это", "What it is"], ["Тип дня", "Day type"], ["Болезнь", "Sick"], ["Оплачен", "Paid on"], ["Обычный", "Normal"], ["Пропуск", "Missed"], ["Заметки", "Notes"], ["Заметка", "Note"], ["Правила", "Rules"], ["Коробка", "Box"], ["правило", "rule"], ["Сделано", "Done"], ["Итого (", "Total ("], ["Платежи", "Payments"], ["Комната", "Room"], ["прошлая", "last week"], ["Дневник", "Journal"], ["Платёж", "Payment"], ["Другое", "Other"], ["Ошибка", "Error"], ["внутрь", "inside"], ["Разово", "One-off"], ["Собран", "Sobran"], ["Период", "Period"], ["Миссия", "Mission"], ["Победа", "Won"], ["Поиск…", "Search…"], ["Лёгкий", "Light"], ["Раздел", "Section"], ["Оплата", "Payment"], ["Файлов", "Files"], ["Статус", "Status"], ["рекорд", "best"], ["Задача", "Task"], ["Миссии", "Missions"], ["Почему", "Why"], ["Серия", "Streak"], ["Полка", "Shelf"], ["Якорь", "Anchor"], ["Связи", "Links"], ["Девиз", "Motto"], ["целей", "objectives"], ["пусто", "empty"], ["Войти", "Sign in"], ["Файлы", "Files"], ["Отдых", "Rest"], ["Архив", "Archive"], ["всего", "total"], ["Места", "Places"], ["Сумма", "Amount"], ["Номер", "Number"], ["дн.)", "days)"], ["цели", "objectives"], ["файл", "file"], ["цель", "objective"], ["Идёт", "Running"], ["Вещь", "Item"], ["Ящик", "Drawer"], ["дней", "days"], ["Цели", "Objectives"], ["Дата", "Date"], ["Срок", "Due"], ["мин", "min"], ["нет", "none"], ["Дни", "Days"], ["Тип", "Type"], ["Вид", "Kind"], ["ср", "We"], ["вт", "Tu"], ["чт", "Th"], ["из", "of"], ["да", "yes"], ["пн", "Mo"], ["сб", "Sa"], ["вс", "Su"], ["пт", "Fr"], ["З", "G"], ["К", "R"], ["С", "B"], ["ч", "h"]];
+const TR = [["Изменения включатся, когда телефон снова будет в Wi-Fi.", "Editing comes back when the phone is on the Wi-Fi again."],["Телефон не найден. Он в той же Wi-Fi сети и ПК-версия включена?", "Phone not found. Is it on the same Wi-Fi with the PC version turned on?"],["Телефон не на связи — показана копия от ", "Phone not reachable: showing the copy from "],["Найдено. Выберите телефон и введите код:", "Found. Pick the phone and enter the code:"],["По этому адресу телефон не отвечает", "No phone answers at this address"],["Подключить по адресу", "Connect by address"],["Сначала найдите телефон", "Find the phone first"],["Ищу телефон в Wi-Fi…", "Looking for the phone on the Wi-Fi…"],["Искать снова", "Search again"], ["Записей нет. Сканируйте документы на телефоне или нажмите «Новая запись»", "No records. Scan documents on the phone or click «New record»"], ["Номер места пишите на стикере — поиск подскажет, где что лежит", "Write the place number on a sticker; search will tell you where things are"], ["Удалить место? Содержимое переместится уровнем выше", "Delete the place? Its contents move one level up"], ["Лимит телефона утром, мин (0 — не следить)", "Morning phone limit, min (0 = off)"], ["Изменения сразу появляются на телефоне", "Changes appear on the phone right away"], ["Отдых для якорей: не больше за 7 дней", "Rest for anchors: at most per 7 days"], ["Выберите миссию, чтобы изменить цели", "Pick a mission to edit its objectives"], ["Скачать резервную копию всего (zip)", "Download a backup of everything (zip)"], ["ПК-версия» и введите код с экрана", "PC version» and enter the code shown"], ["План фокуса на обычный день, мин", "Focus plan for a normal day, min"], ["Не красных дней из 7 для победы", "Non-Red days out of 7 to win"], ["Окно погашения недобора, дней", "Shortfall payback window, days"], ["Файлы загружены на телефон", "Files uploaded to the phone"], ["Удалить запись и её файлы?", "Delete the record and its files?"], ["Откройте на телефоне «Ещё", "On the phone, open «More"], ["Срок / следующий платёж", "Due / next payment"], ["Контрагент / кем выдан", "Counterparty / issued by"], ["из 7 дней не красные и", "of 7 days not Red and"], ["Выберите запись слева", "Pick a record on the left"], ["Резервная копия (zip)", "Backup (zip)"], ["нет связи с телефоном", "no connection to the phone"], ["синхронно с телефоном", "in sync with the phone"], ["Главное дело (фокус)", "Main work (focus)"], ["Номер / лицевой счёт", "Number / account"], ["Привычки: эта неделя", "Habits: this week"], ["Папка с документами", "Document folder"], ["Скачать CSV (Excel)", "Download CSV (Excel)"], ["Выполнить целей, %", "Objectives to complete, %"], ["Регулярные платежи", "Regular payments"], ["Платежей пока нет", "No payments yet"], ["Удалить привычку?", "Delete the habit?"], ["Как часто платить", "How often to pay"], ["Требует внимания", "Needs attention"], ["Цель серии, дней", "Streak goal, days"], ["Номер на стикере", "Sticker number"], ["Связанные записи", "Linked records"], ["Миссий пока нет", "No missions yet"], ["Записать оплату", "Record payment"], ["Удалить миссию?", "Delete the mission?"], ["Выберите место", "Pick a place"], ["Удалить миссию", "Delete mission"], ["Удалить запись", "Delete record"], ["Счётчик «без…»", "«Free from…» counter"], ["Платёж записан", "Payment recorded"], ["Последний день", "Last day"], ["Можно «Отдых»", "«Rest» allowed"], ["Шкаф / мебель", "Wardrobe / furniture"], ["День и миссии", "Day and missions"], ["Раз в квартал", "Quarterly"], ["Удалить место", "Delete place"], ["В лёгкий день", "On a light day"], ["всё в порядке", "all good"], ["Мест пока нет", "No places yet"], ["Раз в полгода", "Every 6 months"], ["Неверный код", "Wrong code"], ["С какого дня", "Since"], ["Новая запись", "New record"], ["Каждый месяц", "Monthly"], ["подключение…", "connecting…"], ["Содержимое (", "Contents ("], ["Новая миссия", "New mission"], ["без названия", "untitled"], ["Не завершена", "Unfinished"], ["Первый день", "First day"], ["Новое место", "New place"], ["Все разделы", "All sections"], ["мин к плану", "min vs plan"], ["Нейтральный", "Neutral"], ["Без раздела", "No section"], ["Контрагент", "Counterparty"], ["Статистика", "Stats"], ["Не указано", "Not set"], ["связать с…", "link to…"], ["По месяцам", "By month"], ["Все месяцы", "All months"], ["Оплачено в", "Paid in"], ["Все миссии", "All missions"], ["Где лежит", "Kept in"], ["Следующий", "Next"], ["за 7 дней", ", 7 days"], ["Как часто", "How often"], ["Поражение", "Lost"], ["За период", "Period"], ["Настройки", "Settings"], ["Нарушение", "Breach"], ["Раз в год", "Yearly"], ["оплачено", "paid"], ["Документ", "Document"], ["Оплачено", "Paid"], ["Название", "Name"], ["Все типы", "All types"], ["привычка", "habit"], ["На паузе", "Paused"], ["к оплате", "to pay"], ["Привычки", "Habits"], ["К оплате", "To pay"], ["Гарантия", "Warranty"], ["Телефон", "Phone"], ["Договор", "Contract"], ["Что это", "What it is"], ["Тип дня", "Day type"], ["Болезнь", "Sick"], ["Оплачен", "Paid on"], ["Обычный", "Normal"], ["Пропуск", "Missed"], ["Заметки", "Notes"], ["Заметка", "Note"], ["Правила", "Rules"], ["Коробка", "Box"], ["правило", "rule"], ["Сделано", "Done"], ["Итого (", "Total ("], ["Платежи", "Payments"], ["Комната", "Room"], ["прошлая", "last week"], ["Дневник", "Journal"], ["Платёж", "Payment"], ["Другое", "Other"], ["Ошибка", "Error"], ["внутрь", "inside"], ["Разово", "One-off"], ["Собран", "Sobran"], ["Период", "Period"], ["Миссия", "Mission"], ["Победа", "Won"], ["Поиск…", "Search…"], ["Лёгкий", "Light"], ["Раздел", "Section"], ["Оплата", "Payment"], ["Файлов", "Files"], ["Статус", "Status"], ["рекорд", "best"], ["Задача", "Task"], ["Миссии", "Missions"], ["Почему", "Why"], ["Серия", "Streak"], ["Полка", "Shelf"], ["Якорь", "Anchor"], ["Связи", "Links"], ["Девиз", "Motto"], ["целей", "objectives"], ["пусто", "empty"], ["Войти", "Sign in"], ["Файлы", "Files"], ["Отдых", "Rest"], ["Архив", "Archive"], ["всего", "total"], ["Места", "Places"], ["Сумма", "Amount"], ["Номер", "Number"], ["дн.)", "days)"], ["цели", "objectives"], ["файл", "file"], ["цель", "objective"], ["Идёт", "Running"], ["Вещь", "Item"], ["Ящик", "Drawer"], ["дней", "days"], ["Цели", "Objectives"], ["Дата", "Date"], ["Срок", "Due"], ["мин", "min"], ["нет", "none"], ["Дни", "Days"], ["Тип", "Type"], ["Вид", "Kind"], ["ср", "We"], ["вт", "Tu"], ["чт", "Th"], ["из", "of"], ["да", "yes"], ["пн", "Mo"], ["сб", "Sa"], ["вс", "Su"], ["пт", "Fr"], ["З", "G"], ["К", "R"], ["С", "B"], ["ч", "h"]];
 let EN = localStorage.getItem('sobran_lang') === 'en';
 const TRX = TR.map(([a,b]) => [new RegExp('(?<![А-Яа-яЁё])' + a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![А-Яа-яЁё])', 'g'), b]);
 function tr(s){ if (!EN || !s || !/[А-Яа-яЁё]/.test(s)) return s; for (const [re, b] of TRX) s = s.replace(re, b); return s; }
@@ -99,7 +111,12 @@ function translateDom(root){
   root.querySelectorAll('[placeholder],[title]').forEach(e => { if (e.placeholder) e.placeholder = tr(e.placeholder); if (e.title) e.title = tr(e.title); });
 }
 const ask = q => confirm(tr(q));
+// In the Windows app the page is local and the phone is found on the Wi-Fi; in a browser the phone serves the page.
+const DESK = window.desk || null;
+let BASE = DESK ? (localStorage.getItem('sobran_base') || '') : '';
+let PHONE = localStorage.getItem('sobran_phone') || '';
 let token = localStorage.getItem('sobran_token');
+const U = p => BASE + p;
 let S = null, C = null, V = -1;
 let tab = localStorage.getItem('sobran_tab') || 'journal';
 let sel = {rec: null, mission: null, place: null};
@@ -130,8 +147,8 @@ function toast(t){ const e=$('toast'); e.textContent=tr(t); e.classList.remove('
 // ---------- connection ----------
 async function api(path, o = {}) {
   o.headers = Object.assign({'X-Token': token || ''}, o.headers || {});
-  const r = await fetch(path, o);
-  if (r.status === 401) { showLogin(); throw new Error('login'); }
+  const r = await fetch(U(path), o);
+  if (r.status === 401) { token = null; localStorage.removeItem('sobran_token'); showLogin(); throw new Error('login'); }
   return r;
 }
 async function op(body) {
@@ -140,31 +157,87 @@ async function op(body) {
   if (j.error) toast('Ошибка: ' + j.error);
   return j;
 }
-function showLogin(){ $('app').classList.add('hidden'); $('login').classList.remove('hidden'); translateDom($('login')); $('pin').focus(); }
+function showLogin(){ $('app').classList.add('hidden'); $('login').classList.remove('hidden'); if (DESK) $('deskTools').classList.remove('hidden'); translateDom($('login')); $('pin').focus(); if (DESK && !BASE) findPhones(); }
+function setPhone(base, id){ BASE = base; PHONE = id || PHONE; localStorage.setItem('sobran_base', BASE); localStorage.setItem('sobran_phone', PHONE); }
+async function hello(base){
+  try { const c = new AbortController(); setTimeout(() => c.abort(), 2500);
+    const r = await fetch(base + '/api/hello', {signal: c.signal, headers: {'X-Token': token || ''}}); const j = await r.json(); return j.app === 'sobran' ? Object.assign(j, {base}) : null;
+  } catch (e) { return null; }
+}
+let finding = false;
+async function findPhones(){
+  if (!DESK || finding) return [];
+  finding = true; $('findMsg').textContent = tr('Ищу телефон в Wi-Fi…'); $('phones').innerHTML = '';
+  let list = [];
+  try { list = await DESK.scan(); } catch (e) {}
+  finding = false;
+  $('findMsg').textContent = tr(list.length ? 'Найдено. Выберите телефон и введите код:' : 'Телефон не найден. Он в той же Wi-Fi сети и ПК-версия включена?');
+  if (list.length && !list.some(p => p.base === BASE)) setPhone(list[0].base, list[0].id);
+  $('phones').innerHTML = list.map(p => `<button class="btn ${p.base === BASE ? '' : 'ghost'}" onclick="setPhone('${esc(p.base)}','${esc(p.id)}'); findPhones.draw()">📱 ${esc(p.name)} · ${esc(p.base.replace('http://',''))}</button>`).join('');
+  findPhones.list = list; translateDom($('login'));
+  return list;
+}
+findPhones.draw = () => { $('phones').querySelectorAll('button').forEach((b, i) => b.className = 'btn ' + (findPhones.list[i].base === BASE ? '' : 'ghost')); };
+async function manualAddr(){
+  let a = $('addr').value.trim(); if (!a) return;
+  if (!/^https?:/.test(a)) a = 'http://' + a; if (!/:\d+$/.test(a)) a += ':8765';
+  const h = await hello(a);
+  if (!h) { $('loginErr').textContent = tr('По этому адресу телефон не отвечает'); return; }
+  setPhone(a, h.id); $('loginErr').textContent = ''; $('findMsg').textContent = tr('Найдено. Выберите телефон и введите код:');
+  $('phones').innerHTML = `<button class="btn">📱 ${esc(h.name)} · ${esc(a.replace('http://',''))}</button>`;
+}
+// Desktop: if the phone's address changed (new Wi-Fi lease), find the same phone again by its id.
+async function relocate(){
+  if (!DESK) return false;
+  if (BASE && await hello(BASE)) return true;
+  let list = []; try { list = await DESK.scan(); } catch (e) {}
+  const p = list.find(x => x.id === PHONE) || (list.length === 1 && !PHONE ? list[0] : null);
+  if (p) { setPhone(p.base, p.id); return true; }
+  return false;
+}
 async function login(){
-  const r = await fetch('/api/login', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({pin: $('pin').value.trim()})});
+  if (DESK && !BASE) { $('loginErr').textContent = tr('Сначала найдите телефон'); return; }
+  const r = await fetch(U('/api/login'), {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({pin: $('pin').value.trim()})});
   if (!r.ok) { $('loginErr').textContent = tr('Неверный код'); return; }
   token = (await r.json()).token; localStorage.setItem('sobran_token', token);
+  if (DESK) { const h = await hello(BASE); if (h) setPhone(BASE, h.id); }
   $('login').classList.add('hidden'); start();
 }
 $('pin').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
 
-function setConn(ok){ $('dot').className = 'dot' + (ok ? ' ok' : ''); $('connText').textContent = tr(ok ? 'синхронно с телефоном' : 'нет связи с телефоном'); }
+function setConn(ok){
+  $('dot').className = 'dot' + (ok ? ' ok' : ''); $('connText').textContent = tr(ok ? 'синхронно с телефоном' : 'нет связи с телефоном');
+  document.body.classList.toggle('off', !ok && !!S);
+  const b = $('offline');
+  if (ok || !S) { b.classList.add('hidden'); return; }
+  const at = localStorage.getItem('sobran_cache_at');
+  b.textContent = tr('Телефон не на связи — показана копия от ') + (at ? new Date(+at).toLocaleString(EN ? 'en-GB' : 'ru-RU') : '—') + tr('. Изменения включатся, когда телефон снова будет в Wi-Fi.');
+  b.classList.remove('hidden');
+}
+function saveCache(){ try { localStorage.setItem('sobran_cache', JSON.stringify({S, C, V})); localStorage.setItem('sobran_cache_at', String(Date.now())); } catch (e) {} }
+function loadCache(){ try { const j = JSON.parse(localStorage.getItem('sobran_cache') || 'null'); if (j && j.S) { S = j.S; C = j.C; return true; } } catch (e) {} return false; }
 
 async function loop(){
+  let fails = 0;
   while (true) {
     try {
       const r = await api('/api/state' + (V >= 0 ? '?since=' + V : ''));
       const j = await r.json();
-      setConn(true);
-      if (j.version !== V || !S) { S = j.store; C = j.computed; V = j.version; const en = C.lang === 'en'; if (en !== EN) { EN = en; localStorage.setItem('sobran_lang', en ? 'en' : 'ru'); renderTabs(); } queueRender(); }
+      setConn(true); fails = 0;
+      if (j.version !== V || !S) { S = j.store; C = j.computed; V = j.version; if (DESK) saveCache(); const en = C.lang === 'en'; if (en !== EN) { EN = en; localStorage.setItem('sobran_lang', en ? 'en' : 'ru'); renderTabs(); } queueRender(); }
     } catch (e) {
       if (e.message === 'login') return;
-      setConn(false); await sleep(3000);
+      setConn(false); fails++;
+      if (DESK && fails % 3 === 0) { await relocate(); }
+      await sleep(fails < 3 ? 2000 : 6000);
     }
   }
 }
-function start(){ $('app').classList.remove('hidden'); renderTabs(); loop(); }
+function start(){
+  $('login').classList.add('hidden'); $('app').classList.remove('hidden'); renderTabs();
+  if (DESK && !S && loadCache()) { V = -1; render(); setConn(false); }
+  loop();
+}
 
 // Re-render without losing the field being typed in.
 function queueRender(){
@@ -316,11 +389,11 @@ function archive(){
       <select onchange="filt.cat=this.value;render()">${opts(cats, filt.cat, 'Все разделы')}</select>
       <button class="btn" onclick="newRec()">+ Новая запись</button>
       <button class="btn ghost sm" onclick="csvArchive()">CSV</button>
-      <a class="btn ghost sm" href="/api/backup?t=${token}">Резервная копия (zip)</a></div>
+      <a class="btn ghost sm" href="${U('/api/backup')}?t=${token}">Резервная копия (zip)</a></div>
     <div class="split"><div class="wrap"><table><thead><tr><th class="sticky">Название</th><th>Тип</th><th>Раздел</th><th>Где лежит</th><th>Дата</th><th>Сумма</th><th>Контрагент</th><th>Номер</th><th>Срок</th><th>Оплата</th><th>Файлы</th><th>Связи</th></tr></thead>
     <tbody>${rows || '<tr><td colspan="12" class="muted">Записей нет. Сканируйте документы на телефоне или нажмите «Новая запись».</td></tr>'}</tbody></table></div>${recPanel()}</div>`;
 }
-const fileUrl = f => '/files/' + encodeURI(f.path) + '?t=' + token;
+const fileUrl = f => U('/files/') + encodeURI(f.path) + '?t=' + token;
 function recPanel(){
   const r = rec(sel.rec);
   if (!r) return `<div class="panel muted">Выберите запись слева.</div>`;
@@ -436,13 +509,14 @@ function settings(){
       ${num('Не красных дней из 7 для победы','daysThreshold',7)}${num('Выполнить целей, %','objectivesThreshold',100)}
       <div class="field"><label>Счётчик «без…»</label><input data-k="tfl" value="${esc(t.freeLabel)}" onchange="setTracker({freeLabel:this.value})"></div>
       <div class="field"><label>С какого дня</label><input type="date" value="${t.freeSince||''}" onchange="setTracker({freeSince:this.value||null})"></div>
-      <a class="btn ghost sm" href="/api/backup?t=${token}">Скачать резервную копию всего (zip)</a></div></div>`;
+      <a class="btn ghost sm" href="${U('/api/backup')}?t=${token}">Скачать резервную копию всего (zip)</a></div></div>`;
 }
 function saveHabit(id, patch){ const h = S.habits.find(x => x.id === id); op({op:'saveHabit', value: Object.assign({}, h, patch)}); }
 function setTracker(patch){ op({op:'setTracker', value: Object.assign({}, S.tracker, patch)}); }
 function setRule(i, v){ const r = S.rules.slice(); r[i] = v; op({op:'setRules', value:r}); }
 
-if (token) start(); else showLogin();
+if (DESK) document.title = 'Sobran';
+if (token && (!DESK || BASE)) start(); else showLogin();
 </script>
 </body>
 </html>

@@ -15,6 +15,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         Notifier.schedule(this)
+        if (PcServer.alwaysOn(this)) PcServer.start(this)
         setContent {
             AppTheme { MainScreen(vm) }
         }

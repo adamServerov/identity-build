@@ -43,13 +43,50 @@ jobs:
             Sobran.apk
             Sobran-moy.apk
 
+  desktop:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Build Windows app
+        shell: bash
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: |
+          mkdir -p desktop/page
+          cp sobran/src/main/assets/pc/index.html desktop/page/index.html
+          cd desktop
+          npm install --no-audit --no-fund
+          node test.js
+          npm run dist
+          ls dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sobran-windows
+          path: |
+            desktop/dist/Sobran-Setup.exe
+            desktop/dist/Sobran-Portable.exe
+
+  release:
+    needs: [build, desktop]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - run: ls -la out
       - name: Publish as a release (direct download link)
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
           name: Identity Build ${{ github.run_number }}
           files: |
-            IdentityBuild.apk
-            Papka.apk
-            Sobran.apk
-            Sobran-moy.apk
+            out/IdentityBuild.apk
+            out/Papka.apk
+            out/Sobran.apk
+            out/Sobran-moy.apk
+            out/Sobran-Setup.exe
+            out/Sobran-Portable.exe
