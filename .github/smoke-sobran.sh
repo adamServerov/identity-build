@@ -43,6 +43,7 @@ tap "Правила";   show "Правила"; back
 tap "Сегодня";   show "Сегодня снова"
 # ---- PC version: switch it on, then talk to it like the PC browser would ----
 tap "Ещё"; tap "ПК-версия"; tap "Включить"; sleep 3
+adb shell input swipe $((W/2)) $((H*7/10)) $((W/2)) $((H*3/10)) 300; sleep 1
 show "ПК-версия включена"
 PIN=$(python3 -c "import re;x=open('ui.xml',encoding='utf-8').read();m=re.search(r'text=\"(\d{6})\"',x);print(m.group(1) if m else '')")
 echo "PIN=$PIN"
@@ -75,7 +76,7 @@ echo "===== PC: timer through the API ====="
 curl -s -m 10 -X POST -H "X-Token: $TOKEN" -H 'Content-Type: application/json' -d '{"op":"timerStart","habit":"h_core","target":"25"}' http://localhost:8765/api/op; echo
 curl -s -m 10 -H "X-Token: $TOKEN" http://localhost:8765/api/state | python3 -c "import sys,json;print('timer',json.load(sys.stdin)['store']['tracker'].get('timer'))"
 curl -s -m 10 -X POST -H "X-Token: $TOKEN" -H 'Content-Type: application/json' -d '{"op":"timerCancel"}' http://localhost:8765/api/op; echo
-adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 2
+adb shell input keyevent 4; sleep 2
 tap "Сегодня"; show "Сегодня после записи с ПК (ждём 47 мин)"
 tap "мин сегодня"; show "Экран таймера (фокус)"
 tap "Старт"; sleep 3; show "Таймер идёт (ждём Пауза, Готово, +5)"
