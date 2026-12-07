@@ -227,7 +227,7 @@ class WebServer(private val app: Application, port: Int, private val onSeen: () 
         }
         if (uri == "/api/hello") {
             val name = (Build.MANUFACTURER.replaceFirstChar { it.uppercase() } + " " + Build.MODEL).replace("\"", "'")
-            return ok("{\"app\":\"sobran\",\"id\":\"${PcServer.deviceId(app)}\",\"name\":\"$name\",\"lang\":\"${if (app.sobran.data.I18n.en) "en" else "ru"}\",\"paired\":${authed(s)}}")
+            return ok("{\"app\":\"sobran\",\"id\":\"${PcServer.deviceId(app)}\",\"name\":\"$name\",\"lang\":\"${if (I18n.en) "en" else "ru"}\",\"paired\":${authed(s)}}")
         }
         if (uri == "/api/login" && s.method == Method.POST) {
             val pin = json.parseToJsonElement(body(s)).jsonObject["pin"]?.jsonPrimitive?.content ?: ""
