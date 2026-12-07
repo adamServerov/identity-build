@@ -10,7 +10,7 @@ const { scan, ranges, hosts } = require('./scan');
     if (ip === '10.0.0.5') return { base: 'http://10.0.0.5:8765', id: 'abc', name: 'Pixel 8' };
     return null;
   };
-  const found = await scan({ nets: ['192.168.1', '10.0.0'], probeFn: fake, concurrency: 16 });
+  const found = await scan({ nets: ['192.168.1', '10.0.0'], probeFn: fake, concurrency: 16, graceMs: -1 });
   assert.strictEqual(found.length, 1);
   assert.strictEqual(found[0].id, 'abc');
   assert.strictEqual((await scan({ nets: ['172.16.0'], probeFn: async () => null })).length, 0);

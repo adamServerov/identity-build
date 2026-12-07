@@ -65,10 +65,10 @@ function probe(ip, timeout = 2500) {
 
 /**
  * Probes every address; resolves with all phones found.
- * want: a phone id — stop as soon as that phone answers.
+ * want: a phone id — stop as soon as that phone answers. Otherwise stop graceMs after the first phone answers.
  * nets: optional list like ['192.168.1'] (tests), instead of the adapters' ranges.
  */
-async function scan({ want = '', nets = null, rangesList = null, probeFn = probe, concurrency = 128 } = {}) {
+async function scan({ want = '', nets = null, rangesList = null, probeFn = probe, concurrency = 128, graceMs = 4000 } = {}) {
   let ips = [];
   if (nets) for (const n of nets) for (let i = 1; i < 255; i++) ips.push(`${n}.${i}`);
   else for (const r of rangesList || ranges()) ips = ips.concat(hosts(r));
@@ -81,6 +81,8 @@ async function scan({ want = '', nets = null, rangesList = null, probeFn = probe
       if (r && !found.some(f => f.id && f.id === r.id)) {
         found.push(r);
         if (want && r.id === want) stop = true;
+        // a phone answered: give others a few seconds to answer too, then stop
+        else if (found.length === 1 && graceMs >= 0) setTimeout(() => { stop = true; }, graceMs);
       }
     }
   }

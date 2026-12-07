@@ -19,9 +19,14 @@ const send = (res, code, obj) => {
   res.end(typeof obj === 'string' ? obj : JSON.stringify(obj));
 };
 const body = req => new Promise(r => { const c = []; req.on('data', d => c.push(d)); req.on('end', () => r(Buffer.concat(c))); });
-http.createServer(async (req, res) => {
+const open = new Set();
+const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x');
-  if (u.pathname === '/__down') { downUntil = Date.now() + Number(u.searchParams.get('ms') || 15000); return send(res, 200, {}); }
+  if (u.pathname === '/__down') {
+    downUntil = Date.now() + Number(u.searchParams.get('ms') || 15000);
+    for (const s of open) if (s !== req.socket) s.destroy(); // like Wi-Fi dropping: every open connection dies
+    return send(res, 200, {});
+  }
   if (Date.now() < downUntil) return req.socket.destroy();
   if (req.method === 'OPTIONS') return send(res, 200, '');
   const tok = req.headers['x-token'] || u.searchParams.get('t') || '';
@@ -48,4 +53,6 @@ http.createServer(async (req, res) => {
   }
   if (u.pathname === '/api/upload') { await body(req); const r = store.records.find(x => x.id === u.searchParams.get('rec')); if (r) r.files.push({ name: u.searchParams.get('name'), path: r.id + '/f', mime: 'application/octet-stream', added: new Date().toISOString() }); bump(); return send(res, 200, {}); }
   send(res, 404, {});
-}).listen(8765, '0.0.0.0', () => console.log('fake phone on :8765, PIN ' + PIN));
+});
+server.on('connection', s => { open.add(s); s.on('close', () => open.delete(s)); });
+server.listen(8765, '0.0.0.0', () => console.log('fake phone on :8765, PIN ' + PIN));
