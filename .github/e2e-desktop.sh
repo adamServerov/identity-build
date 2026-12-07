@@ -16,7 +16,7 @@ echo "PIN=$PIN"
 adb forward tcp:8765 tcp:8765
 curl -s -m 5 http://127.0.0.1:8765/api/hello; echo
 cd desktop
-PIN=$PIN ADDR=127.0.0.1:8765 DOWN_CMD='adb forward --remove tcp:8765' UP_CMD='adb forward tcp:8765 tcp:8765' \
+PIN=$PIN ADDR=127.0.0.1:8765 DOWN_CMD='adb shell am force-stop app.sobran' UP_CMD='sh ../.github/pc-on.sh' \
   xvfb-run -a node e2e.js > e2e.log 2>&1
 echo "exit $?"
 grep -v "^SHOT" e2e.log | head -80
