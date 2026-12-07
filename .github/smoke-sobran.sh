@@ -78,10 +78,12 @@ curl -s -m 10 -H "X-Token: $TOKEN" http://localhost:8765/api/state | python3 -c 
 curl -s -m 10 -X POST -H "X-Token: $TOKEN" -H 'Content-Type: application/json' -d '{"op":"timerCancel"}' http://localhost:8765/api/op; echo
 adb shell input keyevent 4; sleep 2
 tap "Сегодня"; show "Сегодня после записи с ПК (ждём 47 мин)"
-tap "мин сегодня"; show "Экран таймера (фокус)"
+top
 tap "Старт"; sleep 3; show "Таймер идёт (ждём Пауза, Готово, +5)"
 tap "Пауза"; show "Таймер на паузе"
 tap "Готово"; show "Таймер сохранён"
+back
+tap "▶ 0/30"; show "Таймер задачи (ждём Главный навык, 30)"
 back
 echo "===== pairing survives an app restart ====="
 adb shell am force-stop app.sobran; sleep 2
