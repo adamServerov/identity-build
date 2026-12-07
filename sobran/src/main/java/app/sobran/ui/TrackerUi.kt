@@ -60,6 +60,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -109,6 +110,9 @@ fun resultColour(r: MissionResult): Color = when (r) {
     MissionResult.RUNNING -> Palette.violet
     else -> Palette.grey
 }
+
+@Composable
+private fun streakColour(): Color = if (MaterialTheme.colorScheme.background.luminance() > 0.5f) Color(0xFF3E7D00) else Palette.lime
 
 fun pct(x: Double?): String = if (x == null) "—" else "${(x * 100).roundToInt()}%"
 fun signed(n: Int): String = if (n > 0) "+$n" else "$n"
@@ -212,7 +216,7 @@ fun TodayScreen(vm: AppVm, store: Store, open: (Route) -> Unit) {
 
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            HeroCard {
+            HeroCard(Modifier.clickable { open(Route.DayR(today.toString())) }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(fmtDay(today), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 20.sp)
@@ -248,16 +252,16 @@ fun TodayScreen(vm: AppVm, store: Store, open: (Route) -> Unit) {
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Tile(L("Серия", "Streak"), "${eng.streak()}", Modifier.weight(1f), L("дней · цель ${t.streakGoal}", "days · goal ${t.streakGoal}"), Palette.lime)
+                Tile(L("Серия", "Streak"), "${eng.streak()}", Modifier.weight(1f).clickable { open(Route.Stats) }, L("дней · цель ${t.streakGoal}", "days · goal ${t.streakGoal}"), streakColour())
                 val bal = eng.latest?.let { eng.windowBalance(it) }
-                Tile(t.focusName + L(" за 7 дней", ", 7 days"), bal?.let { signed(it) } ?: "—", Modifier.weight(1f), L("мин к плану", "min vs plan"), Palette.violet)
+                Tile(t.focusName + L(" за 7 дней", ", 7 days"), bal?.let { signed(it) } ?: "—", Modifier.weight(1f).clickable { open(Route.DayR(today.toString())) }, L("мин к плану", "min vs plan"), Palette.violet)
                 if (t.freeLabel.isNotBlank() && t.freeSince != null) {
                     val n = Dates.parse(t.freeSince)?.let { ChronoUnit.DAYS.between(it, today) } ?: 0
-                    Tile(t.freeLabel, "$n", Modifier.weight(1f), L("дней", "days"), Palette.pink)
+                    Tile(t.freeLabel, "$n", Modifier.weight(1f).clickable { open(Route.TrackerSettingsR) }, L("дней", "days"), Palette.pink)
                 }
             }
         }
-        item { FocusTimer(vm, store, day) }
+        item { FocusTimer(vm, store, day, open) }
         if (alerts.isNotEmpty()) {
             item {
                 Card(Modifier.fillMaxWidth().clickable { open(Route.Archive) }, shape = RoundedCornerShape(22.dp)) {
@@ -271,7 +275,7 @@ fun TodayScreen(vm: AppVm, store: Store, open: (Route) -> Unit) {
             }
         }
         item { SectionTitle(L("Мой день", "My day")) }
-        item { DayEditor(eng, day, r, timer = { h -> TaskTimer(vm, store, h, day) }) { vm.saveDay(it) } }
+        item { DayEditor(eng, day, r, timer = { h -> TaskTimer(store, h, day, open) }) { vm.saveDay(it) } }
         if (eng.habits.isEmpty()) {
             item { OutlinedButton(onClick = { open(Route.Habits) }) { Text(L("Добавить привычки", "Add habits")) } }
         }
@@ -279,35 +283,52 @@ fun TodayScreen(vm: AppVm, store: Store, open: (Route) -> Unit) {
 }
 
 @Composable
-private fun FocusTimer(vm: AppVm, store: Store, day: Day) {
-    val start = store.tracker.timerStart
+private fun FocusTimer(vm: AppVm, store: Store, day: Day, open: (Route) -> Unit) {
+    val t = store.tracker.timer
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(start) {
-        while (start != null) { now = System.currentTimeMillis(); delay(1000) }
-    }
-    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp)) {
+    LaunchedEffect(t?.running) { while (t?.running == true) { now = System.currentTimeMillis(); delay(1000) } }
+    val name = t?.habitId?.let { id -> store.habits.firstOrNull { it.id == id }?.name } ?: store.tracker.focusName
+    Card(
+        Modifier.fillMaxWidth().clickable { open(Route.TimerR(t?.habitId ?: "")) },
+        shape = RoundedCornerShape(22.dp),
+        colors = androidx.compose.material3.CardDefaults.cardColors(
+            containerColor = if (t != null) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+        ),
+    ) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(store.tracker.focusName, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (start != null) {
-                    val sec = ((now - start) / 1000).coerceAtLeast(0)
-                    Text("%d:%02d:%02d".format(sec / 3600, (sec % 3600) / 60, sec % 60), fontSize = 30.sp, fontWeight = FontWeight.Black, color = Palette.lime)
+                if (t != null) {
+                    Text(
+                        (if (t.running) L("Идёт: ", "Running: ") else L("Пауза: ", "Paused: ")) + name,
+                        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
+                    Text(clock(if (t.targetMin > 0) t.remainingMs(now) else t.elapsedMs(now)), fontSize = 30.sp, fontWeight = FontWeight.Black,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer)
                 } else {
+                    Text(store.tracker.focusName, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(L("${day.focusMin} мин сегодня", "${day.focusMin} min today"), fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                    Text(L("план ${store.tracker.focusPlanMin} мин", "plan ${store.tracker.focusPlanMin} min"), style = MaterialTheme.typography.bodySmall)
+                    Text(L("план ${store.tracker.focusPlanMin} мин · нажмите для деталей", "plan ${store.tracker.focusPlanMin} min · tap for details"), style = MaterialTheme.typography.bodySmall)
                 }
             }
-            if (start != null) {
-                TextButton(onClick = { vm.cancelTimer() }) { Text(L("Сброс", "Reset")) }
-                Button(onClick = { vm.stopTimer() }) { Text(L("Стоп", "Stop")) }
+            if (t != null) {
+                Button(onClick = { if (t.running) vm.timerPause() else vm.timerResume() }) {
+                    Text(if (t.running) L("Пауза", "Pause") else L("Дальше", "Resume"), fontWeight = FontWeight.Bold)
+                }
             } else {
                 Button(
-                    onClick = { vm.startTimer() },
+                    onClick = { vm.timerStart(null, store.tracker.focusPlanMin); open(Route.TimerR("")) },
                     colors = ButtonDefaults.buttonColors(containerColor = Palette.lime, contentColor = Color(0xFF14161B)),
                 ) { Text(L("Старт", "Start"), fontWeight = FontWeight.Bold) }
             }
         }
     }
+}
+
+fun clock(ms: Long): String {
+    val neg = ms < 0
+    val sec = kotlin.math.abs(ms) / 1000
+    val body = if (sec >= 3600) "%d:%02d:%02d".format(sec / 3600, (sec % 3600) / 60, sec % 60) else "%d:%02d".format(sec / 60, sec % 60)
+    return (if (neg) "+" else "") + body
 }
 
 @Composable
@@ -370,26 +391,165 @@ private fun HabitCheck(label: String, checked: Boolean, trailing: @Composable ()
     }
 }
 
-/** Countdown for one task. Runs from the task's target time; stops itself and ticks the task off at zero. */
+/** The small timer chip on a task: progress, or the live time when this task's timer runs. Tap opens the timer. */
 @Composable
-fun TaskTimer(vm: AppVm, store: Store, h: Habit, day: Day) {
+fun TaskTimer(store: Store, h: Habit, day: Day, open: (Route) -> Unit) {
     if (h.minutes <= 0) return
-    val t = store.tracker
-    val start = t.taskTimerStart
-    val running = t.taskTimerHabit == h.id && start != null
+    val t = store.tracker.timer
+    val mine = t != null && t.habitId == h.id
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(running) { while (running) { now = System.currentTimeMillis(); delay(1000) } }
-    val spent = (day.taskMin[h.id] ?: 0) * 60L
-    val elapsed = if (running && start != null) ((now - start) / 1000).coerceAtLeast(0) else 0L
-    val left = h.minutes * 60L - spent - elapsed
-    val timeUp = running && left <= 0
-    LaunchedEffect(timeUp) { if (timeUp) vm.stopTaskTimer() }
-    val label = if (running) "■ %d:%02d".format(left.coerceAtLeast(0) / 60, left.coerceAtLeast(0) % 60)
+    LaunchedEffect(mine && t?.running == true) { while (mine && t?.running == true) { now = System.currentTimeMillis(); delay(1000) } }
+    val label = if (mine && t != null) (if (t.running) "● " else "‖ ") + clock(t.remainingMs(now))
     else "▶ ${day.taskMin[h.id] ?: 0}/${h.minutes}"
-    TextButton(
-        onClick = { if (running) vm.stopTaskTimer() else vm.startTaskTimer(h.id) },
-        colors = ButtonDefaults.textButtonColors(contentColor = if (running) Palette.lime else MaterialTheme.colorScheme.primary),
-    ) { Text(label, fontWeight = FontWeight.Bold) }
+    Box(
+        Modifier
+            .clip(RoundedCornerShape(50))
+            .background(if (mine) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer)
+            .clickable { open(Route.TimerR(h.id)) }
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+    ) {
+        Text(label, fontWeight = FontWeight.Bold,
+            color = if (mine) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer)
+    }
+}
+
+/** Full-screen timer for a task, or for free focus time when [habitId] is empty. */
+@Composable
+fun TimerScreen(vm: AppVm, store: Store, habitId: String) {
+    val hid = habitId.ifBlank { null }
+    val h = hid?.let { id -> store.habits.firstOrNull { it.id == id } }
+    val name = h?.name ?: store.tracker.focusName
+    val t = store.tracker.timer
+    val mine = t != null && t.habitId == hid
+    val other = t != null && !mine
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(mine && t?.running == true) { while (mine && t?.running == true) { now = System.currentTimeMillis(); delay(250) } }
+
+    val today = java.time.LocalDate.now().toString()
+    val day = store.days.firstOrNull { it.date == today } ?: Day(today)
+    val doneMin = if (h != null) day.taskMin[h.id] ?: 0 else day.focusMin
+    val sessions = day.sessions.filter { it.habitId == hid }.sortedByDescending { it.start }
+    var preset by remember { mutableStateOf(if (h != null) vm.taskLeftMin(h.id).takeIf { it > 0 } ?: h.minutes else store.tracker.focusPlanMin) }
+
+    LazyColumn(contentPadding = PaddingValues(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        item { Text(name, fontSize = 24.sp, fontWeight = FontWeight.Black) }
+        item {
+            val target = if (mine && t != null) t.targetMin else preset
+            val elapsed = if (mine && t != null) t.elapsedMs(now) else 0L
+            val progress = if (target > 0) (elapsed.toFloat() / (target * 60_000f)) else ((elapsed / 1000) % 60) / 60f
+            BigRing(
+                progress = progress,
+                big = if (target > 0) clock(target * 60_000L - elapsed) else clock(elapsed),
+                small = when {
+                    !mine -> if (target > 0) L("цель $target мин", "target $target min") else L("без цели", "no target")
+                    t?.running == true -> L("идёт · цель $target мин", "running · target $target min")
+                    else -> L("пауза", "paused")
+                },
+                running = mine && t?.running == true,
+            )
+        }
+        if (other) {
+            item {
+                Text(
+                    L("Сейчас идёт другой таймер. Старт здесь сохранит его и начнёт этот.", "Another timer is running. Starting here saves it and starts this one."),
+                    style = MaterialTheme.typography.bodySmall, color = Palette.orange,
+                )
+            }
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (!mine) {
+                    Button(
+                        onClick = { vm.timerStart(hid, preset) },
+                        modifier = Modifier.height(56.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Palette.lime, contentColor = Color(0xFF14161B)),
+                    ) { Text(L("Старт", "Start"), fontSize = 18.sp, fontWeight = FontWeight.Black) }
+                } else if (t != null) {
+                    Button(onClick = { if (t.running) vm.timerPause() else vm.timerResume() }, modifier = Modifier.height(56.dp)) {
+                        Text(if (t.running) L("Пауза", "Pause") else L("Продолжить", "Resume"), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    }
+                    FilledTonalButton(onClick = { vm.timerStop() }, modifier = Modifier.height(56.dp)) {
+                        Text(L("Готово", "Done"), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+        if (mine) {
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { vm.timerAdd(1) }) { Text("+1") }
+                    OutlinedButton(onClick = { vm.timerAdd(5) }) { Text("+5") }
+                    OutlinedButton(onClick = { vm.timerAdd(10) }) { Text("+10") }
+                    TextButton(onClick = { vm.timerCancel() }) { Text(L("Сбросить", "Discard")) }
+                }
+            }
+        } else {
+            item {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(L("Сколько минут", "How many minutes"), style = MaterialTheme.typography.labelLarge)
+                    val presets = (listOf(0, 15, 25, 30, 45, 60, 90) + listOfNotNull(h?.minutes)).distinct().sorted()
+                    ChipChoice(presets.map { if (it == 0) L("∞ без цели", "∞ no target") else "$it" }, presets.indexOf(preset), { i ->
+                        preset = presets.getOrElse(i) { preset }
+                    }, allowNone = false)
+                }
+            }
+        }
+        item {
+            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp)) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(L("Сегодня: $doneMin мин", "Today: $doneMin min") + if (h != null && h.minutes > 0) " / ${h.minutes}" else "", fontWeight = FontWeight.Bold)
+                    if (h != null && h.minutes > 0) {
+                        Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
+                            Box(Modifier.fillMaxWidth((doneMin.toFloat() / h.minutes).coerceIn(0f, 1f)).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Palette.violet))
+                        }
+                    }
+                    if (sessions.isEmpty()) Text(L("Сессий пока нет.", "No sessions yet."), style = MaterialTheme.typography.bodySmall)
+                    sessions.forEach { se -> SessionRow(se, null) }
+                    Text(L("Когда время выйдет, телефон позвонит и завибрирует, а задача отметится.", "When time is up the phone rings and vibrates, and the task gets ticked off."),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun BigRing(progress: Float, big: String, small: String, running: Boolean) {
+    val track = MaterialTheme.colorScheme.surfaceVariant
+    val arcColor = if (running) Palette.violet else MaterialTheme.colorScheme.outline
+    Box(Modifier.size(260.dp), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val w = 18.dp.toPx()
+            val inset = w / 2
+            val arc = Size(size.width - w, size.height - w)
+            drawArc(track, -90f, 360f, false, Offset(inset, inset), arc, style = Stroke(w, cap = StrokeCap.Round))
+            drawArc(
+                Brush.sweepGradient(listOf(Palette.violet, Palette.pink, Palette.violet)), -90f, 360f * progress.coerceIn(0f, 1f), false,
+                Offset(inset, inset), arc, style = Stroke(w, cap = StrokeCap.Round),
+            )
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(big, fontSize = 52.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onSurface)
+            Text(small, style = MaterialTheme.typography.bodyMedium, color = arcColor)
+        }
+    }
+}
+
+private val hm = DateTimeFormatter.ofPattern("HH:mm")
+
+@Composable
+fun SessionRow(se: app.sobran.data.Session, onDelete: (() -> Unit)?, name: String = "") {
+    val z = java.time.ZoneId.systemDefault()
+    val a = java.time.Instant.ofEpochMilli(se.start).atZone(z).format(hm)
+    val b = java.time.Instant.ofEpochMilli(se.end).atZone(z).format(hm)
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Box(Modifier.size(8.dp).clip(CircleShape).background(Palette.violet))
+        Spacer(Modifier.width(8.dp))
+        Text("$a–$b", fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.width(8.dp))
+        Text((if (name.isNotBlank()) "$name · " else "") + L("${se.minutes} мин", "${se.minutes} min"), modifier = Modifier.weight(1f))
+        if (onDelete != null) IconButton(onClick = onDelete) { Icon(Icons.Filled.Delete, contentDescription = L("Удалить сессию", "Delete session")) }
+    }
 }
 
 // ---------------- Дневник ----------------
@@ -454,6 +614,28 @@ fun DayScreen(vm: AppVm, store: Store, date: String) {
     var confirm by remember { mutableStateOf(false) }
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { Text(fmtDay(d), fontSize = 22.sp, fontWeight = FontWeight.Bold) }
+        item {
+            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp)) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(L("Работа за день", "Work done that day"), fontWeight = FontWeight.Bold)
+                    Text(
+                        L("${eng.t.focusName}: ${day.focusMin} мин", "${eng.t.focusName}: ${day.focusMin} min") +
+                            (eng.planned(d, day)?.let { L(" из ${it} по плану", " of $it planned") } ?: ""),
+                        color = Palette.violet, fontWeight = FontWeight.SemiBold,
+                    )
+                    eng.habits.filter { (day.taskMin[it.id] ?: 0) > 0 }.forEach { h ->
+                        Text("• ${h.name}: " + L("${day.taskMin[h.id]} мин", "${day.taskMin[h.id]} min") + if (h.minutes > 0) " / ${h.minutes}" else "")
+                    }
+                    if (day.sessions.isEmpty()) {
+                        Text(L("Сессий таймера нет. Минуты можно вписать вручную ниже.", "No timer sessions. You can type minutes in below."), style = MaterialTheme.typography.bodySmall)
+                    }
+                    day.sessions.sortedBy { it.start }.forEach { se ->
+                        val nm = se.habitId?.let { id -> store.habits.firstOrNull { it.id == id }?.name } ?: eng.t.focusName
+                        SessionRow(se, { vm.deleteSession(date, se) }, nm)
+                    }
+                }
+            }
+        }
         item { DayEditor(eng, day, eng.result(d)) { vm.saveDay(it) } }
         item { OutlinedButton(onClick = { confirm = true }) { Text(L("Очистить день", "Clear day")) } }
     }

@@ -9,6 +9,7 @@ import app.sobran.data.Day
 import app.sobran.data.Habit
 import app.sobran.data.Kind
 import app.sobran.data.Mission
+import app.sobran.data.RunningTimer
 import app.sobran.data.TrackerSettings
 import app.sobran.data.Logic
 import app.sobran.data.Place
@@ -181,57 +182,117 @@ class AppVm(app: Application) : AndroidViewModel(app) {
 
     fun setTracker(t: TrackerSettings) = update { s -> s.copy(tracker = t) }
 
-    fun startTimer() = update { s -> s.copy(tracker = s.tracker.copy(timerStart = System.currentTimeMillis())) }
-
-    /** Stops the focus timer and adds the elapsed minutes to today. Returns the minutes added. */
-    fun stopTimer(): Int {
-        val st = _store.value.tracker.timerStart ?: return 0
-        val mins = ((System.currentTimeMillis() - st) / 60000L).toInt().coerceAtLeast(0)
-        val today = java.time.LocalDate.now().toString()
-        val d = day(today)
-        update { s -> s.copy(tracker = s.tracker.copy(timerStart = null)) }
-        if (mins > 0) saveDay(d.copy(focusMin = d.focusMin + mins))
-        return mins
-    }
-
     fun setLanguage(lang: String) {
         app.sobran.data.I18n.en = lang == "en"
         update { s -> s.copy(settings = s.settings.copy(language = lang)) }
     }
 
-    /** Starts the countdown for one task; a reminder fires when its target time is up. */
-    fun startTaskTimer(habitId: String) {
-        val h = _store.value.habits.firstOrNull { it.id == habitId } ?: return
-        if (_store.value.tracker.taskTimerHabit != null) stopTaskTimer()
-        update { s -> s.copy(tracker = s.tracker.copy(taskTimerHabit = habitId, taskTimerStart = System.currentTimeMillis())) }
-        val done = _store.value.days.firstOrNull { it.date == java.time.LocalDate.now().toString() }?.taskMin?.get(habitId) ?: 0
-        val left = (h.minutes - done).coerceAtLeast(0)
-        if (left > 0) TaskAlarm.schedule(getApplication<Application>(), h.name, left)
+    // ----- timer -----
+    private fun ctx(): Application = getApplication<Application>()
+    private fun habit(id: String?) = id?.let { hid -> _store.value.habits.firstOrNull { it.id == hid } }
+    private fun timerName(id: String?) = habit(id)?.name ?: _store.value.tracker.focusName
+
+    /** Minutes still to do today for a task (its target minus what's already logged). */
+    fun taskLeftMin(habitId: String): Int {
+        val h = habit(habitId) ?: return 0
+        val done = day(java.time.LocalDate.now().toString()).taskMin[habitId] ?: 0
+        return (h.minutes - done).coerceAtLeast(0)
     }
 
-    /**
-     * Stops the task timer: adds the minutes to the task (and to focus time if the task counts as focus),
-     * and ticks the task off once its target time is reached.
-     */
-    fun stopTaskTimer(): Int {
-        val t = _store.value.tracker
-        val hid = t.taskTimerHabit ?: return 0
-        val st = t.taskTimerStart ?: return 0
-        val h = _store.value.habits.firstOrNull { it.id == hid }
-        val mins = ((System.currentTimeMillis() - st + 30_000L) / 60000L).toInt().coerceAtLeast(0)
-        TaskAlarm.cancel(getApplication<Application>())
-        update { s -> s.copy(tracker = s.tracker.copy(taskTimerHabit = null, taskTimerStart = null)) }
-        val today = java.time.LocalDate.now().toString()
-        val d = day(today)
-        val total = (d.taskMin[hid] ?: 0) + mins
-        var nd = d.copy(taskMin = d.taskMin + (hid to total))
-        if (h != null && h.countsFocus) nd = nd.copy(focusMin = nd.focusMin + mins)
-        if (h != null && h.minutes > 0 && total >= h.minutes) nd = nd.copy(marks = nd.marks + (hid to app.sobran.data.Mark.DONE))
+    /** Starts a timer for a task (or free focus when [habitId] is null). Another running timer is saved first. */
+    fun timerStart(habitId: String?, targetMin: Int? = null) {
+        val cur = _store.value.tracker.timer
+        if (cur != null && cur.habitId != habitId) timerStop()
+        if (cur != null && cur.habitId == habitId) { if (!cur.running) timerResume(); return }
+        val target = targetMin ?: if (habitId != null) taskLeftMin(habitId) else 0
+        val now = System.currentTimeMillis()
+        val t = RunningTimer(habitId = habitId, targetMin = target, startedAt = now, firstStart = now)
+        update { s -> s.copy(tracker = s.tracker.copy(timer = t)) }
+        afterChange(t)
+    }
+
+    fun timerPause() {
+        val t = _store.value.tracker.timer ?: return
+        if (!t.running) return
+        val p = t.copy(accumulatedMs = t.elapsedMs(), startedAt = null)
+        update { s -> s.copy(tracker = s.tracker.copy(timer = p)) }
+        afterChange(p)
+    }
+
+    fun timerResume() {
+        val t = _store.value.tracker.timer ?: return
+        if (t.running) return
+        val r = t.copy(startedAt = System.currentTimeMillis())
+        update { s -> s.copy(tracker = s.tracker.copy(timer = r)) }
+        afterChange(r)
+    }
+
+    fun timerAdd(minutes: Int) {
+        val t = _store.value.tracker.timer ?: return
+        val base = if (t.targetMin == 0) (t.elapsedMs() / 60_000L).toInt() else t.targetMin
+        val n = t.copy(targetMin = (base + minutes).coerceAtLeast(1))
+        update { s -> s.copy(tracker = s.tracker.copy(timer = n)) }
+        afterChange(n)
+    }
+
+    /** Sets the target before or while timing (presets). */
+    fun timerSetTarget(minutes: Int) {
+        val t = _store.value.tracker.timer ?: return
+        val n = t.copy(targetMin = minutes.coerceAtLeast(0))
+        update { s -> s.copy(tracker = s.tracker.copy(timer = n)) }
+        afterChange(n)
+    }
+
+    /** Stops and saves: logs the session, adds the minutes, ticks the task once its time is reached. */
+    fun timerStop(): Int {
+        val t = _store.value.tracker.timer ?: return 0
+        val now = System.currentTimeMillis()
+        var ms = t.elapsedMs(now)
+        if (t.targetMin > 0) ms = ms.coerceAtMost(t.targetMin * 60_000L)
+        val mins = ((ms + 30_000L) / 60_000L).toInt()
+        update { s -> s.copy(tracker = s.tracker.copy(timer = null)) }
+        TimerNotice.clear(ctx())
+        TaskAlarm.cancel(ctx())
+        if (mins <= 0) return 0
+        val d = day(java.time.LocalDate.now().toString())
+        val h = habit(t.habitId)
+        val end = now - (t.elapsedMs(now) - ms).coerceAtLeast(0)
+        var nd = d.copy(sessions = d.sessions + app.sobran.data.Session(t.habitId, t.firstStart, end, mins))
+        if (h == null) {
+            nd = nd.copy(focusMin = nd.focusMin + mins)
+        } else {
+            val total = (d.taskMin[h.id] ?: 0) + mins
+            nd = nd.copy(taskMin = nd.taskMin + (h.id to total))
+            if (h.countsFocus) nd = nd.copy(focusMin = nd.focusMin + mins)
+            if (h.minutes > 0 && total >= h.minutes) nd = nd.copy(marks = nd.marks + (h.id to app.sobran.data.Mark.DONE))
+        }
         saveDay(nd)
         return mins
     }
 
-    fun cancelTimer() = update { s -> s.copy(tracker = s.tracker.copy(timerStart = null)) }
+    fun timerCancel() {
+        update { s -> s.copy(tracker = s.tracker.copy(timer = null)) }
+        TimerNotice.clear(ctx())
+        TaskAlarm.cancel(ctx())
+    }
+
+    fun deleteSession(date: String, session: app.sobran.data.Session) {
+        val d = day(date)
+        saveDay(d.copy(sessions = d.sessions - session))
+    }
+
+    /** Keeps the live notification and the "time is up" reminder in step with the timer. */
+    private fun afterChange(t: RunningTimer) {
+        val name = timerName(t.habitId)
+        if (t.running) {
+            TimerNotice.show(ctx(), name, t)
+            if (t.targetMin > 0) TaskAlarm.schedule(ctx(), name, t.remainingMs().coerceAtLeast(0)) else TaskAlarm.cancel(ctx())
+        } else {
+            TimerNotice.showPaused(ctx(), name, t)
+            TaskAlarm.cancel(ctx())
+        }
+    }
+
 
     fun saveHabit(h: Habit) = update { s ->
         val i = s.habits.indexOfFirst { it.id == h.id }

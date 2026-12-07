@@ -298,8 +298,11 @@ class WebServer(private val app: Application, port: Int, private val onSeen: () 
             "setTracker" -> vm.setTracker(json.decodeFromJsonElement(TrackerSettings.serializer(), v!!))
             "addCategory" -> vm.addCategory(str("name") ?: "")
             "setLanguage" -> vm.setLanguage(str("lang") ?: "")
-            "taskTimerStart" -> vm.startTaskTimer(str("habit")!!)
-            "taskTimerStop" -> vm.stopTaskTimer()
+            "timerStart" -> vm.timerStart(str("habit"), str("target")?.toIntOrNull())
+            "timerPause" -> vm.timerPause()
+            "timerResume" -> vm.timerResume()
+            "timerStop" -> vm.timerStop()
+            "timerCancel" -> vm.timerCancel()
             else -> return "{\"error\":\"unknown op\"}"
         }
         return "{\"ok\":true,\"version\":${Hub.version},\"id\":\"$created\"}"

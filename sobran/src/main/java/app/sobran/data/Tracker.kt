@@ -51,9 +51,35 @@ data class Day(
     val phoneMin: Int = 0,
     val breach: Boolean = false,
     val note: String = "",
-    /** Minutes spent on each task with the task timer. */
+    /** Minutes spent on each task with the timer. */
     val taskMin: Map<String, Int> = emptyMap(),
+    /** Every timer session of the day. */
+    val sessions: List<Session> = emptyList(),
 )
+
+/** One stretch of work timed with the timer. [habitId] null = free focus time. Times are epoch millis. */
+@Serializable
+data class Session(
+    val habitId: String? = null,
+    val start: Long,
+    val end: Long,
+    val minutes: Int,
+)
+
+/** The timer that is running or paused. [startedAt] null = paused. */
+@Serializable
+data class RunningTimer(
+    val habitId: String? = null,
+    /** 0 = counts up with no target. */
+    val targetMin: Int = 0,
+    val startedAt: Long? = null,
+    val accumulatedMs: Long = 0,
+    val firstStart: Long = 0,
+) {
+    fun elapsedMs(now: Long = System.currentTimeMillis()): Long = accumulatedMs + (startedAt?.let { now - it } ?: 0L)
+    fun remainingMs(now: Long = System.currentTimeMillis()): Long = targetMin * 60_000L - elapsedMs(now)
+    val running: Boolean get() = startedAt != null
+}
 
 @Serializable
 data class Objective(val id: String, val text: String, val done: Boolean = false, val doneDate: String? = null)
@@ -88,11 +114,8 @@ data class TrackerSettings(
     /** Optional "free from" counter, e.g. «Без сигарет». */
     val freeLabel: String = "",
     val freeSince: String? = null,
-    /** A running focus timer: start time in epoch millis. */
-    val timerStart: Long? = null,
-    /** A running task timer: which task, and when it started. */
-    val taskTimerHabit: String? = null,
-    val taskTimerStart: Long? = null,
+    /** The running or paused timer, if any. */
+    val timer: RunningTimer? = null,
 )
 
 enum class Colour(private val ruL: String, private val enL: String) {

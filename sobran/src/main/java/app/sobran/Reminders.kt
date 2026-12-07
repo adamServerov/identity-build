@@ -80,16 +80,19 @@ class TaskDoneWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
         if (!Notifier.canNotify(applicationContext)) return Result.success()
         val name = inputData.getString("name") ?: ""
         val nm = applicationContext.getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel("sobran_tasks", app.sobran.data.L("Таймер задач", "Task timer"), NotificationManager.IMPORTANCE_HIGH))
+        nm.createNotificationChannel(NotificationChannel("sobran_done", app.sobran.data.L("Время вышло", "Time is up"), NotificationManager.IMPORTANCE_HIGH))
         val pi = PendingIntent.getActivity(
             applicationContext, 2,
             Intent(applicationContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val n = NotificationCompat.Builder(applicationContext, "sobran_tasks")
+        TimerNotice.clear(applicationContext)
+        val n = NotificationCompat.Builder(applicationContext, "sobran_done")
             .setSmallIcon(R.drawable.ic_notify)
             .setContentTitle(app.sobran.data.L("Время вышло: $name", "Time is up: $name"))
-            .setContentText(app.sobran.data.L("Откройте приложение и остановите таймер — задача отметится.", "Open the app and stop the timer: the task gets ticked off."))
+            .setContentText(app.sobran.data.L("Откройте приложение — время сохранится, задача отметится.", "Open the app: the time is saved and the task gets ticked off."))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setContentIntent(pi)
             .setAutoCancel(true)
             .build()
@@ -99,9 +102,9 @@ class TaskDoneWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
 }
 
 object TaskAlarm {
-    fun schedule(ctx: Context, name: String, minutes: Int) {
+    fun schedule(ctx: Context, name: String, delayMs: Long) {
         val req = androidx.work.OneTimeWorkRequestBuilder<TaskDoneWorker>()
-            .setInitialDelay(minutes.toLong(), TimeUnit.MINUTES)
+            .setInitialDelay(delayMs, TimeUnit.MILLISECONDS)
             .setInputData(androidx.work.workDataOf("name" to name))
             .build()
         WorkManager.getInstance(ctx).enqueueUniqueWork("sobran-task-timer", androidx.work.ExistingWorkPolicy.REPLACE, req)
@@ -109,5 +112,84 @@ object TaskAlarm {
 
     fun cancel(ctx: Context) {
         WorkManager.getInstance(ctx).cancelUniqueWork("sobran-task-timer")
+    }
+}
+
+
+/** The live countdown in the notification shade while a timer runs. */
+object TimerNotice {
+    private const val CHANNEL = "sobran_timer"
+    private const val ID = 3
+
+    private fun channel(ctx: Context) {
+        val nm = ctx.getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, app.sobran.data.L("Идущий таймер", "Running timer"), NotificationManager.IMPORTANCE_LOW))
+    }
+
+    private fun open(ctx: Context): PendingIntent = PendingIntent.getActivity(
+        ctx, 3, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
+    @SuppressLint("MissingPermission")
+    fun show(ctx: Context, name: String, t: app.sobran.data.RunningTimer) {
+        if (!Notifier.canNotify(ctx)) return
+        channel(ctx)
+        val now = System.currentTimeMillis()
+        val b = NotificationCompat.Builder(ctx, CHANNEL)
+            .setSmallIcon(R.drawable.ic_notify)
+            .setContentTitle(name)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setContentIntent(open(ctx))
+            .setUsesChronometer(true)
+        if (t.targetMin > 0) {
+            b.setChronometerCountDown(true).setWhen(now + t.remainingMs(now).coerceAtLeast(0))
+                .setContentText(app.sobran.data.L("Осталось — цель ${t.targetMin} мин", "Remaining · target ${t.targetMin} min"))
+        } else {
+            b.setWhen(now - t.elapsedMs(now)).setContentText(app.sobran.data.L("Идёт отсчёт", "Counting up"))
+        }
+        NotificationManagerCompat.from(ctx).notify(ID, b.build())
+    }
+
+    @SuppressLint("MissingPermission")
+    fun showPaused(ctx: Context, name: String, t: app.sobran.data.RunningTimer) {
+        if (!Notifier.canNotify(ctx)) return
+        channel(ctx)
+        val m = t.elapsedMs() / 60_000L
+        val n = NotificationCompat.Builder(ctx, CHANNEL)
+            .setSmallIcon(R.drawable.ic_notify)
+            .setContentTitle(app.sobran.data.L("Пауза: $name", "Paused: $name"))
+            .setContentText(app.sobran.data.L("Сделано $m мин", "$m min done"))
+            .setOngoing(true)
+            .setContentIntent(open(ctx))
+            .build()
+        NotificationManagerCompat.from(ctx).notify(ID, n)
+    }
+
+    fun clear(ctx: Context) {
+        NotificationManagerCompat.from(ctx).cancel(ID)
+    }
+}
+
+/** Sound and vibration when time is up while the app is open. */
+object Buzz {
+    @SuppressLint("MissingPermission")
+    fun timeUp(ctx: Context) {
+        try {
+            val uri = android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION)
+            android.media.RingtoneManager.getRingtone(ctx, uri)?.play()
+        } catch (e: Exception) { }
+        try {
+            val pattern = longArrayOf(0, 400, 200, 400, 200, 600)
+            if (Build.VERSION.SDK_INT >= 31) {
+                val vm = ctx.getSystemService(android.os.VibratorManager::class.java)
+                vm.defaultVibrator.vibrate(android.os.VibrationEffect.createWaveform(pattern, -1))
+            } else {
+                @Suppress("DEPRECATION")
+                val v = ctx.getSystemService(Context.VIBRATOR_SERVICE) as android.os.Vibrator
+                v.vibrate(android.os.VibrationEffect.createWaveform(pattern, -1))
+            }
+        } catch (e: Exception) { }
     }
 }

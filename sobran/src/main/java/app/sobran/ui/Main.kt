@@ -41,6 +41,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -71,6 +72,7 @@ sealed interface Route {
     data object Backup : Route
     data object Pc : Route
     data object Lang : Route
+    data class TimerR(val habitId: String) : Route
     /** Not a screen: switches to the Archive tab. */
     data object Archive : Route
 }
@@ -97,6 +99,19 @@ fun MainScreen(vm: AppVm) {
         if (r == Route.Archive) { stack.clear(); tab = 3; archiveTab = 0 } else stack.add(r)
     }
     val back: () -> Unit = { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) }
+    // a timer that ran out while the app was closed gets saved as soon as the app is open again
+    val tm = store.tracker.timer
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(tm) {
+        var first = true
+        while (true) {
+            val x = vm.store.value.tracker.timer ?: break
+            if (!x.running || x.targetMin <= 0) break
+            if (x.remainingMs() <= 0) { if (!first) app.sobran.Buzz.timeUp(ctx); vm.timerStop(); break }
+            first = false
+            kotlinx.coroutines.delay(x.remainingMs().coerceIn(500, 30_000))
+        }
+    }
     BackHandler(enabled = stack.isNotEmpty()) { back() }
 
     val current = stack.lastOrNull()
@@ -114,6 +129,7 @@ fun MainScreen(vm: AppVm) {
         Route.Backup -> L("Напоминания и копия", "Reminders and backup")
         Route.Pc -> L("ПК-версия", "PC version")
         Route.Lang -> "Язык / Language"
+        is Route.TimerR -> L("Таймер", "Timer")
         Route.Archive -> L("Архив", "Archive")
     }
 
@@ -184,6 +200,7 @@ fun MainScreen(vm: AppVm) {
                 Route.Backup -> BackupScreen(vm, store)
                 Route.Pc -> PcScreen()
                 Route.Lang -> LanguageScreen(vm, store)
+                is Route.TimerR -> key(current.habitId) { TimerScreen(vm, store, current.habitId) }
                 Route.Archive -> {}
             }
         }
