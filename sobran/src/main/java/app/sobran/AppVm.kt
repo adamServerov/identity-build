@@ -183,8 +183,9 @@ class AppVm(app: Application) : AndroidViewModel(app) {
     fun setTracker(t: TrackerSettings) = update { s -> s.copy(tracker = t) }
 
     fun setLanguage(lang: String) {
-        app.sobran.data.I18n.en = lang == "en"
-        update { s -> s.copy(settings = s.settings.copy(language = lang)) }
+        val en = lang == "en"
+        app.sobran.data.I18n.en = en
+        update { s -> app.sobran.data.LangSwap.apply(s, en).copy(settings = s.settings.copy(language = lang)) }
     }
 
     // ----- timer -----

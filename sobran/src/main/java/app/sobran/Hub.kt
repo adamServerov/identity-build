@@ -33,7 +33,10 @@ object Hub {
             repoRef = Repo(ctx.applicationContext)
             val loaded = repoRef.load()
             if (loaded.settings.language.isNotBlank()) app.sobran.data.I18n.en = loaded.settings.language == "en"
-            state = MutableStateFlow(loaded)
+            // built-in sections and names follow the chosen language (fixes data saved before this was automatic)
+            val fixed = app.sobran.data.LangSwap.apply(loaded, app.sobran.data.I18n.en)
+            state = MutableStateFlow(fixed)
+            if (fixed != loaded) repoRef.save(fixed)
         }
     }
 

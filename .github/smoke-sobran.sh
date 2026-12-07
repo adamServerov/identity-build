@@ -94,3 +94,11 @@ adb forward tcp:8765 tcp:8765
 curl -s -m 10 -o /dev/null -w "old token after restart -> HTTP %{http_code} (200 expected)\n" -H "X-Token: $TOKEN" http://localhost:8765/api/state
 echo "===== CRASHES ====="
 adb logcat -d -b crash
+echo "===== language switch renames built-in sections ====="
+adb shell am start -W -n app.sobran/app.sobran.MainActivity >/dev/null; sleep 4
+tap "Ещё"; tap "Язык / Language"; tap "English"; sleep 3
+back; tap "Archive"; sleep 2
+show "Archive in English (expect Utilities and bills, not ЖКХ)"
+tap "More"; tap "Язык / Language"; tap "Русский"; sleep 3
+back; tap "Архив"; sleep 2
+show "Архив по-русски (ждём ЖКХ и коммунальные услуги)"

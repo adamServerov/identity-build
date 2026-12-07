@@ -171,3 +171,38 @@ object Defaults {
         "Семья и дети", "Прочее",
     )
 }
+
+/**
+ * Switching the language also renames the texts the app created itself (built-in sections,
+ * default tasks and rules, "Focus", "Mission N"). Anything the user typed stays as it was.
+ */
+object LangSwap {
+    private fun <T> both(get: () -> T): Pair<T, T> {
+        val old = I18n.en
+        try {
+            I18n.en = false; val ru = get()
+            I18n.en = true; val en = get()
+            return ru to en
+        } finally { I18n.en = old }
+    }
+
+    fun apply(s: Store, toEn: Boolean): Store {
+        val map = HashMap<String, String>()
+        fun add(ru: List<String>, en: List<String>) = ru.zip(en).forEach { (r, e) -> if (toEn) map[r] = e else map[e] = r }
+        both { Defaults.categories }.let { add(it.first, it.second) }
+        both { Defaults.rules }.let { add(it.first, it.second) }
+        both { Defaults.habits.map { h -> h.name } }.let { add(it.first, it.second) }
+        add(listOf("Фокус"), listOf("Focus"))
+        fun t(x: String) = map[x] ?: x
+        val mission = if (toEn) Regex("^Миссия (\\d+)$") else Regex("^Mission (\\d+)$")
+        fun tm(x: String) = mission.find(x)?.let { (if (toEn) "Mission " else "Миссия ") + it.groupValues[1] } ?: x
+        return s.copy(
+            categories = s.categories.map(::t).distinct(),
+            records = s.records.map { r -> if (map.containsKey(r.category)) r.copy(category = t(r.category)) else r },
+            rules = s.rules.map(::t),
+            habits = s.habits.map { h -> if (map.containsKey(h.name)) h.copy(name = t(h.name)) else h },
+            missions = s.missions.map { m -> tm(m.name).let { n -> if (n != m.name) m.copy(name = n) else m } },
+            tracker = s.tracker.copy(focusName = t(s.tracker.focusName)),
+        )
+    }
+}
