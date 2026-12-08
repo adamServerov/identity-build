@@ -14,3 +14,4 @@ sobran/src/ultra/assets/tessdata/
 *.keystore
 *.pem
 signing-passwords.txt
+sobran/src/personalUltra/assets/tessdata/

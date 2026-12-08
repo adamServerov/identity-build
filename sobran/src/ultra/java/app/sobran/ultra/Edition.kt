@@ -1,6 +1,12 @@
 package app.sobran.ultra
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.Matrix
+import android.graphics.Rect
+import app.sobran.data.Lab
+import app.sobran.data.OcrClean
 import androidx.glance.appwidget.updateAll
 import com.googlecode.tesseract.android.TessBaseAPI
 import kotlinx.coroutines.CoroutineScope
@@ -16,8 +22,8 @@ object Ocr {
     const val AVAILABLE = true
 
     /** Tesseract reads its language files from disk: copy them out of the app once. */
-    private fun dataDir(ctx: Context): File {
-        val base = File(ctx.filesDir, "tess")
+    private fun dataDir(ctx: Context, name: String = "tess"): File {
+        val base = File(ctx.filesDir, name)
         val dir = File(base, "tessdata").apply { mkdirs() }
         for (lang in listOf("rus", "eng")) {
             val f = File(dir, "$lang.traineddata")
@@ -29,7 +35,8 @@ object Ocr {
     }
 
     /** Text of an image or of a PDF's first pages; "" when nothing could be read. */
-    fun recognize(ctx: Context, f: File, mime: String): String {
+    fun recognize(ctx: Context, f: File, mime: String, maxPages: Int = 5): String {
+        if (Lab.on) return Fine.read(ctx, f, mime, maxPages)
         val pages = Pages.bitmaps(f, mime, maxPages = 5)
         if (pages.isEmpty()) return ""
         val api = TessBaseAPI()
@@ -46,6 +53,141 @@ object Ocr {
         } finally {
             api.recycle()
         }
+    }
+}
+
+/**
+ * Sobran Ultra · мой: cleaner recognition. Turns the page the right way up, evens out glare and shadow,
+ * uses the accurate language models, and drops lines Tesseract itself is unsure of.
+ */
+private object Fine {
+    private var api: TessBaseAPI? = null
+
+    private fun api(ctx: Context): TessBaseAPI? {
+        api?.let { return it }
+        val a = TessBaseAPI()
+        // a separate folder, so phones that already have the fast models get the accurate ones
+        val dir = File(ctx.filesDir, "tess2").also { base ->
+            val td = File(base, "tessdata").apply { mkdirs() }
+            for (lang in listOf("rus", "eng")) {
+                val f = File(td, "$lang.traineddata")
+                if (!f.exists() || f.length() == 0L) ctx.assets.open("tessdata/$lang.traineddata").use { i -> f.outputStream().use { i.copyTo(it) } }
+            }
+        }
+        if (!a.init(dir.absolutePath, "rus+eng", TessBaseAPI.OEM_LSTM_ONLY)) { a.recycle(); return null }
+        api = a
+        return a
+    }
+
+    @Synchronized
+    fun read(ctx: Context, f: File, mime: String, maxPages: Int): String {
+        val pages = Pages.bitmaps(f, mime, maxPages = maxPages, width = 1800)
+        if (pages.isEmpty()) return ""
+        val a = try { api(ctx) } catch (e: Throwable) { null } ?: return ""
+        return try {
+            pages.joinToString("\n\n") { page ->
+                val upright = upright(a, page)
+                val clean = flatten(upright)
+                if (upright !== page) upright.recycle()
+                page.recycle()
+                val text = lines(a, clean).joinToString("\n")
+                clean.recycle()
+                text
+            }.trim()
+        } catch (e: Throwable) {
+            ""
+        }
+    }
+
+    /** Tries the page as it is; if Tesseract is unsure, tries it turned 90°, 270° and 180° and keeps the best. */
+    private fun upright(a: TessBaseAPI, page: Bitmap): Bitmap {
+        fun scaled(b: Bitmap): Bitmap { val w = 900; return if (b.width <= w) b else Bitmap.createScaledBitmap(b, w, (b.height.toLong() * w / b.width).toInt().coerceAtLeast(1), true) }
+        fun score(b: Bitmap): Int { val s = scaled(b); a.setImage(s); a.utF8Text; val c = a.meanConfidence(); if (s !== b) s.recycle(); return c }
+        val first = score(page)
+        if (first >= 65) return page
+        var best = page to first
+        for (deg in listOf(90f, 270f, 180f)) {
+            val r = Bitmap.createBitmap(page, 0, 0, page.width, page.height, Matrix().apply { postRotate(deg) }, true)
+            val c = score(r)
+            if (c > best.second + 5) { if (best.first !== page) best.first.recycle(); best = r to c } else r.recycle()
+            if (best.second >= 80) break
+        }
+        return best.first
+    }
+
+    /** Grey, glare and shadow evened out by dividing by a blurred copy, then contrast stretched. */
+    private fun flatten(src: Bitmap): Bitmap {
+        val w = src.width; val h = src.height
+        var bg = src
+        while (bg.width > 48) {
+            val n = Bitmap.createScaledBitmap(bg, (bg.width / 2).coerceAtLeast(1), (bg.height / 2).coerceAtLeast(1), true)
+            if (bg !== src) bg.recycle()
+            bg = n
+        }
+        val big = Bitmap.createScaledBitmap(bg, w, h, true)
+        if (bg !== src) bg.recycle()
+        val row = IntArray(w); val brow = IntArray(w)
+        val hist = IntArray(256)
+        val out = ByteArray(w * h)
+        for (y in 0 until h) {
+            src.getPixels(row, 0, w, 0, y, w, 1)
+            big.getPixels(brow, 0, w, 0, y, w, 1)
+            for (x in 0 until w) {
+                val p = row[x]; val q = brow[x]
+                val g = (Color.red(p) * 299 + Color.green(p) * 587 + Color.blue(p) * 114) / 1000
+                val b = (Color.red(q) * 299 + Color.green(q) * 587 + Color.blue(q) * 114) / 1000 + 1
+                val v = (g * 235 / b).coerceIn(0, 255)
+                out[y * w + x] = v.toByte(); hist[v]++
+            }
+        }
+        big.recycle()
+        val total = w.toLong() * h
+        var lo = 0; var acc = 0L
+        while (lo < 255 && acc + hist[lo] < total / 100) { acc += hist[lo]; lo++ }
+        var hi = 255; acc = 0L
+        while (hi > lo + 1 && acc + hist[hi] < total / 100) { acc += hist[hi]; hi-- }
+        val span = (hi - lo).coerceAtLeast(1)
+        val res = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        for (y in 0 until h) {
+            for (x in 0 until w) {
+                val v = (((out[y * w + x].toInt() and 0xFF) - lo) * 255 / span).coerceIn(0, 255)
+                row[x] = Color.rgb(v, v, v)
+            }
+            res.setPixels(row, 0, w, 0, y, w, 1)
+        }
+        // small scans are read better a bit larger
+        if (w >= 1500) return res
+        val up = Bitmap.createScaledBitmap(res, 1800, (h.toLong() * 1800 / w).toInt(), true)
+        res.recycle()
+        return up
+    }
+
+    /** Words with Tesseract's confidence, grouped into lines, then cleaned. */
+    private fun lines(a: TessBaseAPI, img: Bitmap): List<String> {
+        a.setImage(img)
+        val plain = a.utF8Text ?: ""
+        val ri = a.resultIterator ?: return OcrClean.text(plain)
+        val raw = mutableListOf<MutableList<OcrClean.Word>>()
+        val mrz = mutableListOf<String>()
+        var last: Rect? = null
+        try {
+            ri.begin()
+            do {
+                val w = ri.getUTF8Text(TessBaseAPI.PageIteratorLevel.RIL_WORD) ?: continue
+                val lr = ri.getBoundingRect(TessBaseAPI.PageIteratorLevel.RIL_TEXTLINE)
+                if (lr != last || raw.isEmpty()) { raw += mutableListOf<OcrClean.Word>(); last = lr }
+                raw.last() += OcrClean.Word(w, ri.confidence(TessBaseAPI.PageIteratorLevel.RIL_WORD))
+            } while (ri.next(TessBaseAPI.PageIteratorLevel.RIL_WORD))
+        } finally {
+            ri.delete()
+        }
+        // machine-readable lines are mostly '<' and would be dropped as noise: keep them as they are
+        val out = mutableListOf<String>()
+        for (l in raw) {
+            val t = l.joinToString(" ") { w -> w.text }
+            if (OcrClean.isMrz(t)) out += t.replace(" ", "") else out += OcrClean.lines(listOf(l))
+        }
+        return out
     }
 }
 

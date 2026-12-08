@@ -8,7 +8,7 @@ on:
 jobs:
   smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - name: Free disk space for the emulator
         run: |
@@ -25,6 +25,11 @@ jobs:
           mkdir -p sobran/src/ultra/assets/tessdata
           for l in rus eng; do curl -sSL --retry 3 -o sobran/src/ultra/assets/tessdata/$l.traineddata https://github.com/tesseract-ocr/tessdata_fast/raw/main/$l.traineddata; done
           ls -la sobran/src/ultra/assets/tessdata
+      - name: Accurate text recognition data for Sobran Ultra · мой
+        run: |
+          mkdir -p sobran/src/personalUltra/assets/tessdata
+          for l in rus eng; do curl -sSL --retry 3 -o sobran/src/personalUltra/assets/tessdata/$l.traineddata https://github.com/tesseract-ocr/tessdata/raw/main/$l.traineddata; done
+          ls -la sobran/src/personalUltra/assets/tessdata
       - name: Build debug APK
         run: ./gradlew --no-daemon assembleDebug
       - uses: actions/setup-node@v4
@@ -61,6 +66,9 @@ jobs:
             sh .github/e2e-desktop.sh
             adb install -r sobran/build/outputs/apk/cleanUltra/debug/sobran-clean-ultra-debug.apk
             sh .github/smoke-ultra.sh
+            adb install -r sobran/build/outputs/apk/personalUltra/debug/sobran-personal-ultra-debug.apk
+            adb logcat -c
+            sh .github/smoke-lab.sh
             adb install -r sobran/build/outputs/apk/cleanStore/debug/sobran-clean-store-debug.apk
             sh .github/smoke-store.sh
             adb logcat -c

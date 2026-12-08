@@ -6,7 +6,7 @@ import java.io.File
 /** Standard Sobran: no text recognition, no widget. Sobran Ultra has the real versions in src/ultra. */
 object Ocr {
     const val AVAILABLE = false
-    fun recognize(ctx: Context, f: File, mime: String): String = ""
+    fun recognize(ctx: Context, f: File, mime: String, maxPages: Int = 5): String = ""
 }
 
 object UltraHooks {

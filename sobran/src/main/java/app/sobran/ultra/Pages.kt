@@ -20,6 +20,22 @@ object Pages {
     private const val A4_W = 595
     private const val A4_H = 842
 
+    /** Photos from the gallery keep their rotation in a tag (EXIF): turn the picture the way it was taken. */
+    private fun upright(f: File, b: Bitmap): Bitmap {
+        val deg = runCatching {
+            when (android.media.ExifInterface(f.path).getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, 1)) {
+                android.media.ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+                android.media.ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+                android.media.ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+                else -> 0f
+            }
+        }.getOrDefault(0f)
+        if (deg == 0f) return b
+        val r = Bitmap.createBitmap(b, 0, 0, b.width, b.height, android.graphics.Matrix().apply { postRotate(deg) }, true)
+        if (r !== b) b.recycle()
+        return r
+    }
+
     /** Each page of a PDF, or the image itself, as a bitmap about [width] pixels wide. */
     fun bitmaps(f: File, mime: String, maxPages: Int = 20, width: Int = 2000): List<Bitmap> {
         if (!f.exists()) return emptyList()
@@ -47,7 +63,8 @@ object Pages {
                     BitmapFactory.decodeFile(f.path, o)
                     var sample = 1
                     while (o.outWidth / (sample * 2) >= width) sample *= 2
-                    listOfNotNull(BitmapFactory.decodeFile(f.path, BitmapFactory.Options().apply { inSampleSize = sample }))
+                    val b = BitmapFactory.decodeFile(f.path, BitmapFactory.Options().apply { inSampleSize = sample })
+                    listOfNotNull(if (b != null && app.sobran.data.Lab.on) upright(f, b) else b)
                 }
                 else -> emptyList()
             }

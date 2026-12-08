@@ -76,10 +76,18 @@ fun RecordScreen(vm: AppVm, store: Store, id: String, open: (Route) -> Unit, bac
         vm.save(cur.copy(files = cur.files + a))
     }
     val linked = Logic.linked(store, r)
+    if (app.sobran.data.Lab.on) {
+        val fl = ScanFill.flash[r.id]
+        androidx.compose.runtime.LaunchedEffect(fl) { if (fl != null) { kotlinx.coroutines.delay(3500); ScanFill.flash.remove(r.id) } }
+    }
 
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (app.sobran.data.Lab.on && app.sobran.data.License.pro(store) && app.sobran.ultra.Ocr.AVAILABLE &&
+            ((r.title.isBlank() && r.files.isEmpty()) || r.id in ScanFill.busy)) {
+            item { ScanFillCard(vm, r) }
+        }
         // --- type ---
-        item {
+        item { Hl(r.id, "kind") {
             Column {
                 Text(L("Тип записи", "Record type"), style = MaterialTheme.typography.labelLarge)
                 ChipChoice(Kind.entries.map { it.ru }, r.kind.ordinal, { i ->
@@ -88,8 +96,8 @@ fun RecordScreen(vm: AppVm, store: Store, id: String, open: (Route) -> Unit, bac
                 }, allowNone = false)
                 Text(r.kind.hint, style = MaterialTheme.typography.bodySmall)
             }
-        }
-        item { TextIn(L("Название", "Name"), r.title, { save(r.copy(title = it)) }) }
+        } }
+        item { Hl(r.id, "title") { TextIn(L("Название", "Name"), r.title, { save(r.copy(title = it)) }) } }
         item { ChoiceIn(L("Раздел", "Section"), r.category, store.categories, { save(r.copy(category = it)) }) }
         item {
             val where = Logic.placePath(store, r.placeId)
@@ -111,16 +119,16 @@ fun RecordScreen(vm: AppVm, store: Store, id: String, open: (Route) -> Unit, bac
         // --- fields that depend on the type ---
         when (r.kind) {
             Kind.DOCUMENT -> {
-                item { TextIn(L("Номер / серия", "Number / series"), r.number, { save(r.copy(number = it)) }) }
-                item { TextIn(L("Кем выдан", "Issued by"), r.counterparty, { save(r.copy(counterparty = it)) }) }
-                item { DateIn(L("Дата выдачи", "Date of issue"), r.date, { save(r.copy(date = it)) }) }
-                item { DateIn(L("Действует до", "Valid until"), r.dueDate, { save(r.copy(dueDate = it)) }) }
+                item { Hl(r.id, "number") { TextIn(L("Номер / серия", "Number / series"), r.number, { save(r.copy(number = it)) }) } }
+                item { Hl(r.id, "counterparty") { TextIn(L("Кем выдан", "Issued by"), r.counterparty, { save(r.copy(counterparty = it)) }) } }
+                item { Hl(r.id, "date") { DateIn(L("Дата выдачи", "Date of issue"), r.date, { save(r.copy(date = it)) }) } }
+                item { Hl(r.id, "dueDate") { DateIn(L("Действует до", "Valid until"), r.dueDate, { save(r.copy(dueDate = it)) }) } }
             }
             Kind.CONTRACT -> {
-                item { TextIn(L("Номер договора / лицевой счёт", "Contract / account number"), r.number, { save(r.copy(number = it)) }) }
-                item { TextIn(L("С кем (организация)", "With whom (organisation)"), r.counterparty, { save(r.copy(counterparty = it)) }) }
-                item { DateIn(L("Дата заключения", "Date signed"), r.date, { save(r.copy(date = it)) }) }
-                item { MoneyIn(L("Сумма платежа", "Payment amount"), r.amountKop) { save(r.copy(amountKop = it)) } }
+                item { Hl(r.id, "number") { TextIn(L("Номер договора / лицевой счёт", "Contract / account number"), r.number, { save(r.copy(number = it)) }) } }
+                item { Hl(r.id, "counterparty") { TextIn(L("С кем (организация)", "With whom (organisation)"), r.counterparty, { save(r.copy(counterparty = it)) }) } }
+                item { Hl(r.id, "date") { DateIn(L("Дата заключения", "Date signed"), r.date, { save(r.copy(date = it)) }) } }
+                item { Hl(r.id, "amountKop") { MoneyIn(L("Сумма платежа", "Payment amount"), r.amountKop) { save(r.copy(amountKop = it)) } } }
                 item {
                     Column {
                         Text(L("Как часто платить", "How often to pay"), style = MaterialTheme.typography.labelLarge)
@@ -136,8 +144,8 @@ fun RecordScreen(vm: AppVm, store: Store, id: String, open: (Route) -> Unit, bac
                 item { ContractPayments(vm, store, r, open) }
             }
             Kind.PAYMENT -> {
-                item { MoneyIn(L("Сумма", "Amount"), r.amountKop) { save(r.copy(amountKop = it)) } }
-                item { TextIn(L("Кому (получатель)", "Paid to"), r.counterparty, { save(r.copy(counterparty = it)) }) }
+                item { Hl(r.id, "amountKop") { MoneyIn(L("Сумма", "Amount"), r.amountKop) { save(r.copy(amountKop = it)) } } }
+                item { Hl(r.id, "counterparty") { TextIn(L("Кому (получатель)", "Paid to"), r.counterparty, { save(r.copy(counterparty = it)) }) } }
                 item { TextIn(L("За какой период", "For which period"), r.period, { save(r.copy(period = it)) }) }
                 item {
                     Column {
@@ -148,25 +156,25 @@ fun RecordScreen(vm: AppVm, store: Store, id: String, open: (Route) -> Unit, bac
                     }
                 }
                 if (r.paid) {
-                    item { DateIn(L("Дата оплаты", "Payment date"), r.date, { save(r.copy(date = it)) }) }
+                    item { Hl(r.id, "date") { DateIn(L("Дата оплаты", "Payment date"), r.date, { save(r.copy(date = it)) }) } }
                 } else {
-                    item { DateIn(L("Оплатить до", "Pay by"), r.dueDate, { save(r.copy(dueDate = it)) }) }
+                    item { Hl(r.id, "dueDate") { DateIn(L("Оплатить до", "Pay by"), r.dueDate, { save(r.copy(dueDate = it)) }) } }
                 }
-                item { TextIn(L("Номер квитанции / лицевой счёт", "Receipt / account number"), r.number, { save(r.copy(number = it)) }) }
+                item { Hl(r.id, "number") { TextIn(L("Номер квитанции / лицевой счёт", "Receipt / account number"), r.number, { save(r.copy(number = it)) }) } }
             }
             Kind.WARRANTY -> {
-                item { TextIn(L("Магазин / сервис", "Shop / service"), r.counterparty, { save(r.copy(counterparty = it)) }) }
-                item { DateIn(L("Дата покупки / работ", "Date of purchase / work"), r.date, { save(r.copy(date = it)) }) }
-                item { MoneyIn(L("Сумма", "Amount"), r.amountKop) { save(r.copy(amountKop = it)) } }
-                item { DateIn(L("Гарантия до", "Warranty until"), r.dueDate, { save(r.copy(dueDate = it)) }) }
-                item { TextIn(L("Номер чека / заказ-наряда", "Receipt / work order number"), r.number, { save(r.copy(number = it)) }) }
+                item { Hl(r.id, "counterparty") { TextIn(L("Магазин / сервис", "Shop / service"), r.counterparty, { save(r.copy(counterparty = it)) }) } }
+                item { Hl(r.id, "date") { DateIn(L("Дата покупки / работ", "Date of purchase / work"), r.date, { save(r.copy(date = it)) }) } }
+                item { Hl(r.id, "amountKop") { MoneyIn(L("Сумма", "Amount"), r.amountKop) { save(r.copy(amountKop = it)) } } }
+                item { Hl(r.id, "dueDate") { DateIn(L("Гарантия до", "Warranty until"), r.dueDate, { save(r.copy(dueDate = it)) }) } }
+                item { Hl(r.id, "number") { TextIn(L("Номер чека / заказ-наряда", "Receipt / work order number"), r.number, { save(r.copy(number = it)) }) } }
             }
             Kind.THING -> {
                 if (r.location.isNotBlank()) item { TextIn(L("Где находится (текстом)", "Where it is (text)"), r.location, { save(r.copy(location = it)) }) }
-                item { DateIn(L("Дата покупки", "Purchase date"), r.date, { save(r.copy(date = it)) }) }
-                item { MoneyIn(L("Стоимость", "Value"), r.amountKop) { save(r.copy(amountKop = it)) } }
-                item { TextIn(L("Серийный номер / модель", "Serial number / model"), r.number, { save(r.copy(number = it)) }) }
-                item { DateIn(L("Заменить / проверить до", "Replace / check by"), r.dueDate, { save(r.copy(dueDate = it)) }) }
+                item { Hl(r.id, "date") { DateIn(L("Дата покупки", "Purchase date"), r.date, { save(r.copy(date = it)) }) } }
+                item { Hl(r.id, "amountKop") { MoneyIn(L("Стоимость", "Value"), r.amountKop) { save(r.copy(amountKop = it)) } } }
+                item { Hl(r.id, "number") { TextIn(L("Серийный номер / модель", "Serial number / model"), r.number, { save(r.copy(number = it)) }) } }
+                item { Hl(r.id, "dueDate") { DateIn(L("Заменить / проверить до", "Replace / check by"), r.dueDate, { save(r.copy(dueDate = it)) }) } }
                 item { DecisionChips(r.decision) { save(r.copy(decision = it)) } }
             }
         }
@@ -235,7 +243,7 @@ fun RecordScreen(vm: AppVm, store: Store, id: String, open: (Route) -> Unit, bac
             if (app.sobran.data.License.pro(store)) UltraRecord(vm, r) { save(it) }
             else ProLocked(L("Распознать текст скана, срок в одно касание, отправить одним PDF", "Read the scan's text, one-tap expiry, share as one PDF"), open)
         }
-        item { TextIn(L("Заметки", "Notes"), r.notes, { save(r.copy(notes = it)) }, singleLine = false) }
+        item { Hl(r.id, "notes") { TextIn(L("Заметки", "Notes"), r.notes, { save(r.copy(notes = it)) }, singleLine = false) } }
         item {
             Column {
                 Spacer(Modifier.height(8.dp))

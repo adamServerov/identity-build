@@ -145,7 +145,8 @@ dependencies {
     implementation("androidx.biometric:biometric:1.1.0")                          // app lock (fingerprint / face / PIN)
     implementation("com.google.zxing:core:3.5.3")                                 // QR labels for places
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")    // scan a label, no camera permission
-    implementation("androidx.glance:glance-appwidget:1.1.1")                      // home-screen widget
+    implementation("androidx.glance:glance-appwidget:1.1.1")
+    testImplementation("junit:junit:4.13.2")                      // home-screen widget
     "ultraImplementation"("cz.adaptech.tesseract4android:tesseract4android:4.8.0") // Russian + English text recognition, offline
     "storeImplementation"("cz.adaptech.tesseract4android:tesseract4android:4.8.0")
 }

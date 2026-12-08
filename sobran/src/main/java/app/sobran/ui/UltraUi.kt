@@ -159,6 +159,7 @@ fun UltraRecord(vm: AppVm, r: Rec, save: (Rec) -> Unit) {
     }
     // a new scan or photo: read it right away
     LaunchedEffect(r.files.size) {
+        if (app.sobran.data.Lab.on && ScanFill.skipRead.remove(r.id)) { seenFiles = r.files.size; return@LaunchedEffect }
         if (Ocr.AVAILABLE && r.files.size > seenFiles) read()
         seenFiles = r.files.size
     }
@@ -172,7 +173,25 @@ fun UltraRecord(vm: AppVm, r: Rec, save: (Rec) -> Unit) {
                     }
                     if (reading) { Spacer(Modifier.width(10.dp)); CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) }
                 }
-                if (r.ocr.isNotBlank()) {
+                if (app.sobran.data.Lab.on) {
+                    var sheet by remember { mutableStateOf(false) }
+                    val busy = r.id in ScanFill.busy
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (r.ocr.isNotBlank()) Button(onClick = { sheet = true }) { Text(L("Весь текст", "Full text")) }
+                        FilledTonalButton(enabled = !busy && !reading, onClick = {
+                            if (r.ocr.isNotBlank()) ScanFill.fill(vm, r, r.ocr, ctx)
+                            else r.files.firstOrNull()?.let { a -> ScanFill.readAndFill(vm, ctx, r.id, Files.file(ctx, a.path), a.mime) }
+                        }) { Text(L("Заполнить поля из скана", "Fill fields from the scan")) }
+                        if (busy) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+                    }
+                    if (r.ocr.isNotBlank()) {
+                        val prev = remember(r.ocr) { app.sobran.data.OcrClean.text(r.ocr).take(5) }
+                        Text(prev.joinToString("\n") + if (prev.size >= 5) "\n…" else "", style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.clickable { sheet = true })
+                    }
+                    if (sheet) TextSheet(vm, r) { sheet = false }
+                }
+                if (r.ocr.isNotBlank() && !app.sobran.data.Lab.on) {
                     var all by remember { mutableStateOf(false) }
                     Text(if (all || r.ocr.length < 300) r.ocr else r.ocr.take(300) + "…", style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.clickable { all = !all })

@@ -305,6 +305,17 @@ private fun FocusTimer(vm: AppVm, store: Store, day: Day, open: (Route) -> Unit)
                     )
                     Text(clock(if (t.targetMin > 0) t.remainingMs(now) else t.elapsedMs(now)), fontSize = 30.sp, fontWeight = FontWeight.Black,
                         color = MaterialTheme.colorScheme.onPrimaryContainer)
+                } else if (app.sobran.data.Lab.on) {
+                    val plan = store.tracker.focusPlanMin
+                    val rest = (plan - day.focusMin).coerceAtLeast(0)
+                    Text(store.tracker.focusName, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(L("${hm(day.focusMin)} сегодня", "${hm(day.focusMin)} today"), fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        if (plan <= 0) L("нажмите для деталей", "tap for details")
+                        else if (rest > 0) L("цель ${hm(plan)} · осталось ${hm(rest)}", "target ${hm(plan)} · ${hm(rest)} to go")
+                        else L("цель ${hm(plan)} выполнена ✓", "target ${hm(plan)} reached ✓"),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
                 } else {
                     Text(store.tracker.focusName, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(L("${day.focusMin} мин сегодня", "${day.focusMin} min today"), fontSize = 22.sp, fontWeight = FontWeight.Bold)
@@ -316,10 +327,12 @@ private fun FocusTimer(vm: AppVm, store: Store, day: Day, open: (Route) -> Unit)
                     Text(if (t.running) L("Пауза", "Pause") else L("Дальше", "Resume"), fontWeight = FontWeight.Bold)
                 }
             } else {
+                val lab = app.sobran.data.Lab.on
+                val rest = (store.tracker.focusPlanMin - day.focusMin).coerceAtLeast(0)
                 Button(
-                    onClick = { vm.timerStart(null, store.tracker.focusPlanMin); open(Route.TimerR("")) },
+                    onClick = { vm.timerStart(null, if (lab) rest else store.tracker.focusPlanMin); open(Route.TimerR("")) },
                     colors = ButtonDefaults.buttonColors(containerColor = Palette.lime, contentColor = Color(0xFF14161B)),
-                ) { Text(L("Старт", "Start"), fontWeight = FontWeight.Bold) }
+                ) { Text(if (lab && rest > 0) "▶ ${hm(rest)}" else if (lab) L("▶ Ещё", "▶ More") else L("Старт", "Start"), fontWeight = FontWeight.Bold) }
             }
         }
     }
@@ -430,7 +443,22 @@ fun TimerScreen(vm: AppVm, store: Store, habitId: String) {
     val day = store.days.firstOrNull { it.date == today } ?: Day(today)
     val doneMin = if (h != null) day.taskMin[h.id] ?: 0 else day.focusMin
     val sessions = day.sessions.filter { it.habitId == hid }.sortedByDescending { it.start }
-    var preset by remember { mutableStateOf(if (h != null) vm.taskLeftMin(h.id).takeIf { it > 0 } ?: h.minutes else store.tracker.focusPlanMin) }
+    val lab = app.sobran.data.Lab.on
+    val planMin = h?.minutes ?: store.tracker.focusPlanMin
+    var preset by remember(if (lab) doneMin else 0) {
+        mutableStateOf(
+            if (lab) (planMin - doneMin).takeIf { it > 0 } ?: 0
+            else if (h != null) vm.taskLeftMin(h.id).takeIf { it > 0 } ?: h.minutes else store.tracker.focusPlanMin,
+        )
+    }
+    var adjusting by remember { mutableStateOf(false) }
+    if (adjusting) TimerAdjustDialog(
+        running = mine, hasTarget = mine && (t?.targetMin ?: 0) > 0,
+        onShift = { d -> if (mine) vm.timerShift(d) else vm.logAdjust(hid, delta = d) },
+        onSetLeft = { m -> vm.timerSetLeft(m) },
+        onSetDone = { m -> if (mine) vm.timerSetDone(m) else vm.logAdjust(hid, exact = m) },
+        onClose = { adjusting = false },
+    )
 
     LazyColumn(contentPadding = PaddingValues(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { Text(name, fontSize = 24.sp, fontWeight = FontWeight.Black) }
@@ -438,7 +466,20 @@ fun TimerScreen(vm: AppVm, store: Store, habitId: String) {
             val target = if (mine && t != null) t.targetMin else preset
             val elapsed = if (mine && t != null) t.elapsedMs(now) else 0L
             val progress = if (target > 0) (elapsed.toFloat() / (target * 60_000f)) else ((elapsed / 1000) % 60) / 60f
-            BigRing(
+            if (lab) Box(Modifier.clickable { adjusting = true }) {
+                if (!mine) BigRing(
+                    progress = if (planMin > 0) doneMin.toFloat() / planMin else 0f,
+                    big = clock(doneMin * 60_000L),
+                    small = L("сегодня", "today") + (if (planMin > 0) L(" · цель ${hm(planMin)}", " · target ${hm(planMin)}") else "") + L(" · ✎", " · ✎"),
+                    running = false,
+                ) else BigRing(
+                    progress = progress,
+                    big = if (target > 0) clock(target * 60_000L - elapsed) else clock(elapsed),
+                    small = (if (t?.running == true) L("идёт", "running") else L("пауза", "paused")) +
+                        (if (target > 0) L(" · цель $target мин", " · target $target min") else "") + L(" · ✎", " · ✎"),
+                    running = t?.running == true,
+                )
+            } else BigRing(
                 progress = progress,
                 big = if (target > 0) clock(target * 60_000L - elapsed) else clock(elapsed),
                 small = when {
@@ -475,7 +516,27 @@ fun TimerScreen(vm: AppVm, store: Store, habitId: String) {
                 }
             }
         }
-        if (mine) {
+        if (mine && lab) {
+            item {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    val pad = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        for (d in listOf(-15, -5, -1, 1, 5, 15)) {
+                            OutlinedButton(onClick = { vm.timerShift(d) }, contentPadding = pad) { Text(if (d < 0) "−${-d}" else "+$d") }
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = { adjusting = true }) { Text(L("Своё время…", "Custom…")) }
+                        TextButton(onClick = { vm.timerCancel() }) { Text(L("Сбросить", "Discard")) }
+                    }
+                    Text(
+                        if ((t?.targetMin ?: 0) > 0) L("Кнопки меняют отведённое время. Нажмите на круг, чтобы ввести точное.", "Buttons change the time set. Tap the ring to enter an exact value.")
+                        else L("Кнопки меняют уже засчитанное время.", "Buttons change the time counted so far."),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+        } else if (mine) {
             item {
                 val minus = app.sobran.BuildConfig.PERSONAL && app.sobran.BuildConfig.ULTRA
                 val pad = if (minus) androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp) else ButtonDefaults.ContentPadding
@@ -491,7 +552,8 @@ fun TimerScreen(vm: AppVm, store: Store, habitId: String) {
             item {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(L("Сколько минут", "How many minutes"), style = MaterialTheme.typography.labelLarge)
-                    val presets = (listOf(0, 15, 25, 30, 45, 60, 90) + listOfNotNull(h?.minutes)).distinct().sorted()
+                    val presets = (listOf(0, 15, 25, 30, 45, 60, 90) + listOfNotNull(h?.minutes) +
+                        listOfNotNull(if (lab) (planMin - doneMin).takeIf { it > 0 } else null)).distinct().sorted()
                     ChipChoice(presets.map { if (it == 0) L("∞ без цели", "∞ no target") else "$it" }, presets.indexOf(preset), { i ->
                         preset = presets.getOrElse(i) { preset }
                     }, allowNone = false)

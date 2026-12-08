@@ -29,6 +29,13 @@ jobs:
           mkdir -p sobran/src/ultra/assets/tessdata
           for l in rus eng; do curl -sSL --retry 3 -o sobran/src/ultra/assets/tessdata/$l.traineddata https://github.com/tesseract-ocr/tessdata_fast/raw/main/$l.traineddata; done
           ls -la sobran/src/ultra/assets/tessdata
+      - name: Accurate text recognition data for Sobran Ultra · мой
+        run: |
+          mkdir -p sobran/src/personalUltra/assets/tessdata
+          for l in rus eng; do curl -sSL --retry 3 -o sobran/src/personalUltra/assets/tessdata/$l.traineddata https://github.com/tesseract-ocr/tessdata/raw/main/$l.traineddata; done
+          ls -la sobran/src/personalUltra/assets/tessdata
+      - name: Document reader tests (scan-and-fill)
+        run: ./gradlew --no-daemon :sobran:testPersonalUltraDebugUnitTest
       - name: Build debug APK
         run: ./gradlew --no-daemon assembleDebug
 

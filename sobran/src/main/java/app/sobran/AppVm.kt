@@ -294,6 +294,64 @@ class AppVm(app: Application) : AndroidViewModel(app) {
         afterChange(n)
     }
 
+    /** ± any minutes (Sobran Ultra · мой). With a target: moves the time set for the session (never below what's
+     *  already done + 1 min). Without one: moves the time counted so far (never below zero). */
+    fun timerShift(minutes: Int) {
+        val t = _store.value.tracker.timer ?: return
+        val now = System.currentTimeMillis()
+        val n = if (t.targetMin > 0) {
+            val done = (t.elapsedMs(now) / 60_000L).toInt()
+            t.copy(targetMin = (t.targetMin + minutes).coerceAtLeast(done + 1))
+        } else {
+            val live = t.startedAt?.let { now - it } ?: 0L
+            t.copy(accumulatedMs = (t.accumulatedMs + minutes * 60_000L).coerceAtLeast(-live))
+        }
+        if (n == t) return
+        update { s -> s.copy(tracker = s.tracker.copy(timer = n)) }
+        afterChange(n)
+    }
+
+    /** Exactly [minutes] left on the running timer. */
+    fun timerSetLeft(minutes: Int) {
+        val t = _store.value.tracker.timer ?: return
+        val now = System.currentTimeMillis()
+        val elapsedMs = t.elapsedMs(now)
+        // keep the seconds: target becomes "time done so far + minutes", in whole minutes, by moving the clock
+        val doneMin = (elapsedMs / 60_000L).toInt()
+        val n = t.copy(targetMin = doneMin + minutes.coerceAtLeast(1), accumulatedMs = t.accumulatedMs - (elapsedMs - doneMin * 60_000L))
+        update { s -> s.copy(tracker = s.tracker.copy(timer = n)) }
+        afterChange(n)
+    }
+
+    /** Exactly [minutes] counted on the running timer. */
+    fun timerSetDone(minutes: Int) {
+        val t = _store.value.tracker.timer ?: return
+        val now = System.currentTimeMillis()
+        val live = t.startedAt?.let { now - it } ?: 0L
+        val m = minutes.coerceAtLeast(0)
+        val n = t.copy(accumulatedMs = m * 60_000L - live, targetMin = if (t.targetMin > 0) maxOf(t.targetMin, m + 1) else 0)
+        update { s -> s.copy(tracker = s.tracker.copy(timer = n)) }
+        afterChange(n)
+    }
+
+    /** Corrects today's logged minutes for a task (or free focus when [habitId] is null): ± [delta], or exactly [exact]. */
+    fun logAdjust(habitId: String?, delta: Int = 0, exact: Int? = null) {
+        val d = day(java.time.LocalDate.now().toString())
+        val h = habit(habitId)
+        var nd = d
+        if (h == null) {
+            val v = (exact ?: (d.focusMin + delta)).coerceAtLeast(0)
+            nd = nd.copy(focusMin = v)
+        } else {
+            val have = d.taskMin[h.id] ?: 0
+            val v = (exact ?: (have + delta)).coerceAtLeast(0)
+            nd = nd.copy(taskMin = nd.taskMin + (h.id to v))
+            if (h.countsFocus) nd = nd.copy(focusMin = (nd.focusMin + (v - have)).coerceAtLeast(0))
+            if (h.minutes > 0 && v >= h.minutes) nd = nd.copy(marks = nd.marks + (h.id to app.sobran.data.Mark.DONE))
+        }
+        if (nd != d) saveDay(nd)
+    }
+
     /** Sets the target before or while timing (presets). */
     fun timerSetTarget(minutes: Int) {
         val t = _store.value.tracker.timer ?: return
