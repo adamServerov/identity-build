@@ -885,7 +885,7 @@ private fun TrajectoryCard(eng: Engine, store: Store) {
 }
 
 @Composable
-fun StatsScreen(store: Store) {
+fun StatsScreen(store: Store, open: (Route) -> Unit = {}) {
     val eng = Engine(store)
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
@@ -896,7 +896,8 @@ fun StatsScreen(store: Store) {
                 Tile(eng.t.focusName, "${mins / 60}", Modifier.weight(1f), L("часов всего", "hours total"), Palette.pink)
             }
         }
-        item { TrajectoryCard(eng, store) }
+        if (app.sobran.data.License.full(store)) item { TrajectoryCard(eng, store) }
+        else if (app.sobran.BuildConfig.REQUIRE_LICENSE) item { ProLocked(L("Траектория: стабильность, часы фокуса, прогноз миссии", "Trajectory: consistency, focus hours, mission forecast"), open) }
         item { SectionTitle(L("Дни", "Days")) }
         items(eng.overall().entries.toList()) { (k, v) -> KeyValue(k, v.toString()) }
         item { SectionTitle(L("Привычки: эта неделя · прошлая", "Habits: this week · last week")) }

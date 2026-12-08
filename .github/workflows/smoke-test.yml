@@ -63,6 +63,10 @@ jobs:
             sh .github/smoke-ultra.sh
             adb install -r sobran/build/outputs/apk/cleanStore/debug/sobran-clean-store-debug.apk
             sh .github/smoke-store.sh
+            adb logcat -c
+            adb uninstall app.sobran
+            adb install sobran/build/outputs/apk/cleanPlay/debug/sobran-clean-play-debug.apk
+            sh .github/smoke-play.sh
             adb exec-out screencap -p > screen-last.png
       - uses: actions/upload-artifact@v4
         if: always()

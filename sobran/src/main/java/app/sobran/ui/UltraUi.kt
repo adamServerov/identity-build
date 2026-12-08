@@ -545,15 +545,16 @@ private fun addSample(vm: AppVm) {
 // ---------------- Sobran Pro (the sale app) ----------------
 
 private val PRO_FEATURES = listOf(
-    L("Распознавание текста в сканах (RU/EN) и поиск внутри них", "Text recognition in scans (RU/EN) and search inside them"),
-    L("Дата, сумма и номер — в одно касание из скана", "Date, amount and number filled from the scan in one tap"),
-    L("QR-наклейки на ящики и поиск места сканированием", "QR labels for drawers, find a place by scanning"),
-    L("Сроки документов в одно касание, отправка одним PDF", "One-tap expiry dates, share as one PDF"),
-    L("«Отдано на время»: кому и когда", "\"Lent out\": what and to whom"),
-    L("Замок приложения и скрытые записи", "App lock and private records"),
-    L("Графики платежей и обзор недели", "Payment charts and the weekly review"),
-    L("Виджет и плитка таймера", "Home-screen widget and focus tile"),
-    L("ПК-версия: граф связей и траектория", "PC version: link graph and Trajectory"),
+    L("Программа для Windows: работает без телефона и сама синхронизируется с ним по Wi-Fi за 3 секунды; граф связей и прогноз траектории",
+        "Windows app: works without the phone and syncs with it over Wi-Fi within 3 seconds; link graph and trajectory forecast"),
+    L("Умный сканер без интернета: читает русский и английский текст в договорах, чеках и счетах, ищет внутри сканов, заполняет дату, сумму и номер в одно касание",
+        "Smart offline scanner: reads Russian and English in contracts, receipts and invoices, searches inside scans, fills in date, amount and number in one tap"),
+    L("QR-наклейки для полок, ящиков и коробок — сканируете и сразу видите, что внутри; «Кому отдал»; напоминания о сроке документа на 1–10 лет",
+        "QR stickers for shelves, drawers and boxes: scan to see what's inside; \"Lent to\"; document expiry reminders 1–10 years ahead"),
+    L("Замок: отпечаток, лицо или PIN для личных записей; многостраничный скан — одним PDF",
+        "Lock: fingerprint, face or PIN for private records; a multi-page scan as one PDF"),
+    L("А также: обзор недели, графики платежей, виджет и плитка таймера",
+        "Also: weekly review, payment charts, home-screen widget and focus tile"),
 )
 
 /** Status, key entry (also how a purchase is restored on a new phone), and what Pro adds. */
@@ -567,7 +568,7 @@ fun ProScreen(vm: AppVm, store: Store) {
         item {
             Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(if (info != null) L("Собран Pro включён", "Sobran Pro is on") else L("Сейчас: бесплатная версия", "Now: the free version"),
+                    Text(if (info != null) L("Собран Ultra включён", "Sobran Ultra is on") else L("Сейчас: бесплатная версия", "Now: the free version"),
                         fontSize = 20.sp, fontWeight = FontWeight.Black, color = if (info != null) Palette.green else MaterialTheme.colorScheme.onSurface)
                     if (info != null) {
                         Text(L("Лицензия: ", "Licence: ") + info.email)
@@ -576,17 +577,20 @@ fun ProScreen(vm: AppVm, store: Store) {
                 }
             }
         }
-        item { SectionTitle(L("Что даёт Pro", "What Pro adds")) }
+        item { SectionTitle(L("Что даёт Ultra", "What Ultra adds")) }
+        if (info == null) item {
+            Text(L("290 ₽ в год или 690 ₽ навсегда", "290 ₽ a year or 690 ₽ forever"), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Palette.violet)
+        }
         items(PRO_FEATURES) { f -> Text("✓  $f") }
         if (app.sobran.BuildConfig.BUY_URL.isNotBlank() && info == null) item {
             Button(onClick = {
                 ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(app.sobran.BuildConfig.BUY_URL)))
-            }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text(L("Купить Pro", "Buy Pro"), fontWeight = FontWeight.Bold) }
+            }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text(L("Купить Ultra", "Buy Ultra"), fontWeight = FontWeight.Bold) }
         }
         item { SectionTitle(if (info == null) L("Ввести ключ", "Enter a key") else L("Заменить ключ", "Replace the key")) }
         item {
-            Text(L("Ключ приходит на e-mail после покупки. На новом телефоне введите тот же ключ — Pro восстановится.",
-                "The key arrives by e-mail after purchase. On a new phone enter the same key and Pro comes back."), style = MaterialTheme.typography.bodySmall)
+            Text(L("Ключ приходит на e-mail после покупки. На новом телефоне введите тот же ключ — Ultra восстановится.",
+                "The key arrives by e-mail after purchase. On a new phone enter the same key and Ultra comes back."), style = MaterialTheme.typography.bodySmall)
         }
         item {
             OutlinedTextField(key, { key = it; err = false }, label = { Text("SOBRAN-…") }, isError = err, modifier = Modifier.fillMaxWidth(), minLines = 2)
@@ -595,10 +599,10 @@ fun ProScreen(vm: AppVm, store: Store) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = {
                     val i = app.sobran.data.License.check(key)
-                    if (i != null) { vm.setSettings(vm.store.value.settings.copy(license = key.filterNot { it.isWhitespace() })); key = ""; toast(ctx, L("Pro включён. Спасибо!", "Pro is on. Thank you!")) }
+                    if (i != null) { vm.setSettings(vm.store.value.settings.copy(license = key.filterNot { it.isWhitespace() })); key = ""; toast(ctx, L("Ultra включён. Спасибо!", "Ultra is on. Thank you!")) }
                     else err = true
                 }, enabled = key.isNotBlank()) { Text(L("Активировать", "Activate")) }
-                if (info != null) TextButton(onClick = { vm.setSettings(vm.store.value.settings.copy(license = "")) }) { Text(L("Убрать ключ", "Remove the key")) }
+                if (info != null) TextButton(onClick = { vm.setSettings(vm.store.value.settings.copy(license = "")); app.sobran.PcServer.stop(ctx) }) { Text(L("Убрать ключ", "Remove the key")) }
             }
         }
         if (err) item { Text(L("Ключ не подходит: проверьте, что он скопирован целиком.", "That key doesn't work: check it was copied whole."), color = Palette.red) }
@@ -617,7 +621,7 @@ fun ProLocked(what: String, open: (Route) -> Unit) {
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(what, fontWeight = FontWeight.SemiBold)
-                Text(L("Доступно в Собран Pro", "Available in Sobran Pro"), style = MaterialTheme.typography.bodySmall, color = Palette.violet)
+                Text(L("Доступно в Собран Ultra", "Available in Sobran Ultra"), style = MaterialTheme.typography.bodySmall, color = Palette.violet)
             }
         }
     }

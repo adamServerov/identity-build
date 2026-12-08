@@ -48,8 +48,8 @@ class SobranWidget : GlanceAppWidget() {
         provideContent {
             if (!pro) {
                 Column(GlanceModifier.fillMaxSize().cornerRadius(22.dp).background(Color(0xFF1C1F27)).padding(14.dp).clickable(actionStartActivity<MainActivity>())) {
-                    Text(L("Собран Pro", "Sobran Pro"), style = TextStyle(color = ColorProvider(Color(0xFFB8F34A)), fontWeight = FontWeight.Bold, fontSize = 13.sp))
-                    Text(L("Виджет работает в Pro. Нажмите, чтобы открыть.", "The widget is part of Pro. Tap to open the app."), style = TextStyle(color = white, fontSize = 13.sp))
+                    Text(L("Собран Ultra", "Sobran Ultra"), style = TextStyle(color = ColorProvider(Color(0xFFB8F34A)), fontWeight = FontWeight.Bold, fontSize = 13.sp))
+                    Text(L("Виджет работает в Собран Ultra. Нажмите, чтобы открыть.", "The widget is part of Sobran Ultra. Tap to open the app."), style = TextStyle(color = white, fontSize = 13.sp))
                 }
                 return@provideContent
             }

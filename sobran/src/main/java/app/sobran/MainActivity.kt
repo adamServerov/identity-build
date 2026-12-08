@@ -23,7 +23,7 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         Notifier.schedule(this)
-        if (PcServer.alwaysOn(this)) PcServer.start(this)
+        if (!BuildConfig.PLAY && PcServer.alwaysOn(this)) PcServer.start(this)
         locked = lockOn()
         setContent {
             AppTheme {

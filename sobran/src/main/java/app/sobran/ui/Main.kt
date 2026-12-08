@@ -60,7 +60,7 @@ import app.sobran.data.Logic
 import app.sobran.data.Store
 
 /** Pro-only screens: in the free sale app their menu rows open the Pro screen instead. */
-val PRO_ROUTES = setOf<Any>(Route.ReviewR, Route.PayChartsR, Route.LentR, Route.LabelsR)
+val PRO_ROUTES = setOf<Any>(Route.ReviewR, Route.PayChartsR, Route.LentR, Route.LabelsR, Route.LockR)
 
 sealed interface Route {
     data class RecR(val id: String) : Route
@@ -148,7 +148,7 @@ fun MainScreen(vm: AppVm) {
         Route.LentR -> L("Отдано на время", "Lent out")
         Route.LabelsR -> L("QR-наклейки мест", "Place QR labels")
         Route.LockR -> L("Замок и скрытые записи", "Lock and private records")
-        Route.ProR -> L("Собран Pro", "Sobran Pro")
+        Route.ProR -> L("Собран Ultra", "Sobran Ultra")
         Route.Archive -> L("Архив", "Archive")
     }
 
@@ -212,7 +212,7 @@ fun MainScreen(vm: AppVm) {
                 is Route.PlaceR -> key(current.id) { PlaceScreen(vm, store, current.id, open, back) }
                 is Route.DayR -> key(current.date) { DayScreen(vm, store, current.date) }
                 is Route.MissionR -> key(current.id) { MissionScreen(vm, store, current.id, back) }
-                Route.Stats -> StatsScreen(store)
+                Route.Stats -> StatsScreen(store, open)
                 Route.Habits -> HabitsScreen(vm, store)
                 Route.Rules -> RulesScreen(vm, store)
                 Route.TrackerSettingsR -> TrackerSettingsScreen(vm, store)
@@ -254,7 +254,7 @@ private fun LanguageScreen(vm: AppVm, store: Store) {
         }
         item {
             Text(
-                L("Меняется язык приложения и ПК-версии. Ваши записи остаются как есть.", "Changes the language of the app and the PC version. Your own entries stay as they are."),
+                if (app.sobran.BuildConfig.PLAY) L("Меняется язык приложения. Ваши записи остаются как есть.", "Changes the language of the app. Your own entries stay as they are.") else L("Меняется язык приложения и ПК-версии. Ваши записи остаются как есть.", "Changes the language of the app and the PC version. Your own entries stay as they are."),
                 style = MaterialTheme.typography.bodySmall,
             )
         }
@@ -263,16 +263,20 @@ private fun LanguageScreen(vm: AppVm, store: Store) {
 
 @Composable
 private fun MoreMenu(store: Store, open: (Route) -> Unit) {
-    val rows = listOf(
+    val rows: List<Triple<String, String, Route>> = listOf<Triple<String, String, Route>>(
         Triple("Язык / Language", if (app.sobran.data.I18n.en) "English" else "Русский", Route.Lang),
-        Triple(L("ПК-версия", "PC version"), L("Таблица на компьютере, синхронно с телефоном", "A spreadsheet on your computer, in sync with the phone"), Route.Pc),
+    ) + (if (app.sobran.BuildConfig.PLAY) emptyList() else listOf(
+        Triple(L("ПК-версия", "PC version"),
+            if (app.sobran.data.License.full(store)) L("Таблица на компьютере, синхронно с телефоном", "A spreadsheet on your computer, in sync with the phone")
+            else L("🔒 Собран Ultra: программа для Windows и синхронизация", "🔒 Sobran Ultra: Windows app and sync"), Route.Pc),
+    )) + listOf(
         Triple(L("Статистика", "Stats"), L("Серии, привычки, миссии", "Streaks, habits, missions"), Route.Stats),
         Triple(L("Привычки", "Habits"), L("Якоря и задачи дня: ${store.habits.count { !it.archived }}", "Anchors and tasks: ${store.habits.count { !it.archived }}"), Route.Habits),
         Triple(L("Правила", "Rules"), L("Ваш свод правил: ${store.rules.size}", "Your rules: ${store.rules.size}"), Route.Rules),
         Triple(L("Настройки дня и миссий", "Day and mission settings"), L("Фокус, лимиты, условия победы, счётчик «без…»", "Focus, limits, win conditions, «free from» counter"), Route.TrackerSettingsR),
         Triple(L("Напоминания и резервная копия", "Reminders and backup"), L("Уведомления, копия всего в одном архиве", "Notifications, a backup of everything in one archive"), Route.Backup),
     ) + if (!app.sobran.BuildConfig.REQUIRE_LICENSE) emptyList() else listOf(
-        Triple(L("Собран Pro", "Sobran Pro"), if (app.sobran.data.License.pro(store)) L("Включён · ключ и лицензия", "On · key and licence") else L("Бесплатная версия · ввести или купить ключ", "Free version · enter or buy a key"), Route.ProR),
+        Triple(L("Собран Ultra", "Sobran Ultra"), if (app.sobran.data.License.pro(store)) L("Включён · ключ и лицензия", "On · key and licence") else L("Бесплатная версия · ввести или купить ключ", "Free version · enter or buy a key"), Route.ProR),
     ) + if (!app.sobran.BuildConfig.ULTRA) emptyList() else listOf(
         Triple(L("Обзор недели", "Weekly review"), L("Итоги 7 дней и фокус на следующую неделю", "The last 7 days and the focus for next week"), Route.ReviewR),
         Triple(L("Графики платежей", "Payment charts"), L("По месяцам и разделам, сравнение с прошлым годом", "By month and section, compared with last year"), Route.PayChartsR),
@@ -282,7 +286,7 @@ private fun MoreMenu(store: Store, open: (Route) -> Unit) {
     )
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
         items(rows) { (title, sub, route) ->
-            Card(Modifier.fillMaxWidth().clickable { open(if (route in PRO_ROUTES && !app.sobran.data.License.pro(store)) Route.ProR else route) }, shape = RoundedCornerShape(22.dp)) {
+            Card(Modifier.fillMaxWidth().clickable { open(if ((route in PRO_ROUTES && !app.sobran.data.License.pro(store)) || (route == Route.Pc && !app.sobran.data.License.full(store))) Route.ProR else route) }, shape = RoundedCornerShape(22.dp)) {
                 Column(Modifier.padding(16.dp)) {
                     Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

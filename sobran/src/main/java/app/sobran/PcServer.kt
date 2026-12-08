@@ -114,6 +114,7 @@ object PcServer {
     fun start(ctx: Context) {
         if (server != null) return
         Hub.init(ctx)
+        if (!app.sobran.data.License.full(Hub.state.value)) return   // free version: the PC version comes with Ultra
         pin = (100000 + SecureRandom().nextInt(900000)).toString()
         refreshPaired(ctx)
         val s = WebServer(ctx.applicationContext as Application, PORT) { _lastSeen.value = System.currentTimeMillis() }

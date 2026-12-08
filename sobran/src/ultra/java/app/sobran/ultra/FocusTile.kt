@@ -30,7 +30,7 @@ class FocusTile : TileService() {
         val t = Hub.state.value.tracker.timer
         qsTile?.apply {
             state = if (t != null && t.running) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
-            label = if (!app.sobran.data.License.pro(Hub.state.value)) L("Фокус · Pro", "Focus · Pro") else if (t != null && t.running) L("Фокус идёт", "Focus on") else L("Фокус", "Focus")
+            label = if (!app.sobran.data.License.pro(Hub.state.value)) L("Фокус · Ultra", "Focus · Ultra") else if (t != null && t.running) L("Фокус идёт", "Focus on") else L("Фокус", "Focus")
             updateTile()
         }
     }

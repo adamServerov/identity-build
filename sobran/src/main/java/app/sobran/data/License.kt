@@ -51,6 +51,9 @@ object License {
         return info
     }
 
+    /** PC version and sync on? Your own builds: yes. The sale app: with a valid Ultra key. Google Play build: never. */
+    fun full(s: Store): Boolean = !BuildConfig.PLAY && (!BuildConfig.REQUIRE_LICENSE || check(s.settings.license) != null)
+
     /** Pro features on? Sobran Ultra builds: always. The sale app: with a valid key. Standard Sobran: never. */
     fun pro(s: Store): Boolean = BuildConfig.ULTRA && (!BuildConfig.REQUIRE_LICENSE || check(s.settings.license) != null)
 }

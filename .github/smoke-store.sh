@@ -1,5 +1,5 @@
 #!/bin/sh
-# Walks through the sale app (free, then Pro with a test key) on the emulator and prints the text of each screen.
+# Walks through the sale app (free, then Ultra with a test key) on the emulator and prints the text of each screen.
 export PYTHONIOENCODING=utf-8
 SIZE=$(adb shell wm size | tail -1 | sed 's/.*: //')
 W=${SIZE%x*}; H=${SIZE#*x}
@@ -30,15 +30,20 @@ adb shell pm clear $PKG >/dev/null
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS 2>/dev/null
 adb shell am start -W -n $PKG/app.sobran.MainActivity >/dev/null; sleep 8
 tap "Пропустить"; sleep 2
-tap "Ещё"; show "Ещё в бесплатной версии (ждём Собран Pro · Бесплатная версия)"
-tap "Отдано на время"; show "Pro-функция в бесплатной версии (ждём экран Собран Pro, Что даёт Pro)"; back
-tap "Собран Pro"; sleep 2
+tap "Ещё"; show "Ещё в бесплатной версии (ждём 🔒 Собран Ultra у ПК-версии, Собран Ultra · Бесплатная версия)"
+tap "ПК-версия"; show "ПК-версия в бесплатной (ждём экран Собран Ultra, 290 ₽ в год или 690 ₽ навсегда, Программа для Windows)"; back
+tap "Замок и скрытые"; show "Замок в бесплатной (ждём экран Собран Ultra)"; back
+tap "Отдано на время"; show "Ultra-функция в бесплатной версии (ждём экран Собран Ultra, Что даёт Ultra)"; back
+tap "Статистика"; show "Статистика в бесплатной (ждём 🔒 Траектория … Доступно в Собран Ultra)"; back
+tap "Собран Ultra"; sleep 2
 tap "SOBRAN"; sleep 1
 adb shell input text "SOBRAN-PRO-eyJlIjoiY2ktdGVzdEBzb2JyYW4ubG9jYWwiLCJwIjoicHJvIiwieCI6IjIwMzAtMTItMzEiLCJpIjoiMjAyNi0xMi0wOCJ9.MEUCIQCclIXxh-k9urRov48-dowRy5cePYhUelzkV8QLjlMZmQIgcyS11DTj3IPM5qxXYH0aoNRdU1ilOtUWu0Une4uSnuI"; sleep 1
 adb shell input keyevent 4; sleep 1
 tap "Активировать"; sleep 2
-show "После ключа (ждём Собран Pro включён, ci-test@sobran.local, до 31.12.2030)"
+show "После ключа (ждём Собран Ultra включён, ci-test@sobran.local, до 31.12.2030)"
 back
-tap "Отдано на время"; show "Pro открыт (ждём Отдано на время, Ничего не отдано)"; back
+tap "Отдано на время"; show "Ultra открыт (ждём Отдано на время, Ничего не отдано)"; back
+tap "ПК-версия"; show "ПК-версия с ключом (ждём экран ПК-версии: Включить)"; back
+tap "Статистика"; show "Статистика с ключом (ждём Траектория)"; back
 echo "===== CRASHES (sale) ====="
 adb logcat -d | grep -E "FATAL EXCEPTION" -A8 | head -30

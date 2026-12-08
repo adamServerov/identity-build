@@ -38,9 +38,12 @@ jobs:
           SOBRAN_STORE_PASS: ${{ secrets.SOBRAN_STORE_PASS }}
         run: |
           if [ -n "$KS_B64" ]; then echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.jks"; export SOBRAN_KEYSTORE="$RUNNER_TEMP/release.jks"; echo "signing with the release key"; else echo "no release key in secrets: unsigned builds"; fi
-          ./gradlew --no-daemon assembleCleanStoreRelease bundleCleanStoreRelease
+          ./gradlew --no-daemon assembleCleanStoreRelease bundleCleanStoreRelease bundleCleanPlayRelease
           mkdir -p sale
           cp sobran/build/outputs/bundle/cleanStoreRelease/*.aab sale/Sobran-release.aab
+          cp sobran/build/outputs/bundle/cleanPlayRelease/*.aab sale/Sobran-play-release.aab
+          # Google's APK signer, so a release can be signed off CI with a key that never comes here
+          cp "$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)lib/apksigner.jar" sale/apksigner.jar
           for f in sobran/build/outputs/apk/cleanStore/release/*.apk; do cp "$f" sale/; done
           ls -la sale
 
@@ -58,6 +61,7 @@ jobs:
           cp sobran/build/outputs/apk/cleanUltra/debug/sobran-clean-ultra-debug.apk SobranUltra.apk
           cp sobran/build/outputs/apk/personalUltra/debug/sobran-personal-ultra-debug.apk SobranUltra-moy.apk
           cp sobran/build/outputs/apk/cleanStore/debug/sobran-clean-store-debug.apk SobranSale-test.apk
+          cp sobran/build/outputs/apk/cleanPlay/debug/sobran-clean-play-debug.apk SobranPlay-test.apk
 
       - uses: actions/upload-artifact@v4
         with:
@@ -70,6 +74,7 @@ jobs:
             SobranUltra.apk
             SobranUltra-moy.apk
             SobranSale-test.apk
+            SobranPlay-test.apk
 
   desktop:
     runs-on: windows-latest
@@ -129,6 +134,9 @@ jobs:
             out/SobranUltra.apk
             out/SobranUltra-moy.apk
             out/Sobran-release.aab
+            out/Sobran-play-release.aab
+            out/apksigner.jar
+            out/SobranPlay-test.apk
             out/SobranSale-test.apk
             out/sobran-clean-store-release*.apk
             out/Sobran-Setup.exe

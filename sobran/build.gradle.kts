@@ -33,12 +33,14 @@ android {
             dimension = "edition"
             buildConfigField("boolean", "ULTRA", "false")
             buildConfigField("boolean", "REQUIRE_LICENSE", "false")
+            buildConfigField("boolean", "PLAY", "false")
         }
         create("ultra") {
             dimension = "edition"
             applicationIdSuffix = ".ultra"
             buildConfigField("boolean", "ULTRA", "true")
             buildConfigField("boolean", "REQUIRE_LICENSE", "false")
+            buildConfigField("boolean", "PLAY", "false")
             // text recognition ships native code: phones (arm64) and the emulator (x86_64) only, to keep the app small
             ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
         }
@@ -48,7 +50,17 @@ android {
             versionName = "1.0.0"
             buildConfigField("boolean", "ULTRA", "true")
             buildConfigField("boolean", "REQUIRE_LICENSE", "true")
+            buildConfigField("boolean", "PLAY", "false")
             ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
+        }
+        // Google Play: the free «Собран» only. Play forbids unlocking features with keys paid for elsewhere,
+        // so this build has no Ultra, no PC version and no mention of either.
+        create("play") {
+            dimension = "edition"
+            versionName = "1.0.0"
+            buildConfigField("boolean", "ULTRA", "false")
+            buildConfigField("boolean", "REQUIRE_LICENSE", "false")
+            buildConfigField("boolean", "PLAY", "true")
         }
     }
     // the sale app shares Ultra's code, widget and text recognition
@@ -59,6 +71,8 @@ android {
             assets.srcDir("src/ultra/assets")
             manifest.srcFile("src/ultra/AndroidManifest.xml")
         }
+        // the Play build has the free app's (empty) Ultra stubs
+        getByName("play") { java.srcDir("src/standard/java") }
     }
     // where to buy Pro and where to write: set in gradle.properties (sobran.buyUrl, sobran.supportEmail)
     defaultConfig {
@@ -96,7 +110,8 @@ android {
 // the sale app is the empty Russian build only
 androidComponents {
     beforeVariants { v ->
-        if (v.productFlavors.contains("data" to "personal") && v.productFlavors.contains("edition" to "store")) v.enable = false
+        if (v.productFlavors.contains("data" to "personal") &&
+            (v.productFlavors.contains("edition" to "store") || v.productFlavors.contains("edition" to "play"))) v.enable = false
     }
 }
 
