@@ -10,6 +10,7 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        maven { url = uri("https://jitpack.io") } // Tesseract OCR for Sobran Ultra
     }
 }
 rootProject.name = "IdentityBuild"

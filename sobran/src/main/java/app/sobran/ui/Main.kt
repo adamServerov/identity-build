@@ -73,6 +73,11 @@ sealed interface Route {
     data object Pc : Route
     data object Lang : Route
     data class TimerR(val habitId: String) : Route
+    data object ReviewR : Route
+    data object PayChartsR : Route
+    data object LentR : Route
+    data object LabelsR : Route
+    data object LockR : Route
     /** Not a screen: switches to the Archive tab. */
     data object Archive : Route
 }
@@ -91,7 +96,11 @@ private val archiveTabs = listOf(L("Документы", "Documents"), L("Мес
 
 @Composable
 fun MainScreen(vm: AppVm) {
-    val store by vm.store.collectAsStateWithLifecycle()
+    val full by vm.store.collectAsStateWithLifecycle()
+    // Ultra: private records stay out of every list until they are shown
+    val reveal = UltraState.reveal
+    val store = remember(full, reveal) { if (app.sobran.BuildConfig.ULTRA && !reveal && full.records.any { it.hidden }) full.copy(records = full.records.filter { !it.hidden }) else full }
+    if (app.sobran.BuildConfig.ULTRA && !full.settings.onboarded) { OnboardingScreen(vm, full); return }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var archiveTab by rememberSaveable { mutableIntStateOf(0) }
     val stack = remember { mutableStateListOf<Route>() }
@@ -130,6 +139,11 @@ fun MainScreen(vm: AppVm) {
         Route.Pc -> L("ПК-версия", "PC version")
         Route.Lang -> "Язык / Language"
         is Route.TimerR -> L("Таймер", "Timer")
+        Route.ReviewR -> L("Обзор недели", "Weekly review")
+        Route.PayChartsR -> L("Графики платежей", "Payment charts")
+        Route.LentR -> L("Отдано на время", "Lent out")
+        Route.LabelsR -> L("QR-наклейки мест", "Place QR labels")
+        Route.LockR -> L("Замок и скрытые записи", "Lock and private records")
         Route.Archive -> L("Архив", "Archive")
     }
 
@@ -201,6 +215,11 @@ fun MainScreen(vm: AppVm) {
                 Route.Pc -> PcScreen()
                 Route.Lang -> LanguageScreen(vm, store)
                 is Route.TimerR -> key(current.habitId) { TimerScreen(vm, store, current.habitId) }
+                Route.ReviewR -> ReviewScreen(vm, store)
+                Route.PayChartsR -> PayChartsScreen(store)
+                Route.LentR -> LentScreen(vm, store, open)
+                Route.LabelsR -> LabelsScreen(store, open)
+                Route.LockR -> LockSettingsScreen(vm, full)
                 Route.Archive -> {}
             }
         }
@@ -246,6 +265,12 @@ private fun MoreMenu(store: Store, open: (Route) -> Unit) {
         Triple(L("Правила", "Rules"), L("Ваш свод правил: ${store.rules.size}", "Your rules: ${store.rules.size}"), Route.Rules),
         Triple(L("Настройки дня и миссий", "Day and mission settings"), L("Фокус, лимиты, условия победы, счётчик «без…»", "Focus, limits, win conditions, «free from» counter"), Route.TrackerSettingsR),
         Triple(L("Напоминания и резервная копия", "Reminders and backup"), L("Уведомления, копия всего в одном архиве", "Notifications, a backup of everything in one archive"), Route.Backup),
+    ) + if (!app.sobran.BuildConfig.ULTRA) emptyList() else listOf(
+        Triple(L("Обзор недели", "Weekly review"), L("Итоги 7 дней и фокус на следующую неделю", "The last 7 days and the focus for next week"), Route.ReviewR),
+        Triple(L("Графики платежей", "Payment charts"), L("По месяцам и разделам, сравнение с прошлым годом", "By month and section, compared with last year"), Route.PayChartsR),
+        Triple(L("Отдано на время", "Lent out"), L("Кому и когда вы что-то дали: ${store.records.count { it.lentTo.isNotBlank() }}", "What you lent and to whom: ${store.records.count { it.lentTo.isNotBlank() }}"), Route.LentR),
+        Triple(L("QR-наклейки мест", "Place QR labels"), L("Печать наклеек и поиск места сканированием", "Print labels, find a place by scanning"), Route.LabelsR),
+        Triple(L("Замок и скрытые записи", "Lock and private records"), L("Отпечаток, лицо или PIN", "Fingerprint, face or PIN"), Route.LockR),
     )
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
         items(rows) { (title, sub, route) ->

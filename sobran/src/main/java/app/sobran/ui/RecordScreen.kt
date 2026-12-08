@@ -231,6 +231,7 @@ fun RecordScreen(vm: AppVm, store: Store, id: String, open: (Route) -> Unit, bac
             }
         }
 
+        if (app.sobran.BuildConfig.ULTRA) item { UltraRecord(vm, r) { save(it) } }
         item { TextIn(L("Заметки", "Notes"), r.notes, { save(r.copy(notes = it)) }, singleLine = false) }
         item {
             Column {

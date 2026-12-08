@@ -46,8 +46,13 @@ const server = http.createServer(async (req, res) => {
   if (u.pathname === '/api/op') {
     const b = JSON.parse((await body(req)).toString()); let out = {};
     if (b.op === 'newRec') { const id = 'r' + Date.now(); store.records.push({ id, kind: b.kind || 'DOCUMENT', title: b.title || '', category: b.category || '', placeId: null, counterparty: '', number: '', notes: '', date: null, dueDate: null, amountKop: null, files: [], links: [], paid: false, repeat: 'NONE', period: '', updated: new Date().toISOString() }); out = { id }; }
-    if (b.op === 'saveRec') store.records = store.records.map(r => r.id === b.value.id ? b.value : r);
-    if (b.op === 'timerStart') store.tracker.timer = { habitId: b.habit || null, targetMin: Number(b.target) || 0, startedAt: Date.now(), accumulatedMs: 0, firstStart: Date.now() };
+    const upsert = (k, v, key = 'id') => { const i = store[k].findIndex(x => x[key] === v[key]); if (i >= 0) store[k][i] = v; else store[k].push(v); };
+    if (b.op === 'saveRec') upsert('records', b.value);
+    if (b.op === 'savePlace') upsert('places', b.value);
+    if (b.op === 'saveMission') upsert('missions', b.value);
+    if (b.op === 'saveHabit') upsert('habits', b.value);
+    if (b.op === 'saveDay') upsert('days', b.value, 'date');
+    if (b.op === 'timerStart') { const at = Number(b.at) || Date.now(); store.tracker.timer = { habitId: b.habit || null, targetMin: Number(b.target) || 0, startedAt: at, accumulatedMs: 0, firstStart: at }; }
     if (b.op === 'timerStop') store.tracker.timer = null;
     bump(); return send(res, 200, out);
   }

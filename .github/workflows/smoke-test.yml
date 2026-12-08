@@ -20,6 +20,11 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
+      - name: Text recognition data for Sobran Ultra (Russian + English)
+        run: |
+          mkdir -p sobran/src/ultra/assets/tessdata
+          for l in rus eng; do curl -sSL --retry 3 -o sobran/src/ultra/assets/tessdata/$l.traineddata https://github.com/tesseract-ocr/tessdata_fast/raw/main/$l.traineddata; done
+          ls -la sobran/src/ultra/assets/tessdata
       - name: Build debug APK
         run: ./gradlew --no-daemon assembleDebug
       - uses: actions/setup-node@v4
@@ -50,7 +55,7 @@ jobs:
             adb install -r papka/build/outputs/apk/debug/papka-debug.apk
             adb logcat -c
             sh .github/smoke-papka.sh
-            adb install -r sobran/build/outputs/apk/clean/debug/sobran-clean-debug.apk
+            adb install -r sobran/build/outputs/apk/cleanStandard/debug/sobran-clean-standard-debug.apk
             adb logcat -c
             sh .github/smoke-sobran.sh
             sh .github/e2e-desktop.sh

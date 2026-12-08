@@ -70,6 +70,13 @@ data class Rec(
     val archived: Boolean = false,
     val created: String = "",
     val updated: String = "",
+    /** Ultra: text recognised in the scans (searchable). */
+    val ocr: String = "",
+    /** Ultra: who has this thing right now, and since when. */
+    val lentTo: String = "",
+    val lentSince: String? = null,
+    /** Ultra: private record, shown only after unlocking. */
+    val hidden: Boolean = false,
     /** When this was last edited, epoch ms (newest edit wins when the computer syncs). */
     val upd: Long = 0,
 )
@@ -107,7 +114,16 @@ data class Settings(
     val expiryWarnDays: Int = 30,
     /** "ru", "en" or "" (the build's default). */
     val language: String = "",
+    /** Ultra: app lock with fingerprint / face, PIN as a fallback (SHA-256 of the PIN). */
+    val lockOn: Boolean = false,
+    val lockPin: String = "",
+    /** Ultra: the first-run introduction was shown. */
+    val onboarded: Boolean = false,
 )
+
+/** Ultra: a weekly review (Sunday). */
+@Serializable
+data class Review(val weekEnd: String, val good: String = "", val improve: String = "", val focus: String = "", val upd: Long = 0)
 
 @Serializable
 data class Store(
@@ -122,6 +138,7 @@ data class Store(
     val missions: List<Mission> = emptyList(),
     val rules: List<String> = Defaults.rules,
     val tracker: TrackerSettings = TrackerSettings(),
+    val reviews: List<Review> = emptyList(),
 )
 
 object Defaults {

@@ -24,9 +24,11 @@ object Hub {
         private set
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var saveJob: Job? = null
+    private var appCtx: Context? = null
 
     @Synchronized
     fun init(ctx: Context) {
+        if (appCtx == null) appCtx = ctx.applicationContext
         if (!::repoRef.isInitialized) {
             val buildDefault = ctx.getString(R.string.default_lang)
             app.sobran.data.I18n.en = buildDefault == "en"
@@ -53,6 +55,7 @@ object Hub {
             delay(400)
             repoRef.save(state.value)
         }
+        appCtx?.let { app.sobran.ultra.UltraHooks.storeChanged(it) } // Ultra: refresh the home-screen widget
     }
 
     fun flush() {

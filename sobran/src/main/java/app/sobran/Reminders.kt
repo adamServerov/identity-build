@@ -30,6 +30,11 @@ class ReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
         if (store.settings.remindersOn) {
             val alerts = Logic.alerts(store)
             if (alerts.isNotEmpty()) Notifier.show(applicationContext, alerts)
+            // Ultra: on Sunday, a nudge to write the weekly review
+            val today = java.time.LocalDate.now()
+            if (BuildConfig.ULTRA && today.dayOfWeek == java.time.DayOfWeek.SUNDAY && store.reviews.none { it.weekEnd == today.toString() }) {
+                Notifier.simple(applicationContext, 5, L("Обзор недели", "Weekly review"), L("Подведите итоги недели и выберите фокус на следующую.", "Sum up the week and pick the focus for the next one."))
+            }
         }
         return Result.success()
     }
@@ -70,6 +75,17 @@ object Notifier {
             .setAutoCancel(true)
             .build()
         NotificationManagerCompat.from(ctx).notify(1, n)
+    }
+
+    @SuppressLint("MissingPermission")
+    fun simple(ctx: Context, id: Int, title: String, text: String) {
+        if (!canNotify(ctx)) return
+        ensureChannel(ctx)
+        val intent = Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        val pi = PendingIntent.getActivity(ctx, id, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val n = NotificationCompat.Builder(ctx, CHANNEL).setSmallIcon(R.drawable.ic_notify).setContentTitle(title).setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text)).setContentIntent(pi).setAutoCancel(true).build()
+        NotificationManagerCompat.from(ctx).notify(id, n)
     }
 }
 

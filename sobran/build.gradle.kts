@@ -17,7 +17,8 @@ android {
         versionName = "1.0"
     }
 
-    flavorDimensions += "data"
+    // data: empty (Russian) or with my data (English); edition: Sobran or Sobran Ultra (its own app, installs beside Sobran)
+    flavorDimensions += listOf("data", "edition")
     productFlavors {
         create("clean") {
             dimension = "data"
@@ -25,6 +26,17 @@ android {
         create("personal") {
             dimension = "data"
             applicationIdSuffix = ".me"
+        }
+        create("standard") {
+            dimension = "edition"
+            buildConfigField("boolean", "ULTRA", "false")
+        }
+        create("ultra") {
+            dimension = "edition"
+            applicationIdSuffix = ".ultra"
+            buildConfigField("boolean", "ULTRA", "true")
+            // text recognition ships native code: phones (arm64) and the emulator (x86_64) only, to keep the app small
+            ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
         }
     }
 
@@ -39,6 +51,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -67,4 +80,11 @@ dependencies {
     implementation("com.google.android.gms:play-services-mlkit-document-scanner:16.0.0")
     // Tiny web server for the PC version (serves the page and the data over Wi-Fi)
     implementation("org.nanohttpd:nanohttpd:2.3.1")
+
+    // ----- Sobran Ultra -----
+    implementation("androidx.biometric:biometric:1.1.0")                          // app lock (fingerprint / face / PIN)
+    implementation("com.google.zxing:core:3.5.3")                                 // QR labels for places
+    implementation("com.google.android.gms:play-services-code-scanner:16.1.0")    // scan a label, no camera permission
+    implementation("androidx.glance:glance-appwidget:1.1.1")                      // home-screen widget
+    "ultraImplementation"("cz.adaptech.tesseract4android:tesseract4android:4.8.0") // Russian + English text recognition, offline
 }

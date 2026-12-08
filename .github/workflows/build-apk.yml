@@ -24,6 +24,11 @@ jobs:
       - name: Show Android SDK
         run: echo "ANDROID_HOME=$ANDROID_HOME" && ls $ANDROID_HOME/platforms | tail -3
 
+      - name: Text recognition data for Sobran Ultra (Russian + English)
+        run: |
+          mkdir -p sobran/src/ultra/assets/tessdata
+          for l in rus eng; do curl -sSL --retry 3 -o sobran/src/ultra/assets/tessdata/$l.traineddata https://github.com/tesseract-ocr/tessdata_fast/raw/main/$l.traineddata; done
+          ls -la sobran/src/ultra/assets/tessdata
       - name: Build debug APK
         run: ./gradlew --no-daemon assembleDebug
 
@@ -31,8 +36,10 @@ jobs:
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk IdentityBuild.apk
           cp papka/build/outputs/apk/debug/papka-debug.apk Papka.apk
-          cp sobran/build/outputs/apk/clean/debug/sobran-clean-debug.apk Sobran.apk
-          cp sobran/build/outputs/apk/personal/debug/sobran-personal-debug.apk Sobran-moy.apk
+          cp sobran/build/outputs/apk/cleanStandard/debug/sobran-clean-standard-debug.apk Sobran.apk
+          cp sobran/build/outputs/apk/personalStandard/debug/sobran-personal-standard-debug.apk Sobran-moy.apk
+          cp sobran/build/outputs/apk/cleanUltra/debug/sobran-clean-ultra-debug.apk SobranUltra.apk
+          cp sobran/build/outputs/apk/personalUltra/debug/sobran-personal-ultra-debug.apk SobranUltra-moy.apk
 
       - uses: actions/upload-artifact@v4
         with:
@@ -42,6 +49,8 @@ jobs:
             Papka.apk
             Sobran.apk
             Sobran-moy.apk
+            SobranUltra.apk
+            SobranUltra-moy.apk
 
   desktop:
     runs-on: windows-latest
@@ -98,5 +107,7 @@ jobs:
             out/Papka.apk
             out/Sobran.apk
             out/Sobran-moy.apk
+            out/SobranUltra.apk
+            out/SobranUltra-moy.apk
             out/Sobran-Setup.exe
             out/Sobran-Portable.exe
