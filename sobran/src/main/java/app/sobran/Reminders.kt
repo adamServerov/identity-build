@@ -32,7 +32,7 @@ class ReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
             if (alerts.isNotEmpty()) Notifier.show(applicationContext, alerts)
             // Ultra: on Sunday, a nudge to write the weekly review
             val today = java.time.LocalDate.now()
-            if (BuildConfig.ULTRA && today.dayOfWeek == java.time.DayOfWeek.SUNDAY && store.reviews.none { it.weekEnd == today.toString() }) {
+            if (app.sobran.data.License.pro(store) && today.dayOfWeek == java.time.DayOfWeek.SUNDAY && store.reviews.none { it.weekEnd == today.toString() }) {
                 Notifier.simple(applicationContext, 5, L("Обзор недели", "Weekly review"), L("Подведите итоги недели и выберите фокус на следующую.", "Sum up the week and pick the focus for the next one."))
             }
         }

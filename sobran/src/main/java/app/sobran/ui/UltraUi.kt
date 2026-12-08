@@ -541,3 +541,84 @@ private fun addSample(vm: AppVm) {
         dueDate = today.plusYears(5).toString(), notes = "#" + L("документы", "documents")))
     vm.save(vm.newRec(Kind.THING, placeId = wardrobe.id).copy(title = L("Дрель", "Drill"), lentTo = L("Сергей", "Sergey"), lentSince = today.minusDays(12).toString()))
 }
+
+// ---------------- Sobran Pro (the sale app) ----------------
+
+private val PRO_FEATURES = listOf(
+    L("Распознавание текста в сканах (RU/EN) и поиск внутри них", "Text recognition in scans (RU/EN) and search inside them"),
+    L("Дата, сумма и номер — в одно касание из скана", "Date, amount and number filled from the scan in one tap"),
+    L("QR-наклейки на ящики и поиск места сканированием", "QR labels for drawers, find a place by scanning"),
+    L("Сроки документов в одно касание, отправка одним PDF", "One-tap expiry dates, share as one PDF"),
+    L("«Отдано на время»: кому и когда", "\"Lent out\": what and to whom"),
+    L("Замок приложения и скрытые записи", "App lock and private records"),
+    L("Графики платежей и обзор недели", "Payment charts and the weekly review"),
+    L("Виджет и плитка таймера", "Home-screen widget and focus tile"),
+    L("ПК-версия: граф связей и траектория", "PC version: link graph and Trajectory"),
+)
+
+/** Status, key entry (also how a purchase is restored on a new phone), and what Pro adds. */
+@Composable
+fun ProScreen(vm: AppVm, store: Store) {
+    val ctx = LocalContext.current
+    val info = app.sobran.data.License.check(store.settings.license)
+    var key by remember { mutableStateOf("") }
+    var err by remember { mutableStateOf(false) }
+    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item {
+            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(if (info != null) L("Собран Pro включён", "Sobran Pro is on") else L("Сейчас: бесплатная версия", "Now: the free version"),
+                        fontSize = 20.sp, fontWeight = FontWeight.Black, color = if (info != null) Palette.green else MaterialTheme.colorScheme.onSurface)
+                    if (info != null) {
+                        Text(L("Лицензия: ", "Licence: ") + info.email)
+                        Text(info.until?.let { L("Действует до ${fmtDate(it)}", "Valid until ${fmtDate(it)}") } ?: L("Навсегда", "Forever"), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+        item { SectionTitle(L("Что даёт Pro", "What Pro adds")) }
+        items(PRO_FEATURES) { f -> Text("✓  $f") }
+        if (app.sobran.BuildConfig.BUY_URL.isNotBlank() && info == null) item {
+            Button(onClick = {
+                ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(app.sobran.BuildConfig.BUY_URL)))
+            }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text(L("Купить Pro", "Buy Pro"), fontWeight = FontWeight.Bold) }
+        }
+        item { SectionTitle(if (info == null) L("Ввести ключ", "Enter a key") else L("Заменить ключ", "Replace the key")) }
+        item {
+            Text(L("Ключ приходит на e-mail после покупки. На новом телефоне введите тот же ключ — Pro восстановится.",
+                "The key arrives by e-mail after purchase. On a new phone enter the same key and Pro comes back."), style = MaterialTheme.typography.bodySmall)
+        }
+        item {
+            OutlinedTextField(key, { key = it; err = false }, label = { Text("SOBRAN-…") }, isError = err, modifier = Modifier.fillMaxWidth(), minLines = 2)
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = {
+                    val i = app.sobran.data.License.check(key)
+                    if (i != null) { vm.setSettings(vm.store.value.settings.copy(license = key.filterNot { it.isWhitespace() })); key = ""; toast(ctx, L("Pro включён. Спасибо!", "Pro is on. Thank you!")) }
+                    else err = true
+                }, enabled = key.isNotBlank()) { Text(L("Активировать", "Activate")) }
+                if (info != null) TextButton(onClick = { vm.setSettings(vm.store.value.settings.copy(license = "")) }) { Text(L("Убрать ключ", "Remove the key")) }
+            }
+        }
+        if (err) item { Text(L("Ключ не подходит: проверьте, что он скопирован целиком.", "That key doesn't work: check it was copied whole."), color = Palette.red) }
+        if (app.sobran.BuildConfig.SUPPORT_EMAIL.isNotBlank()) item {
+            Text(L("Вопросы и потерянный ключ: ", "Questions or a lost key: ") + app.sobran.BuildConfig.SUPPORT_EMAIL, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+/** Shown in place of a Pro feature in the free version. */
+@Composable
+fun ProLocked(what: String, open: (Route) -> Unit) {
+    Card(Modifier.fillMaxWidth().clickable { open(Route.ProR) }, shape = RoundedCornerShape(22.dp)) {
+        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("🔒", fontSize = 22.sp)
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(what, fontWeight = FontWeight.SemiBold)
+                Text(L("Доступно в Собран Pro", "Available in Sobran Pro"), style = MaterialTheme.typography.bodySmall, color = Palette.violet)
+            }
+        }
+    }
+}

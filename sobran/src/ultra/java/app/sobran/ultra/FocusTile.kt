@@ -17,6 +17,7 @@ class FocusTile : TileService() {
     override fun onClick() {
         super.onClick()
         Hub.init(this)
+        if (!app.sobran.data.License.pro(Hub.state.value)) { refresh(); return }
         val vm = AppVm(application as Application)
         val t = Hub.state.value.tracker.timer
         if (t != null && t.running) vm.timerStop() else vm.timerStart(t?.habitId, if (t == null) Hub.state.value.tracker.focusPlanMin else null)
@@ -29,7 +30,7 @@ class FocusTile : TileService() {
         val t = Hub.state.value.tracker.timer
         qsTile?.apply {
             state = if (t != null && t.running) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
-            label = if (t != null && t.running) L("Фокус идёт", "Focus on") else L("Фокус", "Focus")
+            label = if (!app.sobran.data.License.pro(Hub.state.value)) L("Фокус · Pro", "Focus · Pro") else if (t != null && t.running) L("Фокус идёт", "Focus on") else L("Фокус", "Focus")
             updateTile()
         }
     }

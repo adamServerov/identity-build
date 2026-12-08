@@ -44,7 +44,15 @@ class SobranWidget : GlanceAppWidget() {
         val t = s.tracker.timer
         val white = ColorProvider(Color(0xFFECEDF2))
         val muted = ColorProvider(Color(0xFF9AA0AD))
+        val pro = app.sobran.data.License.pro(s)
         provideContent {
+            if (!pro) {
+                Column(GlanceModifier.fillMaxSize().cornerRadius(22.dp).background(Color(0xFF1C1F27)).padding(14.dp).clickable(actionStartActivity<MainActivity>())) {
+                    Text(L("Собран Pro", "Sobran Pro"), style = TextStyle(color = ColorProvider(Color(0xFFB8F34A)), fontWeight = FontWeight.Bold, fontSize = 13.sp))
+                    Text(L("Виджет работает в Pro. Нажмите, чтобы открыть.", "The widget is part of Pro. Tap to open the app."), style = TextStyle(color = white, fontSize = 13.sp))
+                }
+                return@provideContent
+            }
             Column(
                 GlanceModifier.fillMaxSize().cornerRadius(22.dp).background(Color(0xFF1C1F27)).padding(14.dp)
                     .clickable(actionStartActivity<MainActivity>()),

@@ -119,6 +119,8 @@ data class Settings(
     val lockPin: String = "",
     /** Ultra: the first-run introduction was shown. */
     val onboarded: Boolean = false,
+    /** Sobran Pro licence key (signed; checked offline). */
+    val license: String = "",
 )
 
 /** Ultra: a weekly review (Sunday). */

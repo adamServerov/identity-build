@@ -80,6 +80,8 @@ data class Computed(
     val paths: Map<String, String>,
     val rates: List<RateOut>,
     val overall: Map<String, Int>,
+    /** Pro features on (graph and Trajectory on the PC). */
+    val pro: Boolean = true,
 )
 
 @Serializable
@@ -282,6 +284,7 @@ class WebServer(private val app: Application, port: Int, private val onSeen: () 
             paths = paths,
             rates = rates,
             overall = eng.overall(),
+            pro = !app.sobran.BuildConfig.REQUIRE_LICENSE || app.sobran.data.License.pro(store),
         )
         return StateOut(version, store, computed)
     }

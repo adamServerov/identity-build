@@ -8,3 +8,9 @@ local.properties
 captures/
 .kotlin/
 sobran/src/ultra/assets/tessdata/
+
+# signing and licence secrets never go into the repository
+*.jks
+*.keystore
+*.pem
+signing-passwords.txt

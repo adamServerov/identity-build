@@ -30,19 +30,55 @@ android {
         create("standard") {
             dimension = "edition"
             buildConfigField("boolean", "ULTRA", "false")
+            buildConfigField("boolean", "REQUIRE_LICENSE", "false")
         }
         create("ultra") {
             dimension = "edition"
             applicationIdSuffix = ".ultra"
             buildConfigField("boolean", "ULTRA", "true")
+            buildConfigField("boolean", "REQUIRE_LICENSE", "false")
             // text recognition ships native code: phones (arm64) and the emulator (x86_64) only, to keep the app small
             ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
+        }
+        // The app for sale: «Собран» with every feature inside; Pro features unlock with a licence key.
+        create("store") {
+            dimension = "edition"
+            versionName = "1.0.0"
+            buildConfigField("boolean", "ULTRA", "true")
+            buildConfigField("boolean", "REQUIRE_LICENSE", "true")
+            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
+        }
+    }
+    // the sale app shares Ultra's code, widget and text recognition
+    sourceSets {
+        getByName("store") {
+            java.srcDir("src/ultra/java")
+            res.srcDir("src/ultra/res")
+            assets.srcDir("src/ultra/assets")
+            manifest.srcFile("src/ultra/AndroidManifest.xml")
+        }
+    }
+    // where to buy Pro and where to write: set in gradle.properties (sobran.buyUrl, sobran.supportEmail)
+    defaultConfig {
+        buildConfigField("String", "BUY_URL", "\"" + (project.findProperty("sobran.buyUrl") ?: "") + "\"")
+        buildConfigField("String", "SUPPORT_EMAIL", "\"" + (project.findProperty("sobran.supportEmail") ?: "") + "\"")
+    }
+    signingConfigs {
+        create("release") {
+            // the release key never lives in the repository: CI passes it in from GitHub secrets
+            System.getenv("SOBRAN_KEYSTORE")?.let { ks ->
+                storeFile = file(ks)
+                storePassword = System.getenv("SOBRAN_STORE_PASS")
+                keyAlias = "sobran"
+                keyPassword = System.getenv("SOBRAN_STORE_PASS")
+            }
         }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
+            if (System.getenv("SOBRAN_KEYSTORE") != null) signingConfig = signingConfigs.getByName("release")
         }
     }
     compileOptions {
@@ -52,6 +88,13 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+}
+
+// the sale app is the empty Russian build only
+androidComponents {
+    beforeVariants { v ->
+        if (v.productFlavors.contains("data" to "personal") && v.productFlavors.contains("edition" to "store")) v.enable = false
     }
 }
 
@@ -87,4 +130,5 @@ dependencies {
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")    // scan a label, no camera permission
     implementation("androidx.glance:glance-appwidget:1.1.1")                      // home-screen widget
     "ultraImplementation"("cz.adaptech.tesseract4android:tesseract4android:4.8.0") // Russian + English text recognition, offline
+    "storeImplementation"("cz.adaptech.tesseract4android:tesseract4android:4.8.0")
 }

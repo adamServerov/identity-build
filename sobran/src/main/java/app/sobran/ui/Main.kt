@@ -59,6 +59,9 @@ import app.sobran.AppVm
 import app.sobran.data.Logic
 import app.sobran.data.Store
 
+/** Pro-only screens: in the free sale app their menu rows open the Pro screen instead. */
+val PRO_ROUTES = setOf<Any>(Route.ReviewR, Route.PayChartsR, Route.LentR, Route.LabelsR)
+
 sealed interface Route {
     data class RecR(val id: String) : Route
     data class Folder(val name: String) : Route
@@ -78,6 +81,7 @@ sealed interface Route {
     data object LentR : Route
     data object LabelsR : Route
     data object LockR : Route
+    data object ProR : Route
     /** Not a screen: switches to the Archive tab. */
     data object Archive : Route
 }
@@ -144,6 +148,7 @@ fun MainScreen(vm: AppVm) {
         Route.LentR -> L("Отдано на время", "Lent out")
         Route.LabelsR -> L("QR-наклейки мест", "Place QR labels")
         Route.LockR -> L("Замок и скрытые записи", "Lock and private records")
+        Route.ProR -> L("Собран Pro", "Sobran Pro")
         Route.Archive -> L("Архив", "Archive")
     }
 
@@ -220,6 +225,7 @@ fun MainScreen(vm: AppVm) {
                 Route.LentR -> LentScreen(vm, store, open)
                 Route.LabelsR -> LabelsScreen(store, open)
                 Route.LockR -> LockSettingsScreen(vm, full)
+                Route.ProR -> ProScreen(vm, full)
                 Route.Archive -> {}
             }
         }
@@ -265,6 +271,8 @@ private fun MoreMenu(store: Store, open: (Route) -> Unit) {
         Triple(L("Правила", "Rules"), L("Ваш свод правил: ${store.rules.size}", "Your rules: ${store.rules.size}"), Route.Rules),
         Triple(L("Настройки дня и миссий", "Day and mission settings"), L("Фокус, лимиты, условия победы, счётчик «без…»", "Focus, limits, win conditions, «free from» counter"), Route.TrackerSettingsR),
         Triple(L("Напоминания и резервная копия", "Reminders and backup"), L("Уведомления, копия всего в одном архиве", "Notifications, a backup of everything in one archive"), Route.Backup),
+    ) + if (!app.sobran.BuildConfig.REQUIRE_LICENSE) emptyList() else listOf(
+        Triple(L("Собран Pro", "Sobran Pro"), if (app.sobran.data.License.pro(store)) L("Включён · ключ и лицензия", "On · key and licence") else L("Бесплатная версия · ввести или купить ключ", "Free version · enter or buy a key"), Route.ProR),
     ) + if (!app.sobran.BuildConfig.ULTRA) emptyList() else listOf(
         Triple(L("Обзор недели", "Weekly review"), L("Итоги 7 дней и фокус на следующую неделю", "The last 7 days and the focus for next week"), Route.ReviewR),
         Triple(L("Графики платежей", "Payment charts"), L("По месяцам и разделам, сравнение с прошлым годом", "By month and section, compared with last year"), Route.PayChartsR),
@@ -274,7 +282,7 @@ private fun MoreMenu(store: Store, open: (Route) -> Unit) {
     )
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
         items(rows) { (title, sub, route) ->
-            Card(Modifier.fillMaxWidth().clickable { open(route) }, shape = RoundedCornerShape(22.dp)) {
+            Card(Modifier.fillMaxWidth().clickable { open(if (route in PRO_ROUTES && !app.sobran.data.License.pro(store)) Route.ProR else route) }, shape = RoundedCornerShape(22.dp)) {
                 Column(Modifier.padding(16.dp)) {
                     Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -32,6 +32,23 @@ jobs:
       - name: Build debug APK
         run: ./gradlew --no-daemon assembleDebug
 
+      - name: Sale app release builds (store bundle + APK)
+        env:
+          KS_B64: ${{ secrets.SOBRAN_KEYSTORE_B64 }}
+          SOBRAN_STORE_PASS: ${{ secrets.SOBRAN_STORE_PASS }}
+        run: |
+          if [ -n "$KS_B64" ]; then echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.jks"; export SOBRAN_KEYSTORE="$RUNNER_TEMP/release.jks"; echo "signing with the release key"; else echo "no release key in secrets: unsigned builds"; fi
+          ./gradlew --no-daemon assembleCleanStoreRelease bundleCleanStoreRelease
+          mkdir -p sale
+          cp sobran/build/outputs/bundle/cleanStoreRelease/*.aab sale/Sobran-release.aab
+          for f in sobran/build/outputs/apk/cleanStore/release/*.apk; do cp "$f" sale/; done
+          ls -la sale
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sobran-sale
+          path: sale/
+
       - name: Rename APK
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk IdentityBuild.apk
@@ -40,6 +57,7 @@ jobs:
           cp sobran/build/outputs/apk/personalStandard/debug/sobran-personal-standard-debug.apk Sobran-moy.apk
           cp sobran/build/outputs/apk/cleanUltra/debug/sobran-clean-ultra-debug.apk SobranUltra.apk
           cp sobran/build/outputs/apk/personalUltra/debug/sobran-personal-ultra-debug.apk SobranUltra-moy.apk
+          cp sobran/build/outputs/apk/cleanStore/debug/sobran-clean-store-debug.apk SobranSale-test.apk
 
       - uses: actions/upload-artifact@v4
         with:
@@ -51,6 +69,7 @@ jobs:
             Sobran-moy.apk
             SobranUltra.apk
             SobranUltra-moy.apk
+            SobranSale-test.apk
 
   desktop:
     runs-on: windows-latest
@@ -109,5 +128,7 @@ jobs:
             out/Sobran-moy.apk
             out/SobranUltra.apk
             out/SobranUltra-moy.apk
+            out/Sobran-release.aab
+            out/sobran-clean-store-release*.apk
             out/Sobran-Setup.exe
             out/Sobran-Portable.exe

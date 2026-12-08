@@ -231,7 +231,10 @@ fun RecordScreen(vm: AppVm, store: Store, id: String, open: (Route) -> Unit, bac
             }
         }
 
-        if (app.sobran.BuildConfig.ULTRA) item { UltraRecord(vm, r) { save(it) } }
+        if (app.sobran.BuildConfig.ULTRA) item {
+            if (app.sobran.data.License.pro(store)) UltraRecord(vm, r) { save(it) }
+            else ProLocked(L("Распознать текст скана, срок в одно касание, отправить одним PDF", "Read the scan's text, one-tap expiry, share as one PDF"), open)
+        }
         item { TextIn(L("Заметки", "Notes"), r.notes, { save(r.copy(notes = it)) }, singleLine = false) }
         item {
             Column {
