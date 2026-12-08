@@ -28,6 +28,7 @@ adb shell am force-stop app.sobran; sleep 1
 adb shell am start -W -n app.sobran/app.sobran.MainActivity >/dev/null; sleep 5
 tap "Ещё"; tap "ПК-версия"
 dumpui; xy=$(find "Включить"); [ -n "$xy" ] && adb shell input tap $xy && sleep 3
+show "ПК-версия для теста ПК (ждём код из 6 цифр)"
 PIN=""
 for i in 1 2 3 4 5; do
   dumpui

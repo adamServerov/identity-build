@@ -246,9 +246,9 @@ class WebServer(private val app: Application, port: Int, private val onSeen: () 
                 if (since != null) Hub.waitForChange(since, 25_000)
                 ok(json.encodeToString(StateOut.serializer(), state()))
             }
-            uri == "/api/op" && s.method == Method.POST -> ok(op(body(s)))
+            uri == "/api/op" && s.method == Method.POST -> ok(op(body(s)).also { Hub.flush() }) // saved to disk right away
             uri.startsWith("/files/") -> file(uri.removePrefix("/files/"))
-            uri == "/api/upload" && s.method == Method.POST -> upload(s)
+            uri == "/api/upload" && s.method == Method.POST -> upload(s).also { Hub.flush() }
             uri == "/api/backup" -> backup()
             else -> err(Response.Status.NOT_FOUND, "not found")
         }
