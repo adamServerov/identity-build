@@ -106,7 +106,7 @@ async function shot(win, name) {
     ok(/Офлайн|Offline/.test(await win.innerText('#connText')), 'badge says offline: ' + await win.innerText('#connText'));
     if (process.env.UP_CMD) execSync(process.env.UP_CMD, { stdio: 'inherit' });
     await win.waitForTimeout(process.env.UP_WAIT ? Number(process.env.UP_WAIT) : 500);
-    if (await win.isVisible('#offline')) await win.click('#offline >> text=Переподключиться');
+    try { if (await win.isVisible('#offline')) await win.click('#offline >> text=Переподключиться', { timeout: 5000 }); } catch (e) { /* it may reconnect by itself first */ }
     await win.waitForSelector('.dot.ok', { timeout: 60000 });
     ok(true, 'reconnected');
     await win.waitForFunction(() => QUEUE.length === 0, null, { timeout: 60000 });

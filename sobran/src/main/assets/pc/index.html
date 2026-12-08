@@ -500,10 +500,11 @@ function setConn(ok){
   const b = $('offline');
   if (ok || !S) { b.classList.add('hidden'); if (modalKind === 'conn') renderConn(); return; }
   const at = localStorage.getItem('sobran_cache_at');
-  b.innerHTML = esc(LOCAL
+  const html = esc(LOCAL
       ? tr('Телефон не на связи. Работайте как обычно — изменения сохраняются на компьютере и отправятся на телефон сами, когда он появится.') + (QUEUE.length ? ' ' + tr('Ждут отправки: ') + QUEUE.length : '')
       : tr('Телефон не на связи — показана копия от ') + (at ? new Date(+at).toLocaleString(EN ? 'en-GB' : 'ru-RU') : '—') + tr('. Изменения включатся, когда телефон снова будет в Wi-Fi.')) +
     `<button class="btn sm" onclick="reconnect()">${esc(tr('Переподключиться'))}</button><button class="btn ghost sm" onclick="openConn()">${esc(tr('Подробнее'))}</button>`;
+  if (b.dataset.h !== html) { b.innerHTML = html; b.dataset.h = html; } // redraw only on change, so the button stays clickable
   b.classList.remove('hidden');
   if (modalKind === 'conn') renderConn();
 }
