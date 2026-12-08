@@ -35,26 +35,27 @@ skipob() {
   for w in "Начать с примером" "Start with an example" "Начать" "Start"; do xy=$(find "$w"); [ -n "$xy" ] && { adb shell input tap $xy; sleep 3; break; }; done
 }
 skipob
-tap "Сегодня"; sleep 1
+tap "(?:Сегодня|Today)"; sleep 1
 show "Сегодня (ждём: … сегодня, цель …, кнопка ▶)"
 
 echo "===== TIMER ====="
 tap "▶"; sleep 2
+tap "(?:Старт|Start)"; sleep 2
 show "Таймер идёт (ждём −15 −5 −1 +1 +5 +15, Своё время…)"
 adb exec-out screencap -p > lab-timer.png
 tap "\+5"; sleep 1
-tap "Своё время"; sleep 1
-tap "Минуты"; adb shell input text 7; sleep 1
-tap "Уже сделано ровно 7"; sleep 2
+tap "(?:Своё время|Custom)"; sleep 1
+tap "(?:Минуты|Minutes)"; adb shell input text 7; sleep 1
+tap "(?:Уже сделано ровно 7|Exactly 7 min done)"; sleep 2
 show "После «сделано ровно 7 мин» (ждём 0:07:xx или оставшееся время)"
-tap "Готово"; sleep 2
+tap "(?:Готово|Done)"; sleep 2
 show "Таймер остановлен (ждём в круге сегодняшнее время, «сегодня · цель»)"
 back; sleep 1
 show "Главная после таймера (ждём «7 мин сегодня» или больше, кнопка ▶ с остатком)"
 adb exec-out screencap -p > lab-home.png
 
 echo "===== SCAN-AND-FILL ====="
-tap "Ещё"; tap "ПК-версия"; tap "Включить"; sleep 3
+tap "(?:Ещё|More)"; tap "(?:ПК-версия|PC version)"; tap "(?:Включить|Turn on)"; sleep 3
 adb shell input swipe $((W/2)) $((H*7/10)) $((W/2)) $((H*3/10)) 300; sleep 1
 dumpui
 PIN=$(python3 -c "import re;x=open('ui.xml',encoding='utf-8').read();m=re.search(r'text=\"(\d{6})\"',x);print(m.group(1) if m else '')")
@@ -88,17 +89,17 @@ adb shell am force-stop $PKG; sleep 1
 adb shell am start -W -n $PKG/app.sobran.MainActivity >/dev/null; sleep 5
 skipob
 for t in "Тест паспорт" "Тест права" "Тест договор" "Тест чек"; do
-  tap "Архив"; sleep 1
+  tap "(?:Архив|Archive)"; sleep 1
   tap "$t"; sleep 2
   T0=$(date +%s)
-  tap "Заполнить поля из скана"
+  tap "(?:Заполнить поля из скана|Fill fields from the scan)"
   waitocr "$(grep "^$t|" /tmp/rids | cut -d'|' -f2)"
   echo "read in $(( $(date +%s) - T0 ))s"
   sleep 2
   top
   show "$t после «Заполнить поля» (ждём номер, даты, кем выдан / организацию)"
   adb exec-out screencap -p > "lab-$(echo "$t" | tr ' ' '_').png"
-  tap "Весь текст"; sleep 2
+  tap "(?:Весь текст|Full text)"; sleep 2
   show "$t: весь текст (ждём чистые строки без мусора)"
   back; back; sleep 1
 done
