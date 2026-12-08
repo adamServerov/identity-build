@@ -129,6 +129,7 @@ jobs:
             out/SobranUltra.apk
             out/SobranUltra-moy.apk
             out/Sobran-release.aab
+            out/SobranSale-test.apk
             out/sobran-clean-store-release*.apk
             out/Sobran-Setup.exe
             out/Sobran-Portable.exe
