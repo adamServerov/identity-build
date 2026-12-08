@@ -59,6 +59,9 @@ tap "(?:Ещё|More)"; tap "(?:ПК-версия|PC version)"; tap "(?:Вклю�
 adb shell input swipe $((W/2)) $((H*7/10)) $((W/2)) $((H*3/10)) 300; sleep 1
 dumpui
 PIN=$(python3 -c "import re;x=open('ui.xml',encoding='utf-8').read();m=re.search(r'text=\"(\d{6})\"',x);print(m.group(1) if m else '')")
+[ -z "$PIN" ] && { top; dumpui; PIN=$(python3 -c "import re;x=open('ui.xml',encoding='utf-8').read();m=re.search(r'text=\"(\d{6})\"',x);print(m.group(1) if m else '')"); }
+[ -z "$PIN" ] && PIN=$(adb shell dumpsys notification --noredact | python3 -c "import sys,re;m=re.search(r'(?:код|code)\s+(\d{6})',sys.stdin.read());print(m.group(1) if m else '')")
+echo "PIN=$PIN"
 adb forward tcp:8765 tcp:8765
 TOKEN=$(curl -s -m 10 -X POST -H 'Content-Type: application/json' -d "{\"pin\":\"$PIN\"}" http://localhost:8765/api/login | python3 -c "import sys,json;print(json.load(sys.stdin).get('token',''))")
 echo "token: ${TOKEN:+yes}"

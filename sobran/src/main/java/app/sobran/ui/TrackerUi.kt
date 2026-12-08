@@ -520,9 +520,13 @@ fun TimerScreen(vm: AppVm, store: Store, habitId: String) {
             item {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     val pad = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp)
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        for (d in listOf(-15, -5, -1, 1, 5, 15)) {
-                            OutlinedButton(onClick = { vm.timerShift(d) }, contentPadding = pad) { Text(if (d < 0) "−${-d}" else "+$d") }
+                    for (row in listOf(listOf(-15, -5, -1), listOf(1, 5, 15))) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            for (d in row) {
+                                OutlinedButton(onClick = { vm.timerShift(d) }, contentPadding = pad, modifier = Modifier.width(76.dp)) {
+                                    Text(if (d < 0) "−${-d}" else "+$d", fontWeight = FontWeight.Bold)
+                                }
+                            }
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
