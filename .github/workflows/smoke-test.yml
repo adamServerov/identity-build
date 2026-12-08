@@ -59,6 +59,8 @@ jobs:
             adb logcat -c
             sh .github/smoke-sobran.sh
             sh .github/e2e-desktop.sh
+            adb install -r sobran/build/outputs/apk/cleanUltra/debug/sobran-clean-ultra-debug.apk
+            sh .github/smoke-ultra.sh
             adb exec-out screencap -p > screen-last.png
       - uses: actions/upload-artifact@v4
         if: always()
