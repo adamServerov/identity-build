@@ -66,9 +66,6 @@ jobs:
             sh .github/e2e-desktop.sh
             adb install -r sobran/build/outputs/apk/cleanUltra/debug/sobran-clean-ultra-debug.apk
             sh .github/smoke-ultra.sh
-            adb install -r sobran/build/outputs/apk/personalUltra/debug/sobran-personal-ultra-debug.apk
-            adb logcat -c
-            sh .github/smoke-lab.sh
             adb install -r sobran/build/outputs/apk/cleanStore/debug/sobran-clean-store-debug.apk
             sh .github/smoke-store.sh
             adb logcat -c

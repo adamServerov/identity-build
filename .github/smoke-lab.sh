@@ -28,14 +28,20 @@ PKG=$(adb shell pm list packages | tr -d '\r' | sed 's/package://' | grep -E '^a
 echo "===== SOBRAN ULTRA · МОЙ ($PKG): scan-and-fill, full text, timer ====="
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS 2>/dev/null
 adb shell am start -W -n $PKG/app.sobran.MainActivity >/dev/null; sleep 8
-dumpui
-grep -q 'Пропустить' ui.xml && tap "Пропустить"
-grep -q 'Начать с примером' ui.xml && tap "Начать с примером"
+skipob() {
+  dumpui
+  for w in "Пропустить" "Skip"; do xy=$(find "$w"); [ -n "$xy" ] && { adb shell input tap $xy; sleep 3; }; done
+  dumpui
+  for w in "Начать с примером" "Start with an example" "Начать" "Start"; do xy=$(find "$w"); [ -n "$xy" ] && { adb shell input tap $xy; sleep 3; break; }; done
+}
+skipob
+tap "Сегодня"; sleep 1
 show "Сегодня (ждём: … сегодня, цель …, кнопка ▶)"
 
 echo "===== TIMER ====="
 tap "▶"; sleep 2
 show "Таймер идёт (ждём −15 −5 −1 +1 +5 +15, Своё время…)"
+adb exec-out screencap -p > lab-timer.png
 tap "\+5"; sleep 1
 tap "Своё время"; sleep 1
 tap "Минуты"; adb shell input text 7; sleep 1
@@ -45,6 +51,7 @@ tap "Готово"; sleep 2
 show "Таймер остановлен (ждём в круге сегодняшнее время, «сегодня · цель»)"
 back; sleep 1
 show "Главная после таймера (ждём «7 мин сегодня» или больше, кнопка ▶ с остатком)"
+adb exec-out screencap -p > lab-home.png
 
 echo "===== SCAN-AND-FILL ====="
 tap "Ещё"; tap "ПК-версия"; tap "Включить"; sleep 3
@@ -79,6 +86,7 @@ mk WARRANTY "Тест чек" receipt.jpg
 sleep 2
 adb shell am force-stop $PKG; sleep 1
 adb shell am start -W -n $PKG/app.sobran.MainActivity >/dev/null; sleep 5
+skipob
 for t in "Тест паспорт" "Тест права" "Тест договор" "Тест чек"; do
   tap "Архив"; sleep 1
   tap "$t"; sleep 2
@@ -89,6 +97,7 @@ for t in "Тест паспорт" "Тест права" "Тест догово�
   sleep 2
   top
   show "$t после «Заполнить поля» (ждём номер, даты, кем выдан / организацию)"
+  adb exec-out screencap -p > "lab-$(echo "$t" | tr ' ' '_').png"
   tap "Весь текст"; sleep 2
   show "$t: весь текст (ждём чистые строки без мусора)"
   back; back; sleep 1
