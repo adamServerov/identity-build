@@ -8,5 +8,6 @@ contextBridge.exposeInMainWorld('desk', {
   setSettings: patch => ipcRenderer.invoke('settings:set', patch),
   open: url => ipcRenderer.invoke('open', url),
   show: () => ipcRenderer.invoke('show'),
+  openFile: (name, bytes) => ipcRenderer.invoke('openFile', name, bytes),
   onSync: cb => ipcRenderer.on('sync', () => cb()),
 });

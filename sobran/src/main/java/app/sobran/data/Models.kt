@@ -70,6 +70,8 @@ data class Rec(
     val archived: Boolean = false,
     val created: String = "",
     val updated: String = "",
+    /** When this was last edited, epoch ms (newest edit wins when the computer syncs). */
+    val upd: Long = 0,
 )
 
 @Serializable
@@ -95,6 +97,8 @@ data class Place(
     /** The number written on the sticker. */
     val code: String = "",
     val notes: String = "",
+    /** When this was last edited, epoch ms (newest edit wins when the computer syncs). */
+    val upd: Long = 0,
 )
 
 @Serializable

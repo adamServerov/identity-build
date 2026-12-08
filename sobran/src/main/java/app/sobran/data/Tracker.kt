@@ -22,6 +22,8 @@ data class Habit(
     val minutes: Int = 0,
     /** Time spent on this task also counts as focus time. */
     val countsFocus: Boolean = false,
+    /** When this was last edited, epoch ms (newest edit wins when the computer syncs). */
+    val upd: Long = 0,
 )
 
 @Serializable
@@ -57,6 +59,8 @@ data class Day(
     val sessions: List<Session> = emptyList(),
     /** Minutes added by ticking a task by hand (not timed), so unticking can take back exactly these. */
     val autoMin: Map<String, Int> = emptyMap(),
+    /** When this was last edited, epoch ms (newest edit wins when the computer syncs). */
+    val upd: Long = 0,
 )
 
 /** One stretch of work timed with the timer. [habitId] null = free focus time. Times are epoch millis. */
@@ -96,6 +100,8 @@ data class Mission(
     val end: String,
     val objectives: List<Objective> = emptyList(),
     val notes: String = "",
+    /** When this was last edited, epoch ms (newest edit wins when the computer syncs). */
+    val upd: Long = 0,
 )
 
 @Serializable

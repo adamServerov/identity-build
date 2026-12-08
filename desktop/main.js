@@ -98,6 +98,16 @@ ipcMain.handle('open', (_e, url) => {
   if (typeof url === 'string' && /^https?:\/\//.test(url)) return shell.openExternal(url);
 });
 ipcMain.handle('show', () => showWin());
+// opens an attached file with the normal Windows program, from a temporary copy
+ipcMain.handle('openFile', async (_e, name, bytes) => {
+  const safe = String(name || 'file').replace(/[\\/:*?"<>|]+/g, '_').slice(0, 120) || 'file';
+  const dir = path.join(app.getPath('temp'), 'sobran-files');
+  fs.mkdirSync(dir, { recursive: true });
+  const f = path.join(dir, safe);
+  fs.writeFileSync(f, Buffer.from(bytes));
+  const err = await shell.openPath(f);
+  return err || '';
+});
 
 app.on('second-instance', showWin);
 app.on('before-quit', () => { quitting = true; });

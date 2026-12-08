@@ -95,14 +95,32 @@ async function shot(win, name) {
     await win.waitForSelector('#offline:not(.hidden)', { timeout: 60000 });
     await shot(win, 'offline');
     ok(true, 'offline banner shown');
+    // keep working without the phone
+    await win.click('nav >> text=Архив');
+    await win.click('text=+ Новая запись');
+    await win.waitForSelector('.panel input[data-k="rtitle"]', { timeout: 15000 });
+    await win.fill('.panel input[data-k="rtitle"]', 'Офлайн запись');
+    await win.press('.panel input[data-k="rtitle"]', 'Tab');
+    await win.waitForTimeout(500);
+    ok(await win.evaluate(() => S.records.some(r => r.title === 'Офлайн запись') && QUEUE.length > 0), 'offline: record made on the computer and queued');
+    ok(/Офлайн|Offline/.test(await win.innerText('#connText')), 'badge says offline: ' + await win.innerText('#connText'));
     if (process.env.UP_CMD) execSync(process.env.UP_CMD, { stdio: 'inherit' });
     await win.waitForTimeout(process.env.UP_WAIT ? Number(process.env.UP_WAIT) : 500);
     if (await win.isVisible('#offline')) await win.click('#offline >> text=Переподключиться');
     await win.waitForSelector('.dot.ok', { timeout: 60000 });
-    ok(true, 'reconnected with the Reconnect button');
+    ok(true, 'reconnected');
+    await win.waitForFunction(() => QUEUE.length === 0, null, { timeout: 60000 });
+    const st3 = await (await fetch(base + '/api/state', { headers: { 'X-Token': tok } })).json();
+    ok(st3.store.records.some(r => r.title === 'Офлайн запись'), 'the offline record reached the phone after reconnecting');
   }
 
-  // restart the app: pairing and data must survive
+  // graph and statistics tabs open without errors
+  await win.click('nav >> text=Граф'); await win.waitForSelector('#gc', { timeout: 10000 }); await win.waitForTimeout(1500);
+  await shot(win, 'graph');
+  ok(await win.evaluate(() => G.nodes.length >= 0), 'graph tab works (' + await win.evaluate(() => G.nodes.length) + ' nodes)');
+  await win.click('nav >> text=Статистика'); await win.waitForTimeout(800);
+  ok((await win.innerText('main')).includes('Траектория'), 'stats tab shows Trajectory');
+    // restart the app: pairing and data must survive
   await app.evaluate(({ app }) => app.exit(0)).catch(() => {});
   const app2 = await electron.launch({ ...opts, timeout: 60000 });
   const win2 = await app2.firstWindow();

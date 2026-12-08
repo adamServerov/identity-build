@@ -829,6 +829,58 @@ fun MissionScreen(vm: AppVm, store: Store, id: String, back: () -> Unit) {
 
 // ---------------- Ещё: статистика, привычки, правила, настройки ----------------
 
+/** Short "where am I heading" summary; the full charts are in the PC version. */
+@Composable
+private fun TrajectoryCard(eng: Engine, store: Store) {
+    val today = LocalDate.now()
+    val good = setOf(Colour.GREEN, Colour.GREEN_R, Colour.BLUE)
+    val counted = good + setOf(Colour.RED, Colour.MISSING)
+    fun consistency(n: Int): Int? {
+        val rs = (0 until n).map { eng.result(today.minusDays(it.toLong())).final }.filter { it in counted }
+        return if (rs.isEmpty()) null else rs.count { it in good } * 100 / rs.size
+    }
+    val week = (0 until 7).map { today.minusDays(it.toLong()) }
+    val focus = week.sumOf { eng.day(it)?.focusMin ?: 0 }
+    val plan = week.sumOf { eng.planned(it, eng.day(it)) ?: 0 }
+    // which task is most often undone on red / blue days (last 30 days)
+    val blame = eng.habits.associateWith { 0 }.toMutableMap()
+    (0 until 30).map { today.minusDays(it.toLong()) }.forEach { d ->
+        val c = eng.result(d).final
+        if (c == Colour.RED || c == Colour.BLUE) {
+            val day = eng.day(d)
+            eng.habits.forEach { h ->
+                if (day?.type == DayType.LIGHT && !h.lightOk) return@forEach
+                val m = day?.marks?.get(h.id)
+                if (m != Mark.DONE && m != Mark.REST) blame[h] = (blame[h] ?: 0) + if (c == Colour.RED) 2 else 1
+            }
+        }
+    }
+    val worst = blame.entries.filter { it.value > 0 }.maxByOrNull { it.value }?.key
+    val cur = store.missions.firstOrNull { it.start <= today.toString() && today.toString() < it.end }
+    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp)) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(L("Траектория", "Trajectory"), fontWeight = FontWeight.Bold, fontSize = 17.sp)
+            val c7 = consistency(7); val c30 = consistency(30)
+            Text(L("Стабильность: ${c7?.let { "$it%" } ?: "—"} за 7 дней · ${c30?.let { "$it%" } ?: "—"} за 30", "Consistency: ${c7?.let { "$it%" } ?: "—"} over 7 days · ${c30?.let { "$it%" } ?: "—"} over 30"))
+            Text(
+                L("${eng.t.focusName} за 7 дней: ${focus / 60} ч ${focus % 60} мин из минимума ${plan / 60} ч ${plan % 60} мин",
+                    "${eng.t.focusName}, 7 days: ${focus / 60} h ${focus % 60} min of the ${plan / 60} h ${plan % 60} min minimum"),
+                color = if (focus >= plan) Palette.green else Palette.orange,
+            )
+            worst?.let { Text(L("Чаще всего тянет вниз: ${it.name}", "Pulls days down most: ${it.name}")) }
+            cur?.let { m ->
+                val len = java.time.temporal.ChronoUnit.DAYS.between(LocalDate.parse(m.start), LocalDate.parse(m.end)).coerceAtLeast(1)
+                val gone = (java.time.temporal.ChronoUnit.DAYS.between(LocalDate.parse(m.start), today) + 1).coerceIn(1, len)
+                val done = m.objectives.count { it.done }
+                val proj = done.toDouble() / gone * len
+                Text(L("${m.name}: $done из ${m.objectives.size} целей, в этом темпе к концу ≈ ${"%.1f".format(proj)}",
+                    "${m.name}: $done of ${m.objectives.size} objectives; at this pace ≈ ${"%.1f".format(proj)} by the end"))
+            }
+            Text(L("Графики — в ПК-версии, вкладка «Статистика».", "Charts are in the PC version, Stats tab."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
 @Composable
 fun StatsScreen(store: Store) {
     val eng = Engine(store)
@@ -841,6 +893,7 @@ fun StatsScreen(store: Store) {
                 Tile(eng.t.focusName, "${mins / 60}", Modifier.weight(1f), L("часов всего", "hours total"), Palette.pink)
             }
         }
+        item { TrajectoryCard(eng, store) }
         item { SectionTitle(L("Дни", "Days")) }
         items(eng.overall().entries.toList()) { (k, v) -> KeyValue(k, v.toString()) }
         item { SectionTitle(L("Привычки: эта неделя · прошлая", "Habits: this week · last week")) }

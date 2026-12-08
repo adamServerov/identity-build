@@ -294,9 +294,9 @@ class WebServer(private val app: Application, port: Int, private val onSeen: () 
         fun str(key: String): String? = (o[key] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content
         var created = ""
         when (name) {
-            "saveDay" -> vm.saveDay(json.decodeFromJsonElement(Day.serializer(), v!!))
+            "saveDay" -> json.decodeFromJsonElement(Day.serializer(), v!!).let { vm.saveDay(it, it.upd.takeIf { u -> u > 0 }) }
             "clearDay" -> vm.clearDay(str("date")!!)
-            "saveRec" -> vm.save(json.decodeFromJsonElement(Rec.serializer(), v!!))
+            "saveRec" -> json.decodeFromJsonElement(Rec.serializer(), v!!).let { vm.save(it, it.upd.takeIf { u -> u > 0 }) }
             "newRec" -> created = vm.newRec(
                 str("kind")?.let { k -> Kind.entries.firstOrNull { it.name == k } } ?: Kind.DOCUMENT,
                 str("category") ?: "",
@@ -306,27 +306,27 @@ class WebServer(private val app: Application, port: Int, private val onSeen: () 
             "link" -> vm.link(str("a")!!, str("b")!!)
             "unlink" -> vm.unlink(str("a")!!, str("b")!!)
             "recordPayment" -> created = vm.recordPayment(str("id")!!)?.id ?: ""
-            "saveMission" -> vm.saveMission(json.decodeFromJsonElement(Mission.serializer(), v!!))
+            "saveMission" -> json.decodeFromJsonElement(Mission.serializer(), v!!).let { vm.saveMission(it, it.upd.takeIf { u -> u > 0 }) }
             "newMission" -> created = vm.newMission().id
             "deleteMission" -> vm.deleteMission(str("id")!!)
-            "savePlace" -> vm.savePlace(json.decodeFromJsonElement(Place.serializer(), v!!))
+            "savePlace" -> json.decodeFromJsonElement(Place.serializer(), v!!).let { vm.savePlace(it, it.upd.takeIf { u -> u > 0 }) }
             "addPlace" -> created = vm.addPlace(
                 str("parentId"),
                 str("kind")?.let { k -> PlaceKind.entries.firstOrNull { it.name == k } } ?: PlaceKind.OTHER,
             ).id
             "deletePlace" -> vm.deletePlace(str("id")!!)
             "setPlace" -> vm.setPlace(str("rec")!!, str("placeId"))
-            "saveHabit" -> vm.saveHabit(json.decodeFromJsonElement(Habit.serializer(), v!!))
+            "saveHabit" -> json.decodeFromJsonElement(Habit.serializer(), v!!).let { vm.saveHabit(it, it.upd.takeIf { u -> u > 0 }) }
             "newHabit" -> created = vm.newHabit().id
             "deleteHabit" -> vm.deleteHabit(str("id")!!)
             "setRules" -> vm.setRules(json.decodeFromJsonElement(ListSerializer(String.serializer()), v!!))
             "setTracker" -> vm.setTracker(json.decodeFromJsonElement(TrackerSettings.serializer(), v!!))
             "addCategory" -> vm.addCategory(str("name") ?: "")
             "setLanguage" -> vm.setLanguage(str("lang") ?: "")
-            "timerStart" -> vm.timerStart(str("habit"), str("target")?.toIntOrNull())
-            "timerPause" -> vm.timerPause()
-            "timerResume" -> vm.timerResume()
-            "timerStop" -> vm.timerStop()
+            "timerStart" -> vm.timerStart(str("habit"), str("target")?.toIntOrNull(), str("at")?.toLongOrNull())
+            "timerPause" -> vm.timerPause(str("at")?.toLongOrNull())
+            "timerResume" -> vm.timerResume(str("at")?.toLongOrNull())
+            "timerStop" -> vm.timerStop(str("at")?.toLongOrNull())
             "timerCancel" -> vm.timerCancel()
             else -> return "{\"error\":\"unknown op\"}"
         }

@@ -50,8 +50,11 @@ class AppVm(app: Application) : AndroidViewModel(app) {
         return r
     }
 
-    fun save(r: Rec) = update { s ->
-        val x = r.copy(updated = now())
+    private fun ms() = System.currentTimeMillis()
+
+    /** [at]: edit time sent by the computer; edits made on the phone get the current time. */
+    fun save(r: Rec, at: Long? = null) = update { s ->
+        val x = r.copy(updated = now(), upd = at ?: ms())
         val i = s.records.indexOfFirst { it.id == r.id }
         s.copy(records = if (i >= 0) s.records.toMutableList().also { it[i] = x } else s.records + x)
     }
@@ -156,7 +159,11 @@ class AppVm(app: Application) : AndroidViewModel(app) {
         return p
     }
 
-    fun savePlace(p: Place) = update { s -> s.copy(places = s.places.map { if (it.id == p.id) p else it }) }
+    fun savePlace(p0: Place, at: Long? = null) = update { s ->
+        val p = p0.copy(upd = at ?: ms())
+        if (s.places.any { it.id == p.id }) s.copy(places = s.places.map { if (it.id == p.id) p else it })
+        else s.copy(places = s.places + p) // a place made on the computer while the phone was away
+    }
 
     /** Deletes a place; what was inside moves up to its parent. */
     fun deletePlace(id: String) = update { s ->
@@ -174,7 +181,8 @@ class AppVm(app: Application) : AndroidViewModel(app) {
     // ----- tracker -----
     fun day(date: String): Day = _store.value.days.firstOrNull { it.date == date } ?: Day(date)
 
-    fun saveDay(d: Day) = update { s ->
+    fun saveDay(d0: Day, at: Long? = null) = update { s ->
+        val d = d0.copy(upd = at ?: ms())
         val tr = if (s.tracker.trackStart == null) s.tracker.copy(trackStart = d.date) else s.tracker
         val old = s.days.firstOrNull { it.date == d.date } ?: Day(d.date)
         s.copy(days = s.days.filter { it.date != d.date } + creditTicked(old, d, s.habits), tracker = tr)
@@ -233,29 +241,30 @@ class AppVm(app: Application) : AndroidViewModel(app) {
     }
 
     /** Starts a timer for a task (or free focus when [habitId] is null). Another running timer is saved first. */
-    fun timerStart(habitId: String?, targetMin: Int? = null) {
+    /** [at]: when it happened (the computer sends its own time when it replays actions made offline). */
+    fun timerStart(habitId: String?, targetMin: Int? = null, at: Long? = null) {
         val cur = _store.value.tracker.timer
-        if (cur != null && cur.habitId != habitId) timerStop()
-        if (cur != null && cur.habitId == habitId) { if (!cur.running) timerResume(); return }
+        if (cur != null && cur.habitId != habitId) timerStop(at)
+        if (cur != null && cur.habitId == habitId) { if (!cur.running) timerResume(at); return }
         val target = targetMin ?: if (habitId != null) taskLeftMin(habitId) else 0
-        val now = System.currentTimeMillis()
+        val now = at ?: System.currentTimeMillis()
         val t = RunningTimer(habitId = habitId, targetMin = target, startedAt = now, firstStart = now)
         update { s -> s.copy(tracker = s.tracker.copy(timer = t)) }
         afterChange(t)
     }
 
-    fun timerPause() {
+    fun timerPause(at: Long? = null) {
         val t = _store.value.tracker.timer ?: return
         if (!t.running) return
-        val p = t.copy(accumulatedMs = t.elapsedMs(), startedAt = null)
+        val p = t.copy(accumulatedMs = t.elapsedMs(at ?: System.currentTimeMillis()), startedAt = null)
         update { s -> s.copy(tracker = s.tracker.copy(timer = p)) }
         afterChange(p)
     }
 
-    fun timerResume() {
+    fun timerResume(at: Long? = null) {
         val t = _store.value.tracker.timer ?: return
         if (t.running) return
-        val r = t.copy(startedAt = System.currentTimeMillis())
+        val r = t.copy(startedAt = at ?: System.currentTimeMillis())
         update { s -> s.copy(tracker = s.tracker.copy(timer = r)) }
         afterChange(r)
     }
@@ -277,9 +286,9 @@ class AppVm(app: Application) : AndroidViewModel(app) {
     }
 
     /** Stops and saves: logs the session, adds the minutes, ticks the task once its time is reached. */
-    fun timerStop(): Int {
+    fun timerStop(at: Long? = null): Int {
         val t = _store.value.tracker.timer ?: return 0
-        val now = System.currentTimeMillis()
+        val now = at ?: System.currentTimeMillis()
         var ms = t.elapsedMs(now)
         if (t.targetMin > 0) ms = ms.coerceAtMost(t.targetMin * 60_000L)
         val mins = ((ms + 30_000L) / 60_000L).toInt()
@@ -287,7 +296,7 @@ class AppVm(app: Application) : AndroidViewModel(app) {
         TimerNotice.clear(ctx())
         TaskAlarm.cancel(ctx())
         if (mins <= 0) return 0
-        val d = day(java.time.LocalDate.now().toString())
+        val d = day(java.time.Instant.ofEpochMilli(now).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString())
         val h = habit(t.habitId)
         val end = now - (t.elapsedMs(now) - ms).coerceAtLeast(0)
         var nd = d.copy(sessions = d.sessions + app.sobran.data.Session(t.habitId, t.firstStart, end, mins))
@@ -327,7 +336,8 @@ class AppVm(app: Application) : AndroidViewModel(app) {
     }
 
 
-    fun saveHabit(h: Habit) = update { s ->
+    fun saveHabit(h0: Habit, at: Long? = null) = update { s ->
+        val h = h0.copy(upd = at ?: ms())
         val i = s.habits.indexOfFirst { it.id == h.id }
         s.copy(habits = if (i >= 0) s.habits.toMutableList().also { it[i] = h } else s.habits + h)
     }
@@ -351,7 +361,8 @@ class AppVm(app: Application) : AndroidViewModel(app) {
 
     fun setRules(rules: List<String>) = update { s -> s.copy(rules = rules) }
 
-    fun saveMission(m: Mission) = update { s ->
+    fun saveMission(m0: Mission, at: Long? = null) = update { s ->
+        val m = m0.copy(upd = at ?: ms())
         val i = s.missions.indexOfFirst { it.id == m.id }
         val list = if (i >= 0) s.missions.toMutableList().also { it[i] = m } else s.missions + m
         s.copy(missions = list.sortedBy { it.start })
