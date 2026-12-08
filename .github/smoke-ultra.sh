@@ -56,7 +56,8 @@ convert -size 1400x500 xc:white -font DejaVu-Sans -pointsize 46 -fill black \
   -annotate +40+290 'Сумма: 1500,00 руб.' -annotate +40+380 'Действует до 01.03.2027' ocr.png 2>/dev/null || echo "no imagemagick"
 ls -la ocr.png
 curl -s -m 30 -X POST -H "X-Token: $TOKEN" -H 'Content-Type: image/png' --data-binary @ocr.png "http://localhost:8765/api/upload?rec=$RID&name=scan.png"; echo
-back; back
+adb shell am force-stop $PKG; sleep 1
+adb shell am start -W -n $PKG/app.sobran.MainActivity >/dev/null; sleep 5
 tap "Архив"; sleep 1
 tap "OCR тест"; sleep 2
 tap "Распознать текст со сканов"
