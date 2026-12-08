@@ -55,7 +55,12 @@ show "Главная после таймера (ждём «7 мин сегодн
 adb exec-out screencap -p > lab-home.png
 
 echo "===== SCAN-AND-FILL ====="
-tap "(?:Ещё|More)"; tap "(?:ПК-версия|PC version)"; tap "(?:Включить|Turn on)"; sleep 3
+top
+tap "(?:Ещё|More)"; show "Ещё / More"
+tap "(?:ПК-версия|PC version)"; show "ПК-версия (до включения)"
+tap "(?:Включить ПК|Turn on the PC)"; sleep 4
+show "ПК-версия после включения (ждём код из 6 цифр)"
+adb logcat -d | grep -iE "PcServer|SyncService|BindException|SecurityException|ForegroundService" | tail -15
 adb shell input swipe $((W/2)) $((H*7/10)) $((W/2)) $((H*3/10)) 300; sleep 1
 dumpui
 PIN=$(python3 -c "import re;x=open('ui.xml',encoding='utf-8').read();m=re.search(r'text=\"(\d{6})\"',x);print(m.group(1) if m else '')")
