@@ -277,6 +277,23 @@ class AppVm(app: Application) : AndroidViewModel(app) {
         afterChange(n)
     }
 
+    /** −N (Sobran Ultra · мой only): with a target, lowers it (never below the time already done + 1 min);
+     *  with no target, takes N minutes off the time counted so far. */
+    fun timerTake(minutes: Int) {
+        val t = _store.value.tracker.timer ?: return
+        val now = System.currentTimeMillis()
+        val n = if (t.targetMin > 0) {
+            val done = (t.elapsedMs(now) / 60_000L).toInt()
+            t.copy(targetMin = (t.targetMin - minutes).coerceAtLeast(done + 1))
+        } else {
+            val live = t.startedAt?.let { now - it } ?: 0L
+            t.copy(accumulatedMs = (t.accumulatedMs - minutes * 60_000L).coerceAtLeast(-live))
+        }
+        if (n == t) return
+        update { s -> s.copy(tracker = s.tracker.copy(timer = n)) }
+        afterChange(n)
+    }
+
     /** Sets the target before or while timing (presets). */
     fun timerSetTarget(minutes: Int) {
         val t = _store.value.tracker.timer ?: return

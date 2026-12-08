@@ -477,10 +477,13 @@ fun TimerScreen(vm: AppVm, store: Store, habitId: String) {
         }
         if (mine) {
             item {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { vm.timerAdd(1) }) { Text("+1") }
-                    OutlinedButton(onClick = { vm.timerAdd(5) }) { Text("+5") }
-                    OutlinedButton(onClick = { vm.timerAdd(10) }) { Text("+10") }
+                val minus = app.sobran.BuildConfig.PERSONAL && app.sobran.BuildConfig.ULTRA
+                val pad = if (minus) androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp) else ButtonDefaults.ContentPadding
+                Row(horizontalArrangement = Arrangement.spacedBy(if (minus) 6.dp else 8.dp)) {
+                    if (minus) OutlinedButton(onClick = { vm.timerTake(5) }, contentPadding = pad) { Text("−5") }
+                    OutlinedButton(onClick = { vm.timerAdd(1) }, contentPadding = pad) { Text("+1") }
+                    OutlinedButton(onClick = { vm.timerAdd(5) }, contentPadding = pad) { Text("+5") }
+                    OutlinedButton(onClick = { vm.timerAdd(10) }, contentPadding = pad) { Text("+10") }
                     TextButton(onClick = { vm.timerCancel() }) { Text(L("Сбросить", "Discard")) }
                 }
             }

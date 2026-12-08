@@ -22,10 +22,12 @@ android {
     productFlavors {
         create("clean") {
             dimension = "data"
+            buildConfigField("boolean", "PERSONAL", "false")
         }
         create("personal") {
             dimension = "data"
             applicationIdSuffix = ".me"
+            buildConfigField("boolean", "PERSONAL", "true")
         }
         create("standard") {
             dimension = "edition"
