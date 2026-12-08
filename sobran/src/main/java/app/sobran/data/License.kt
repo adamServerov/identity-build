@@ -16,7 +16,7 @@ import java.time.LocalDate
  * the same key restores Pro on any phone.
  */
 object License {
-    private const val PUBLIC_KEY = "$PUB"
+    private const val PUBLIC_KEY = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEiosy0q8aSmsOp5Ih5epobtF1qNjoH7cQZAp1dlK0gr+djmja2NxLs5iYcmwvDKGB/PjoQCxScRk9ssCBJofwlg=="
 
     data class Info(val email: String, val until: String?)
 

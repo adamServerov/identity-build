@@ -18,6 +18,7 @@ import androidx.core.app.ServiceCompat
 import app.sobran.data.Attachment
 import app.sobran.data.Day
 import app.sobran.data.I18n
+import app.sobran.data.License
 import app.sobran.data.Engine
 import app.sobran.data.Habit
 import app.sobran.data.Kind
@@ -284,7 +285,7 @@ class WebServer(private val app: Application, port: Int, private val onSeen: () 
             paths = paths,
             rates = rates,
             overall = eng.overall(),
-            pro = !app.sobran.BuildConfig.REQUIRE_LICENSE || app.sobran.data.License.pro(store),
+            pro = !BuildConfig.REQUIRE_LICENSE || License.pro(store),
         )
         return StateOut(version, store, computed)
     }
