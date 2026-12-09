@@ -1,6 +1,8 @@
 package app.sobran.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 
@@ -294,5 +296,52 @@ II-КБ № 654321
             listOf(w("000", 80f), w("\"ЛЕНТА\"", 85f)),
         ))
         assertEquals(listOf("Фамилия ПЕТРОВА", "ООО \"ЛЕНТА\""), lines)
+    }
+
+    @Test fun readReconciliationAct() {
+        val r = p("""
+ООО «Вектор»
+АКТ СВЕРКИ РАСЧЕТОВ
+между ООО «Вектор» и ООО «Ромашка»
+по состоянию на 30.11.2026
+Сальдо на конец периода 125 400,00 руб.
+""")
+        assertEquals(Kind.DOCUMENT, r.kind)
+        assertEquals("Акт сверки расчетов", r.title)
+        assertEquals("ООО «Ромашка»", r.counterparty)
+        assertEquals("2026-11-30", r.date)
+        assertEquals(12540000L, r.amountKop)
+    }
+
+    @Test fun titleFromUnknownDocumentNotLetterhead() {
+        val r = p("""
+ООО «Вектор»
+ДОВЕРЕННОСТЬ № 15
+г. Москва 12.10.2026
+Настоящей доверенностью ООО «Вектор» уполномочивает сотрудника получить товарно-материальные ценности.
+""")
+        assertEquals("Доверенность № 15", r.title)
+    }
+
+    @Test fun passportGarbageNameIsNotWritten() {
+        val r = p("""
+Паспорт выдан ГУ МВД РОССИИ ПО Г. МОСКВЕ
+Дата выдачи 20.05.2015
+Код подразделения 770-001
+Фамилия ЬЫЪЭХЮ
+имя АННА
+отчество СЕРГЕЕВНА
+""")
+        assertEquals("Анна Сергеевна", r.holder)
+    }
+
+    @Test fun namePlausibility() {
+        assertTrue(DocParse.plausibleName("Петрова"))
+        assertTrue(DocParse.plausibleName("Анна-Мария"))
+        assertTrue(DocParse.plausibleName("ПЕТРОВ"))
+        assertFalse(DocParse.plausibleName("ЬЫЪЭХЮ"))
+        assertFalse(DocParse.plausibleName("Пetrov"))
+        assertFalse(DocParse.plausibleName("ФеМиЛиЯ"))
+        assertFalse(DocParse.plausibleName("Ж4р"))
     }
 }

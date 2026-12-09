@@ -104,7 +104,9 @@ object DocParse {
         val up = all.uppercase()
         val mrz = Mrz.find(lines)
         val head = lines.take(4).joinToString(" ").uppercase()
+        val top8 = lines.take(8).joinToString(" ").uppercase()
         return when {
+            Regex("""${WB}АКТ\s+СВЕРК""").containsMatchIn(top8) && mrz == null -> reconciliation(lines, all, today)
             head.contains("ДОГОВОР") && mrz == null -> contract(lines, all, today)
             (head.contains("СЧЕТ НА ОПЛАТУ") || head.contains("СЧЁТ НА ОПЛАТУ")) && mrz == null -> bill(lines, all, today)
             mrz != null && !mrz.internal -> foreignPassport(lines, all, mrz)
@@ -186,7 +188,7 @@ object DocParse {
             Regex("""^\s*$n\s*[.,)]\s*(.+)$""").find(l)?.groupValues?.get(1)?.trim()
         }
         val sur = field("1")?.let(::firstName)
-        val np = field("2")?.split(Regex("\\s+"))?.filter { cyr(it) }?.joinToString(" ") { nameWord(it) }
+        val np = field("2")?.split(Regex("\\s+"))?.filter { cyr(it) && plausibleName(it) }?.joinToString(" ") { nameWord(it) }
         val holder = listOfNotNull(sur, np).filter { it.isNotBlank() }.joinToString(" ")
         val d = digitsFix(all)
         val issued = Regex("""4\s*[aаa]\s*\)?\s*([0-9.,/ -]{8,12})""", RegexOption.IGNORE_CASE).find(d)?.groupValues?.get(1)?.let(::firstDate)
@@ -316,12 +318,56 @@ object DocParse {
         )
     }
 
+    /** Акт сверки расчетов: the title, the two parties, the date the balance is stated for, and the balance. */
+    private fun reconciliation(lines: List<String>, all: String, today: LocalDate): Result {
+        val title = documentTitle(lines) ?: "Акт сверки расчетов"
+        val parties = ORG.findAll(all).map { "${it.groupValues[1]} «${it.groupValues[2].trim()}»" }.distinct().take(2).toList()
+        val date = dueAfter(all, listOf("по состоянию на", "по состоянию за"))
+            ?: dates(lines.take(10).joinToString("\n")).firstOrNull { !it.isAfter(today.plusDays(1)) }?.toString()
+        return Result(
+            kind = Kind.DOCUMENT, type = "Акт сверки", title = title,
+            counterparty = parties.getOrNull(1) ?: parties.firstOrNull() ?: "", date = date,
+            amountKop = amount(lines, listOf("сальдо", "задолженность", "остаток", "итого", "к оплате")),
+            extra = listOfNotNull(parties.takeIf { it.isNotEmpty() }?.let { "Стороны" to it.joinToString(" и ") }),
+        )
+    }
+
+    /** Words that name a document. A line with one of them, near the top, is almost always its title. */
+    private val TITLE_WORDS = listOf(
+        "АКТ", "СЧЕТ-ФАКТУРА", "СЧЁТ-ФАКТУРА", "НАКЛАДНАЯ", "УПД", "СПРАВКА", "ЗАЯВЛЕНИЕ", "ДОВЕРЕННОСТЬ",
+        "ПРИКАЗ", "ПРОТОКОЛ", "ПРЕТЕНЗИЯ", "ВЫПИСКА", "УВЕДОМЛЕНИЕ", "СОГЛАШЕНИЕ", "РЕШЕНИЕ", "ОТЧЕТ", "ОТЧЁТ",
+        "РЕЕСТР", "СМЕТА", "КОММЕРЧЕСКОЕ ПРЕДЛОЖЕНИЕ", "ЗАЯВКА", "РАСПИСКА", "ВЕДОМОСТЬ", "ОПИСЬ",
+        "ТЕХНИЧЕСКОЕ ЗАДАНИЕ", "РЕЗЮМЕ", "ПОЛОЖЕНИЕ", "ИНСТРУКЦИЯ", "ДОКЛАД", "СЧЕТ", "СЧЁТ",
+    )
+    private val TITLE_RX = Regex("${WB}(${TITLE_WORDS.joinToString("|")})${WB}", RegexOption.IGNORE_CASE)
+    private val LETTERHEAD = Regex("^(ООО|АО|ПАО|ЗАО|ОАО|ИП|НКО|ГУП|МУП)${WB}", RegexOption.IGNORE_CASE)
+
+    /**
+     * The document's own title ("АКТ СВЕРКИ РАСЧЕТОВ", "Счет-фактура"): the best line among the first ten that names a
+     * document, is short, and is not a letterhead. Higher lines and all-capitals score better, since titles are centred and bold.
+     */
+    fun documentTitle(lines: List<String>): String? {
+        var best: Pair<Int, String>? = null
+        for ((i, raw) in lines.take(10).withIndex()) {
+            val t = raw.trim()
+            val letters = t.count { it.isLetter() }
+            val words = t.split(Regex("\\s+")).size
+            if (letters < 3 || t.length > 90 || words > 8) continue
+            if (t.count { it.isDigit() } > letters / 2) continue
+            if (LETTERHEAD.containsMatchIn(t) || !TITLE_RX.containsMatchIn(t)) continue
+            val upper = t.filter { it.isLetter() }.all { it.isUpperCase() }
+            val score = 10 + (if (upper) 3 else 0) + (if (words <= 4) 2 else 0) - i
+            if (best == null || score > best.first) best = score to sentence(t)
+        }
+        return best?.second
+    }
+
     private fun generic(lines: List<String>, all: String, today: LocalDate): Result {
         val head = lines.firstOrNull { l -> l.split(Regex("\\s+")).count { w -> w.count { it.isLetter() } >= 3 } >= 1 && l.length <= 80 }
         val ds = dates(all)
         val holder = person(lines, all)
         return Result(
-            kind = null, title = head?.let { sentence(it) } ?: "",
+            kind = null, title = documentTitle(lines) ?: head?.let { sentence(it) } ?: "",
             number = NUMBER.find(all)?.groupValues?.get(1)?.trimEnd('.') ?: "",
             holder = holder, counterparty = org(all) ?: "",
             date = ds.firstOrNull { !it.isAfter(today) }?.toString(),
@@ -424,10 +470,11 @@ object DocParse {
     /** A person's full name: after ФИО/Владелец/Заказчик, or any "Surname Name Patronymic". */
     private fun person(lines: List<String>, all: String): String {
         for (lab in listOf("ф.и.о.", "фио", "владелец", "заказчик", "плательщик", "покупатель", "застрахованное лицо")) {
-            labelValue(lines, lab)?.let { v -> (FIO_NOM.find(v) ?: FIO_UP.find(v) ?: FIO.find(v))?.let { return it.groupValues.drop(1).joinToString(" ") { w -> nameWord(w) } } }
+            labelValue(lines, lab)?.let { v ->
+                (fioOf(FIO_NOM.find(v)) ?: fioOf(FIO_UP.find(v)) ?: fioOf(FIO.find(v)))?.let { return it }
+            }
         }
-        val m = FIO_NOM.find(all) ?: FIO_UP.find(all) ?: FIO.find(all) ?: return ""
-        return m.groupValues.drop(1).joinToString(" ") { nameWord(it) }
+        return fioOf(FIO_NOM.find(all)) ?: fioOf(FIO_UP.find(all)) ?: fioOf(FIO.find(all)) ?: ""
     }
 
     private fun short(full: String): String? {
@@ -437,7 +484,34 @@ object DocParse {
     }
 
     /** The first Cyrillic word of a field ("ПЕТРОВА 45" → "Петрова"). */
-    private fun firstName(s: String): String? = s.split(Regex("\\s+")).firstOrNull { w -> w.count { it.isLetter() } >= 2 && cyr(w) }?.let(::nameWord)
+    private fun firstName(s: String): String? = s.split(Regex("\\s+")).firstOrNull { w -> w.count { it.isLetter() } >= 2 && cyr(w) && plausibleName(w) }?.let(::nameWord)
+
+    /**
+     * Does a word look like a name? Letters only, a vowel, no long run of consonants, one script, and no capital
+     * inside a word ("ФеМиЛиЯ" is a misread). OCR soup such as "ЬЫЪЭХЮ" or "Пetrov" fails here, so it is not written to a field.
+     */
+    fun plausibleName(w: String): Boolean {
+        val core = w.trim('.', ',', ':')
+        if (core.length !in 2..25) return false
+        if (!core.all { it.isLetter() || it == '-' }) return false
+        val letters = core.filter { it.isLetter() }
+        if (letters.none { it in NAME_VOWELS }) return false
+        if (letters.first() in "ЬЪЫьъы") return false   // no Russian name starts with a sign or Ы
+        if (Regex("[^аеёиоуыэюяaeiouy\\-]{5,}", RegexOption.IGNORE_CASE).containsMatchIn(core)) return false
+        val cyrillic = letters.any { it in 'А'..'я' || it == 'Ё' || it == 'ё' }
+        val latin = letters.any { it in 'A'..'Z' || it in 'a'..'z' }
+        if (cyrillic && latin) return false
+        val allCaps = letters.all { it.isUpperCase() }
+        return allCaps || core.split('-').all { part -> part.drop(1).none { it.isUpperCase() } }
+    }
+
+    private const val NAME_VOWELS = "аеёиоуыэюяaeiouyАЕЁИОУЫЭЮЯAEIOUY"
+
+    /** A name from a FIO match, or null if any word of it is not plausible. */
+    private fun fioOf(m: MatchResult?): String? {
+        val g = m?.groupValues?.drop(1) ?: return null
+        return if (g.all(::plausibleName)) g.joinToString(" ") { nameWord(it) } else null
+    }
 
     private fun nameWord(s: String): String = s.trim().trim('.', ',', ':').split("-").joinToString("-") { w ->
         w.lowercase().replaceFirstChar { it.uppercase() }
