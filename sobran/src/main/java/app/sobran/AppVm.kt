@@ -7,6 +7,7 @@ import androidx.lifecycle.AndroidViewModel
 import app.sobran.data.Dates
 import app.sobran.data.Day
 import app.sobran.data.Habit
+import app.sobran.data.withHabits
 import app.sobran.data.Kind
 import app.sobran.data.Mission
 import app.sobran.data.RunningTimer
@@ -414,7 +415,12 @@ class AppVm(app: Application) : AndroidViewModel(app) {
     fun saveHabit(h0: Habit, at: Long? = null) = update { s ->
         val h = h0.copy(upd = at ?: ms())
         val i = s.habits.indexOfFirst { it.id == h.id }
-        s.copy(habits = if (i >= 0) s.habits.toMutableList().also { it[i] = h } else s.habits + h)
+        val next = when {
+            i >= 0 -> s.habits.toMutableList().also { it[i] = h }
+            h.subtasks != null -> listOf(h) + s.habits
+            else -> s.habits + h
+        }
+        s.withHabits(next, java.time.LocalDate.now().toString())
     }
 
     fun newHabit(): Habit {
@@ -423,7 +429,7 @@ class AppVm(app: Application) : AndroidViewModel(app) {
         return h
     }
 
-    fun deleteHabit(id: String) = update { s -> s.copy(habits = s.habits.filter { it.id != id }) }
+    fun deleteHabit(id: String) = update { s -> s.withHabits(s.habits.filter { it.id != id }, java.time.LocalDate.now().toString()) }
 
     fun moveHabit(id: String, delta: Int) = update { s ->
         val list = s.habits.toMutableList()

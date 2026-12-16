@@ -3,6 +3,10 @@
 package app.sobran.ui
 
 import app.sobran.data.L
+import app.sobran.data.Subtask
+import app.sobran.data.due
+import app.sobran.data.personalUltra
+import app.sobran.data.withCategoryMarks
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -353,10 +357,22 @@ fun DayEditor(eng: Engine, day: Day, r: DayResult, timer: (@Composable (Habit) -
         ChipChoice(DayType.entries.map { it.ru }, day.type.ordinal, { i ->
             onChange(day.copy(type = DayType.entries[i.coerceAtLeast(0)]))
         }, allowNone = false)
-        if (eng.anchors.isNotEmpty()) Text(L("Якоря", "Anchors"), style = MaterialTheme.typography.labelLarge, color = Palette.lime)
-        eng.anchors.forEach { h -> AnchorRow(h, day.marks[h.id], eng.anchorMet(h, d, day), timer) { m -> onChange(day.copy(marks = setMark(day.marks, h.id, m))) } }
-        if (eng.core.isNotEmpty()) Text(L("Задачи", "Tasks"), style = MaterialTheme.typography.labelLarge, color = Palette.violet)
-        eng.core.forEach { h ->
+        val active = eng.habitsOn(day.date)
+        val anchors = active.filter { it.type == HabitType.ANCHOR }
+        val core = active.filter { it.type == HabitType.CORE }
+        if (anchors.isNotEmpty()) Text(L("Якоря", "Anchors"), style = MaterialTheme.typography.labelLarge, color = Palette.lime)
+        anchors.forEach { h ->
+            if (h.subtasks != null) CategoryChecklist(h, day, onChange)
+            else AnchorRow(h, day.marks[h.id], eng.anchorMet(h, d, day), timer) { m ->
+                onChange(day.copy(marks = setMark(day.marks, h.id, m)))
+            }
+        }
+        if (core.isNotEmpty()) Text(L("Задачи", "Tasks"), style = MaterialTheme.typography.labelLarge, color = Palette.violet)
+        core.forEach { h ->
+            if (h.subtasks != null) {
+                CategoryChecklist(h, day, onChange)
+                return@forEach
+            }
             val need = day.type != DayType.LIGHT || h.lightOk
             HabitCheck(h.name + if (!need) L(" (не нужно сегодня)", " (not needed today)") else "", day.marks[h.id] == Mark.DONE, { timer?.invoke(h) }) { c ->
                 onChange(day.copy(marks = setMark(day.marks, h.id, if (c) Mark.DONE else null)))
@@ -750,7 +766,7 @@ fun DayScreen(vm: AppVm, store: Store, date: String) {
                             (eng.planned(d, day)?.let { L(" из ${it} по плану", " of $it planned") } ?: ""),
                         color = Palette.violet, fontWeight = FontWeight.SemiBold,
                     )
-                    eng.habits.filter { (day.taskMin[it.id] ?: 0) > 0 }.forEach { h ->
+                    eng.habitsOn(day.date).filter { (day.taskMin[it.id] ?: 0) > 0 }.forEach { h ->
                         Text("• ${h.name}: " + L("${day.taskMin[h.id]} мин", "${day.taskMin[h.id]} min") + if (h.minutes > 0) " / ${h.minutes}" else "")
                     }
                     if (day.sessions.isEmpty()) {
@@ -912,19 +928,21 @@ private fun TrajectoryCard(eng: Engine, store: Store) {
     val focus = week.sumOf { eng.day(it)?.focusMin ?: 0 }
     val plan = week.sumOf { eng.planned(it, eng.day(it)) ?: 0 }
     // which task is most often undone on red / blue days (last 30 days)
-    val blame = eng.habits.associateWith { 0 }.toMutableMap()
+    val blame = mutableMapOf<String, Int>()
+    val names = mutableMapOf<String, String>()
     (0 until 30).map { today.minusDays(it.toLong()) }.forEach { d ->
         val c = eng.result(d).final
         if (c == Colour.RED || c == Colour.BLUE) {
             val day = eng.day(d)
-            eng.habits.forEach { h ->
+            eng.habitsOn(d.toString()).forEach { h ->
                 if (day?.type == DayType.LIGHT && !h.lightOk) return@forEach
+                names.putIfAbsent(h.id, h.name)
                 val m = day?.marks?.get(h.id)
-                if (m != Mark.DONE && m != Mark.REST) blame[h] = (blame[h] ?: 0) + if (c == Colour.RED) 2 else 1
+                if (m != Mark.DONE && m != Mark.REST) blame[h.id] = (blame[h.id] ?: 0) + if (c == Colour.RED) 2 else 1
             }
         }
     }
-    val worst = blame.entries.filter { it.value > 0 }.maxByOrNull { it.value }?.key
+    val worst = blame.maxByOrNull { it.value }?.key?.let { names[it] }
     val cur = store.missions.firstOrNull { it.start <= today.toString() && today.toString() < it.end }
     Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -936,7 +954,7 @@ private fun TrajectoryCard(eng: Engine, store: Store) {
                     "${eng.t.focusName}, 7 days: ${focus / 60} h ${focus % 60} min of the ${plan / 60} h ${plan % 60} min minimum"),
                 color = if (focus >= plan) Palette.green else Palette.orange,
             )
-            worst?.let { Text(L("Чаще всего тянет вниз: ${it.name}", "Pulls days down most: ${it.name}")) }
+            worst?.let { Text(L("Чаще всего тянет вниз: $it", "Pulls days down most: $it")) }
             cur?.let { m ->
                 val len = java.time.temporal.ChronoUnit.DAYS.between(LocalDate.parse(m.start), LocalDate.parse(m.end)).coerceAtLeast(1)
                 val gone = (java.time.temporal.ChronoUnit.DAYS.between(LocalDate.parse(m.start), today) + 1).coerceIn(1, len)
@@ -1011,6 +1029,16 @@ fun HabitsScreen(vm: AppVm, store: Store) {
                 style = MaterialTheme.typography.bodySmall,
             )
         }
+        if (personalUltra) item {
+            var name by remember { mutableStateOf("") }
+            TextIn(L("Название категории", "Category name"), name, { name = it })
+            OutlinedButton(enabled = name.isNotBlank(), onClick = {
+                vm.saveHabit(Habit("category_" + java.util.UUID.randomUUID(), name.trim(), subtasks = emptyList()))
+                name = ""
+            }) { Text(L("Добавить категорию", "Add category")) }
+            Text(L("Изменения действуют с сегодняшнего дня.", "Changes apply from today onward."),
+                style = MaterialTheme.typography.bodySmall)
+        }
         items(store.habits, key = { it.id }) { h ->
             Card(shape = RoundedCornerShape(20.dp)) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1024,10 +1052,14 @@ fun HabitsScreen(vm: AppVm, store: Store) {
                     ChipChoice(listOf(L("Якорь", "Anchor"), L("Задача", "Task")), h.type.ordinal, { i ->
                         vm.saveHabit(h.copy(type = if (i == 0) HabitType.ANCHOR else HabitType.CORE))
                     }, allowNone = false)
-                    IntIn(L("Таймер, мин (0 — без таймера)", "Timer, min (0 = no timer)"), h.minutes, { vm.saveHabit(h.copy(minutes = it.coerceIn(0, 600))) }, Modifier.fillMaxWidth())
-                    SwitchRow(L("Время идёт в фокус", "Time counts as focus"), h.countsFocus) { vm.saveHabit(h.copy(countsFocus = it)) }
+                    if (personalUltra && h.subtasks != null) {
+                        CategoryTasks(h) { vm.saveHabit(it) }
+                    } else {
+                        IntIn(L("Таймер, мин (0 — без таймера)", "Timer, min (0 = no timer)"), h.minutes, { vm.saveHabit(h.copy(minutes = it.coerceIn(0, 600))) }, Modifier.fillMaxWidth())
+                        SwitchRow(L("Время идёт в фокус", "Time counts as focus"), h.countsFocus) { vm.saveHabit(h.copy(countsFocus = it)) }
+                    }
                     if (h.type == HabitType.ANCHOR) {
-                        SwitchRow(L("Можно «Отдых» (как у спорта)", "«Rest» allowed (like sport)"), h.allowRest) { vm.saveHabit(h.copy(allowRest = it)) }
+                        if (h.subtasks == null) SwitchRow(L("Можно «Отдых» (как у спорта)", "«Rest» allowed (like sport)"), h.allowRest) { vm.saveHabit(h.copy(allowRest = it)) }
                     } else {
                         SwitchRow(L("Нужно и в лёгкий день", "Also needed on a light day"), h.lightOk) { vm.saveHabit(h.copy(lightOk = it)) }
                     }
@@ -1044,7 +1076,7 @@ fun HabitsScreen(vm: AppVm, store: Store) {
         AlertDialog(
             onDismissRequest = { deleting = null },
             title = { Text(L("Удалить «${h.name}»?", "Delete «${h.name}»?")) },
-            text = { Text(L("Отметки этой привычки в прошлых днях перестанут учитываться. Чтобы сохранить историю, поставьте её на паузу.", "Past marks of this habit will stop counting. To keep the history, pause it instead.")) },
+            text = { Text(if (personalUltra) L("Прошлые дни не изменятся.", "Previous days will keep their marks.") else L("Отметки этой привычки в прошлых днях перестанут учитываться. Чтобы сохранить историю, поставьте её на паузу.", "Past marks of this habit will stop counting. To keep the history, pause it instead.")) },
             confirmButton = { TextButton(onClick = { vm.deleteHabit(h.id); deleting = null }) { Text(L("Удалить", "Delete")) } },
             dismissButton = { TextButton(onClick = { deleting = null }) { Text(L("Отмена", "Cancel")) } },
         )
@@ -1107,4 +1139,51 @@ fun TrackerSettingsScreen(vm: AppVm, store: Store) {
         item { TextIn(L("Например: Без сигарет, Без сахара", "For example: No cigarettes, No sugar"), t.freeLabel, { vm.setTracker(t.copy(freeLabel = it.take(20))) }) }
         item { DateIn(L("С какого дня", "Since"), t.freeSince, { vm.setTracker(t.copy(freeSince = it)) }) }
     }
+}
+
+@Composable
+private fun CategoryChecklist(h: Habit, day: Day, onChange: (Day) -> Unit) {
+    val due = h.due(day.date)
+    val done = due.count { day.marks[it.id] == Mark.DONE }
+    val optional = h.type == HabitType.CORE && day.type == DayType.LIGHT && !h.lightOk
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text("${h.name} · $done/${due.size}" + if (optional) L(" (не нужно сегодня)", " (optional today)") else "",
+            fontWeight = FontWeight.Bold)
+        due.forEach { task ->
+            HabitCheck(task.name, day.marks[task.id] == Mark.DONE, {}) { checked ->
+                val marks = setMark(day.marks, task.id, if (checked) Mark.DONE else null)
+                onChange(day.copy(marks = marks).withCategoryMarks(listOf(h)))
+            }
+        }
+    }
+}
+
+@Composable
+private fun CategoryTasks(h: Habit, save: (Habit) -> Unit) {
+    var name by remember(h.id) { mutableStateOf("") }
+    var repeat by remember(h.id) { mutableStateOf(true) }
+    val today = LocalDate.now().toString()
+    val tasks = h.subtasks.orEmpty().filter { it.date == null || it.date >= today }
+    Text(L("Категория выполнена, когда отмечены все задачи дня.",
+        "Check every task due that day to complete the category."), style = MaterialTheme.typography.bodySmall)
+    tasks.forEach { task ->
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(task.name)
+                Text(task.date ?: L("Каждый день", "Every day"), style = MaterialTheme.typography.labelSmall)
+            }
+            TextButton(onClick = { save(h.copy(subtasks = tasks - task)) }) {
+                Text(L("Убрать", "Remove"))
+            }
+        }
+    }
+    TextIn(L("Новая задача", "New task"), name, { name = it })
+    ChipChoice(listOf(L("Каждый день", "Every day"), L("Только сегодня", "Today only")),
+        if (repeat) 0 else 1, { repeat = it == 0 }, allowNone = false)
+    OutlinedButton(enabled = name.isNotBlank(), onClick = {
+        val task = Subtask(java.util.UUID.randomUUID().toString(), name.trim(),
+            if (repeat) null else LocalDate.now().toString())
+        save(h.copy(subtasks = tasks + task))
+        name = ""
+    }) { Text(L("Добавить задачу", "Add task")) }
 }

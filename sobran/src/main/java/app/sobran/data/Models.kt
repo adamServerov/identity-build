@@ -136,6 +136,7 @@ data class Store(
     val settings: Settings = Settings(),
     // ----- tracker -----
     val habits: List<Habit> = Defaults.habits,
+    val habitHistory: Map<String, List<Habit>> = emptyMap(),
     val days: List<Day> = emptyList(),
     val missions: List<Mission> = emptyList(),
     val rules: List<String> = Defaults.rules,

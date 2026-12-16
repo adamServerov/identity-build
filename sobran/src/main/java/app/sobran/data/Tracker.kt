@@ -24,6 +24,7 @@ data class Habit(
     val countsFocus: Boolean = false,
     /** When this was last edited, epoch ms (newest edit wins when the computer syncs). */
     val upd: Long = 0,
+    val subtasks: List<Subtask>? = null,
 )
 
 @Serializable
@@ -160,15 +161,28 @@ data class HabitRate(val habit: Habit, val last7: Double?, val prev7: Double?)
 /** The day-scoring rules, generalised from the original spreadsheet. */
 class Engine(val store: Store, val today: LocalDate = LocalDate.now()) {
     val t = store.tracker
-    val habits = store.habits.filter { !it.archived }
+    private val history = if (personalUltra) java.util.TreeMap(store.habitHistory) else null
+    fun habitsOn(date: String): List<Habit> {
+        val rules = history?.higherEntry(date)?.value ?: store.habits
+        return rules.filter { !it.archived && (it.subtasks == null || personalUltra && it.due(date).isNotEmpty()) }
+    }
+
+    private fun anchorsOn(date: String) = habitsOn(date).filter { it.type == HabitType.ANCHOR }
+    val habits = habitsOn(today.toString())
     val anchors = habits.filter { it.type == HabitType.ANCHOR }
     val core = habits.filter { it.type == HabitType.CORE }
-    private val byDate: Map<LocalDate, Day> = store.days.associateBy { LocalDate.parse(it.date) }
+    private val days = if (personalUltra) store.days.map { it.withCategoryMarks(habitsOn(it.date)) } else store.days
+    private val byDate = days.associateBy { LocalDate.parse(it.date) }
 
-    fun opened(d: Day?): Boolean = d != null && (d.type == DayType.NEUTRAL || anchors.any { d.marks[it.id] != null } ||
-        (anchors.isEmpty() && d.marks.isNotEmpty()))
+    fun opened(d: Day?): Boolean {
+        if (d == null) return false
+        val required = anchorsOn(d.date)
+        return d.type == DayType.NEUTRAL || required.any { d.marks[it.id] != null } ||
+            (required.isEmpty() && d.marks.isNotEmpty()) ||
+            required.any { h -> h.due(d.date).any { d.marks[it.id] == Mark.DONE } }
+    }
 
-    val latest: LocalDate? = store.days.filter { opened(it) }.maxOfOrNull { LocalDate.parse(it.date) }
+    val latest: LocalDate? = days.filter { opened(it) }.maxOfOrNull { LocalDate.parse(it.date) }
     val start: LocalDate = t.trackStart?.let { Dates.parse(it) } ?: store.days.minOfOrNull { LocalDate.parse(it.date) } ?: today
     val lastDate: LocalDate = if (latest != null && latest.isAfter(today)) latest else today
 
@@ -188,6 +202,7 @@ class Engine(val store: Store, val today: LocalDate = LocalDate.now()) {
 
     fun left(day: Day?): Int? {
         if (!opened(day) || day == null || day.type == DayType.NEUTRAL) return null
+        val core = habitsOn(day.date).filter { it.type == HabitType.CORE }
         val need = if (day.type == DayType.LIGHT) core.filter { it.lightOk } else core
         return need.count { day.marks[it.id] != Mark.DONE }
     }
@@ -202,6 +217,7 @@ class Engine(val store: Store, val today: LocalDate = LocalDate.now()) {
 
     fun rawStatus(d: LocalDate): Colour = raw.getOrPut(d) {
         val day = byDate[d]
+        val anchors = anchorsOn(d.toString())
         when {
             day != null && day.type == DayType.NEUTRAL -> Colour.NEUTRAL
             !opened(day) -> if (latest != null && d.isBefore(latest) && !d.isBefore(start)) Colour.MISSING else Colour.OPEN
@@ -224,12 +240,21 @@ class Engine(val store: Store, val today: LocalDate = LocalDate.now()) {
         }
     }
 
+    // A Green next day can upgrade a Blue day. At a rule boundary, check
+    // eligibility with the earlier rules so changing anchors cannot undo it.
+    private fun greenForBonus(next: LocalDate): Boolean {
+        val prior = history?.get(next.toString()) ?: return rawStatus(next) == Colour.GREEN
+        val week = (0L..6L).mapNotNull { byDate[next.minusDays(it)] }
+        val before = store.copy(habits = prior, habitHistory = emptyMap(), days = week)
+        return Engine(before, today).rawStatus(next) == Colour.GREEN
+    }
+
     fun result(d: LocalDate): DayResult = results.getOrPut(d) {
         val day = byDate[d]
         val st = rawStatus(d)
         val l = left(day)
         val b = breaches(day)
-        val fin = if (st == Colour.BLUE && l == 1 && rawStatus(d.plusDays(1)) == Colour.GREEN &&
+        val fin = if (st == Colour.BLUE && l == 1 && greenForBonus(d.plusDays(1)) &&
             !(b > 0 && t.breachMode == BreachMode.CAP_AT_BLUE)) Colour.GREEN_R else st
         DayResult(d, day, l, b, st, fin, why(d, day, st, fin, l ?: 0, b), planned(d, day))
     }
@@ -242,7 +267,7 @@ class Engine(val store: Store, val today: LocalDate = LocalDate.now()) {
             Colour.NEUTRAL -> L("Нейтральный день", "Neutral day")
             Colour.MISSING -> L("Нет записи за этот день", "No entry for this day")
             else -> {
-                val missed = anchors.filter { !anchorMet(it, d, day) }
+                val missed = anchorsOn(d.toString()).filter { !anchorMet(it, d, day) }
                 val breach = buildList {
                     if (day != null && t.phoneLimit > 0 && day.phoneMin > t.phoneLimit) add(L("телефон ${day.phoneMin} > ${t.phoneLimit} мин", "phone ${day.phoneMin} > ${t.phoneLimit} min"))
                     if (day?.breach == true) add(L("отмечено вручную", "marked by hand"))
@@ -350,12 +375,15 @@ class Engine(val store: Store, val today: LocalDate = LocalDate.now()) {
 
     fun habitRates(): List<HabitRate> {
         val l = latest ?: return emptyList()
-        fun window(lo: LocalDate, hi: LocalDate) = store.days.filter {
+        fun window(lo: LocalDate, hi: LocalDate) = days.filter {
             val d = LocalDate.parse(it.date); d.isAfter(lo) && !d.isAfter(hi) && opened(it) && it.type != DayType.NEUTRAL
         }
         val w1 = window(l.minusDays(7), l)
         val w2 = window(l.minusDays(14), l.minusDays(7))
-        fun rate(w: List<Day>, h: Habit): Double? = if (w.isEmpty()) null else w.count { it.marks[h.id] == Mark.DONE }.toDouble() / w.size
+        fun rate(w: List<Day>, h: Habit): Double? {
+            val due = w.filter { day -> habitsOn(day.date).any { it.id == h.id } }
+            return if (due.isEmpty()) null else due.count { it.marks[h.id] == Mark.DONE }.toDouble() / due.size
+        }
         return habits.map { HabitRate(it, rate(w1, it), rate(w2, it)) }
     }
 
