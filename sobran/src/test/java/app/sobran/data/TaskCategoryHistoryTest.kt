@@ -54,4 +54,21 @@ class TaskCategoryHistoryTest {
         assertTrue(task.activeOn(jan2))
         assertFalse(task.activeOn(LocalDate.parse("2026-01-03")))
     }
+    @Test fun coreCategoryCountsCompleteOnlyWhenEverySubtaskIsDone() {
+        val category = TaskCategory("home", "Home", HabitType.CORE)
+        val a = Habit("a", "A", categoryId = "home", since = "2026-01-01", lightOk = true)
+        val b = Habit("b", "B", categoryId = "home", since = "2026-01-01", lightOk = true)
+        val store = Store(
+            taskCategories = listOf(category),
+            habits = listOf(a, b),
+            tracker = TrackerSettings(trackStart = "2026-01-01"),
+            days = listOf(
+                Day("2026-01-01", marks = mapOf("a" to Mark.DONE)),
+            ),
+        )
+        val engine = Engine(store, LocalDate.parse("2026-01-02"))
+        assertEquals(1, engine.left(engine.day(jan1)))
+        assertEquals(Colour.BLUE, engine.rawStatus(jan1))
+    }
+
 }
