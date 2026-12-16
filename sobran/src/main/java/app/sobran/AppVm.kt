@@ -464,7 +464,7 @@ class AppVm(app: Application) : AndroidViewModel(app) {
     fun newHabit(categoryId: String? = null, cadence: app.sobran.data.TaskCadence = app.sobran.data.TaskCadence.RECURRING): Habit {
         val type = categoryId?.let { id -> _store.value.taskCategories.firstOrNull { it.id == id }?.typeAt(java.time.LocalDate.now()) } ?: HabitType.CORE
         val h = Habit(id = "h_" + UUID.randomUUID().toString().take(8), name = L("Новая задача", "New task"),
-            type = type, since = Dates.today(), categoryId = categoryId, cadence = cadence)
+            type = type, since = Dates.today(), categoryId = categoryId, cadence = cadence, lightOk = categoryId != null)
         saveHabit(h)
         return h
     }
