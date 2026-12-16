@@ -1025,10 +1025,13 @@ function bindGraph(cv){
 }
 
 // ---------- helpers on data ----------
-const habits = () => S.habits.filter(h => !h.archived && (!h.since || h.since <= pcToday()) &&
-  (h.cadence !== 'ONE_OFF' || !h.completedOn || pcToday() <= h.completedOn))
-  .map(h => { const category = (S.taskCategories||[]).find(c => c.id === h.categoryId && !c.archived);
-    return {...h, type: category ? habitTypeAt(category) : habitTypeAt(h)}; });
+const habits = () => {
+  if (!C.personalUltra) return S.habits.filter(h => !h.archived);
+  return S.habits.filter(h => !h.archived && (!h.since || h.since <= pcToday()) &&
+    (h.cadence !== 'ONE_OFF' || !h.completedOn || pcToday() <= h.completedOn))
+    .map(h => { const category = (S.taskCategories||[]).find(c => c.id === h.categoryId && !c.archived);
+      return {...h, type: category ? habitTypeAt(category) : habitTypeAt(h)}; });
+};
 const dayOf = d => S.days.find(x => x.date === d) || {date:d, type:'NORMAL', marks:{}, focusMin:0, phoneMin:0, breach:false, note:''};
 function saveDay(d, patch){ const x = Object.assign({}, dayOf(d), patch); op({op:'saveDay', value:x}); }
 function setMark(d, hid, m){ const x = dayOf(d); const marks = Object.assign({}, x.marks); if (m) marks[hid] = m; else delete marks[hid]; saveDay(d, {marks}); }
@@ -1354,7 +1357,7 @@ function stats(){
 function settings(){
   const t = S.tracker;
   const hrow = h => `<tr><td class="sticky"><input data-k="h${h.id}" value="${esc(h.name)}" style="width:260px" onchange="saveHabit('${h.id}',{name:this.value})"></td>
-    <td><select ${h.categoryId?'disabled':''} onchange="saveHabit('${h.id}',{type:this.value})">${opts({ANCHOR:'Якорь',CORE:'Задача'},h.type)}</select></td>
+    <td><select ${C.personalUltra && h.categoryId?'disabled':''} onchange="saveHabit('${h.id}',{type:this.value})">${opts({ANCHOR:'Якорь',CORE:'Задача'},h.type)}</select></td>
     <td style="text-align:center"><input type="checkbox" ${h.allowRest?'checked':''} onchange="saveHabit('${h.id}',{allowRest:this.checked})"></td>
     <td style="text-align:center"><input type="checkbox" ${h.lightOk?'checked':''} onchange="saveHabit('${h.id}',{lightOk:this.checked})"></td>
     <td style="text-align:center"><input type="checkbox" ${h.archived?'checked':''} onchange="saveHabit('${h.id}',{archived:this.checked})"></td>
@@ -1381,6 +1384,7 @@ function pcToday(){ const d = new Date(); return d.getFullYear()+'-'+String(d.ge
 function habitTypeAt(h, date=pcToday()){ const changes = (h.typeChanges||[]).filter(x => x.effectiveFrom <= date).sort((a,b)=>a.effectiveFrom.localeCompare(b.effectiveFrom)); return changes.length ? changes[changes.length-1].type : h.type; }
 function saveHabit(id, patch){
   const h = S.habits.find(x => x.id === id); if (!h) return;
+  if (!C.personalUltra) { op({op:'saveHabit', value:Object.assign({}, h, patch)}); return; }
   if (Object.prototype.hasOwnProperty.call(patch, 'type')) {
     const today = pcToday(), current = habitTypeAt(h, today), changes = (h.typeChanges||[]).filter(x => x.effectiveFrom !== today);
     if (patch.type !== current) changes.push({effectiveFrom:today, type:patch.type});
