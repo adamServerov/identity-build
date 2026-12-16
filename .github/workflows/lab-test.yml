@@ -13,6 +13,8 @@ on:
       - 'sobran/src/main/java/app/sobran/data/Models.kt'
       - 'sobran/src/main/java/app/sobran/AppVm.kt'
       - 'sobran/src/main/java/app/sobran/ui/TrackerUi.kt'
+      - 'sobran/src/main/assets/pc/index.html'
+      - 'sobran/src/test/java/app/sobran/data/TaskCategoryHistoryTest.kt'
       - 'sobran/src/main/java/app/sobran/ui/LabUi.kt'
       - 'sobran/src/ultra/java/app/sobran/ultra/Edition.kt'
 
