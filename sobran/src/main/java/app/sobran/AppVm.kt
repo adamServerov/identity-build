@@ -424,12 +424,17 @@ class AppVm(app: Application) : AndroidViewModel(app) {
         val i = s.habits.indexOfFirst { it.id == h0.id }
         val old = s.habits.getOrNull(i)
         val h = if (old == null) h0.copy(since = h0.since ?: Dates.today(), upd = stamp)
-        else {
-            val changed = old.typeAt(java.time.LocalDate.now()) != h0.type
-            val history = if (changed) old.typeChanges.filterNot { it.effectiveFrom == Dates.today() } + app.sobran.data.HabitTypeChange(Dates.today(), h0.type) else old.typeChanges
-            h0.copy(type = if (changed) old.type else h0.type, typeChanges = history, since = old.since, upd = stamp)
-        }
+        else h0.copy(type = old.type, typeChanges = old.typeChanges, since = old.since, upd = stamp)
         s.copy(habits = if (i >= 0) s.habits.toMutableList().also { it[i] = h } else s.habits + h)
+    }
+
+    fun setHabitType(id: String, type: app.sobran.data.HabitType) = update { s ->
+        val today = Dates.today()
+        s.copy(habits = s.habits.map { h ->
+            if (h.id != id || h.typeAt(java.time.LocalDate.now()) == type) h
+            else h.copy(typeChanges = h.typeChanges.filterNot { it.effectiveFrom == today } +
+                app.sobran.data.HabitTypeChange(today, type), upd = ms())
+        })
     }
 
     fun saveTaskCategory(c0: app.sobran.data.TaskCategory, at: Long? = null) = update { s ->
@@ -437,12 +442,17 @@ class AppVm(app: Application) : AndroidViewModel(app) {
         val i = s.taskCategories.indexOfFirst { it.id == c0.id }
         val old = s.taskCategories.getOrNull(i)
         val c = if (old == null) c0.copy(since = c0.since ?: Dates.today(), upd = stamp)
-        else {
-            val changed = old.typeAt(java.time.LocalDate.now()) != c0.type
-            val history = if (changed) old.typeChanges.filterNot { it.effectiveFrom == Dates.today() } + app.sobran.data.HabitTypeChange(Dates.today(), c0.type) else old.typeChanges
-            c0.copy(type = if (changed) old.type else c0.type, typeChanges = history, since = old.since, upd = stamp)
-        }
+        else c0.copy(type = old.type, typeChanges = old.typeChanges, since = old.since, upd = stamp)
         s.copy(taskCategories = if (i >= 0) s.taskCategories.toMutableList().also { it[i] = c } else s.taskCategories + c)
+    }
+
+    fun setTaskCategoryType(id: String, type: app.sobran.data.HabitType) = update { s ->
+        val today = Dates.today()
+        s.copy(taskCategories = s.taskCategories.map { category ->
+            if (category.id != id || category.typeAt(java.time.LocalDate.now()) == type) category
+            else category.copy(typeChanges = category.typeChanges.filterNot { it.effectiveFrom == today } +
+                app.sobran.data.HabitTypeChange(today, type), upd = ms())
+        })
     }
 
     fun newTaskCategory(name: String, type: app.sobran.data.HabitType): app.sobran.data.TaskCategory {
