@@ -1086,7 +1086,7 @@ fun HabitsScreen(vm: AppVm, store: Store) {
                             
                         }
                         ChipChoice(listOf(L("Якорь", "Anchor"), L("Задача", "Core task")), category.typeAt(LocalDate.now()).ordinal, { i ->
-                            vm.saveTaskCategory(category.copy(type = if (i == 0) HabitType.ANCHOR else HabitType.CORE))
+                            vm.setTaskCategoryType(category.id, if (i == 0) HabitType.ANCHOR else HabitType.CORE)
                         }, allowNone = false)
                         subtasks.forEach { h ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1192,11 +1192,11 @@ private fun HabitSettingsCard(vm: AppVm, h: Habit, deleting: (Habit) -> Unit) {
                 }
             }
             ChipChoice(listOf(L("Якорь", "Anchor"), L("Задача", "Task")), h.typeAt(LocalDate.now()).ordinal, { i ->
-                vm.saveHabit(h.copy(type = if (i == 0) HabitType.ANCHOR else HabitType.CORE))
+                vm.setHabitType(h.id, if (i == 0) HabitType.ANCHOR else HabitType.CORE)
             }, allowNone = false)
             IntIn(L("Таймер, мин (0 — без таймера)", "Timer, min (0 = no timer)"), h.minutes, { vm.saveHabit(h.copy(minutes = it.coerceIn(0, 600))) }, Modifier.fillMaxWidth())
             SwitchRow(L("Время идёт в фокус", "Time counts as focus"), h.countsFocus) { vm.saveHabit(h.copy(countsFocus = it)) }
-            if (h.type == HabitType.ANCHOR) {
+            if (h.typeAt(LocalDate.now()) == HabitType.ANCHOR) {
                 SwitchRow(L("Можно «Отдых» (как у спорта)", "«Rest» allowed (like sport)"), h.allowRest) { vm.saveHabit(h.copy(allowRest = it)) }
             } else {
                 SwitchRow(L("Нужно и в лёгкий день", "Also needed on a light day"), h.lightOk) { vm.saveHabit(h.copy(lightOk = it)) }
