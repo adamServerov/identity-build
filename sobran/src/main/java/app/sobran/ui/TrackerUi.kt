@@ -1083,11 +1083,9 @@ fun HabitsScreen(vm: AppVm, store: Store) {
                                        "${subtasks.size} subtasks · all must be completed"),
                                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            IconButton(onClick = { vm.saveTaskCategory(category.copy(archived = true)) }) {
-                                Icon(Icons.Filled.Delete, contentDescription = L("Архивировать категорию", "Archive category"))
-                            }
+                            
                         }
-                        ChipChoice(listOf(L("Якорь", "Anchor"), L("Задача", "Core task")), category.type.ordinal, { i ->
+                        ChipChoice(listOf(L("Якорь", "Anchor"), L("Задача", "Core task")), category.typeAt(LocalDate.now()).ordinal, { i ->
                             vm.saveTaskCategory(category.copy(type = if (i == 0) HabitType.ANCHOR else HabitType.CORE))
                         }, allowNone = false)
                         subtasks.forEach { h ->
@@ -1193,7 +1191,7 @@ private fun HabitSettingsCard(vm: AppVm, h: Habit, deleting: (Habit) -> Unit) {
                     IconButton(onClick = { vm.moveHabit(h.id, 1) }) { Icon(Icons.Filled.KeyboardArrowDown, contentDescription = L("Ниже", "Down")) }
                 }
             }
-            ChipChoice(listOf(L("Якорь", "Anchor"), L("Задача", "Task")), h.type.ordinal, { i ->
+            ChipChoice(listOf(L("Якорь", "Anchor"), L("Задача", "Task")), h.typeAt(LocalDate.now()).ordinal, { i ->
                 vm.saveHabit(h.copy(type = if (i == 0) HabitType.ANCHOR else HabitType.CORE))
             }, allowNone = false)
             IntIn(L("Таймер, мин (0 — без таймера)", "Timer, min (0 = no timer)"), h.minutes, { vm.saveHabit(h.copy(minutes = it.coerceIn(0, 600))) }, Modifier.fillMaxWidth())
