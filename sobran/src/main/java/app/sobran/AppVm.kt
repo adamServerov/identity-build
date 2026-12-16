@@ -185,7 +185,15 @@ class AppVm(app: Application) : AndroidViewModel(app) {
         val d = d0.copy(upd = at ?: ms())
         val tr = if (s.tracker.trackStart == null) s.tracker.copy(trackStart = d.date) else s.tracker
         val old = s.days.firstOrNull { it.date == d.date } ?: Day(d.date)
-        s.copy(days = s.days.filter { it.date != d.date } + creditTicked(old, d, s.habits), tracker = tr)
+        val dayHabits = s.habits.map { h ->
+            if (h.cadence != app.sobran.data.TaskCadence.ONE_OFF) h
+            else when {
+                d.marks[h.id] == Mark.DONE && h.completedOn == null -> h.copy(completedOn = d.date, upd = at ?: ms())
+                d.marks[h.id] != Mark.DONE && h.completedOn == d.date -> h.copy(completedOn = null, upd = at ?: ms())
+                else -> h
+            }
+        }
+        s.copy(habits = dayHabits, days = s.days.filter { it.date != d.date } + creditTicked(old, d, s.habits), tracker = tr)
     }
 
     /**
@@ -412,13 +420,41 @@ class AppVm(app: Application) : AndroidViewModel(app) {
 
 
     fun saveHabit(h0: Habit, at: Long? = null) = update { s ->
-        val h = h0.copy(upd = at ?: ms())
-        val i = s.habits.indexOfFirst { it.id == h.id }
+        val stamp = at ?: ms()
+        val i = s.habits.indexOfFirst { it.id == h0.id }
+        val old = s.habits.getOrNull(i)
+        val h = if (old == null) h0.copy(since = h0.since ?: Dates.today(), upd = stamp)
+        else {
+            val changed = old.type != h0.type
+            val history = if (changed) old.typeChanges + app.sobran.data.HabitTypeChange(Dates.today(), h0.type) else old.typeChanges
+            h0.copy(type = if (changed) old.type else h0.type, typeChanges = history, since = old.since, upd = stamp)
+        }
         s.copy(habits = if (i >= 0) s.habits.toMutableList().also { it[i] = h } else s.habits + h)
     }
 
-    fun newHabit(): Habit {
-        val h = Habit(id = "h_" + UUID.randomUUID().toString().take(8), name = L("Новая привычка", "New habit"))
+    fun saveTaskCategory(c0: app.sobran.data.TaskCategory, at: Long? = null) = update { s ->
+        val stamp = at ?: ms()
+        val i = s.taskCategories.indexOfFirst { it.id == c0.id }
+        val old = s.taskCategories.getOrNull(i)
+        val c = if (old == null) c0.copy(since = c0.since ?: Dates.today(), upd = stamp)
+        else {
+            val changed = old.type != c0.type
+            val history = if (changed) old.typeChanges + app.sobran.data.HabitTypeChange(Dates.today(), c0.type) else old.typeChanges
+            c0.copy(type = if (changed) old.type else c0.type, typeChanges = history, since = old.since, upd = stamp)
+        }
+        s.copy(taskCategories = if (i >= 0) s.taskCategories.toMutableList().also { it[i] = c } else s.taskCategories + c)
+    }
+
+    fun newTaskCategory(name: String, type: app.sobran.data.HabitType): app.sobran.data.TaskCategory {
+        val c = app.sobran.data.TaskCategory(UUID.randomUUID().toString(), name.trim(), type, since = Dates.today())
+        saveTaskCategory(c)
+        return c
+    }
+
+    fun newHabit(categoryId: String? = null, cadence: app.sobran.data.TaskCadence = app.sobran.data.TaskCadence.RECURRING): Habit {
+        val type = categoryId?.let { id -> _store.value.taskCategories.firstOrNull { it.id == id }?.type } ?: HabitType.CORE
+        val h = Habit(id = "h_" + UUID.randomUUID().toString().take(8), name = L("Новая задача", "New task"),
+            type = type, since = Dates.today(), categoryId = categoryId, cadence = cadence)
         saveHabit(h)
         return h
     }
