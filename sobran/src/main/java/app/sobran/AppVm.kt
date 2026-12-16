@@ -424,15 +424,19 @@ class AppVm(app: Application) : AndroidViewModel(app) {
         val stamp = at ?: ms()
         val i = s.habits.indexOfFirst { it.id == h0.id }
         val old = s.habits.getOrNull(i)
-        val h = if (old == null) h0.copy(since = h0.since ?: Dates.today(), upd = stamp)
-        else h0.copy(type = old.type, typeChanges = if (h0.typeChanges != old.typeChanges) h0.typeChanges else old.typeChanges, since = old.since, upd = stamp)
+        val personalUltra = app.sobran.BuildConfig.PERSONAL && app.sobran.BuildConfig.ULTRA
+        val h = if (old == null) h0.copy(since = if (personalUltra) h0.since ?: Dates.today() else h0.since, upd = stamp)
+        else h0.copy(type = old.type, typeChanges = if (personalUltra && h0.typeChanges != old.typeChanges) h0.typeChanges else old.typeChanges, since = old.since, upd = stamp)
         s.copy(habits = if (i >= 0) s.habits.toMutableList().also { it[i] = h } else s.habits + h)
     }
 
     fun setHabitType(id: String, type: app.sobran.data.HabitType) = update { s ->
         val today = Dates.today()
+        val personalUltra = app.sobran.BuildConfig.PERSONAL && app.sobran.BuildConfig.ULTRA
         s.copy(habits = s.habits.map { h ->
-            if (h.id != id || h.typeAt(java.time.LocalDate.now()) == type) h
+            if (h.id != id) h
+            else if (!personalUltra) h.copy(type = type, upd = ms())
+            else if (h.typeAt(java.time.LocalDate.now()) == type) h
             else h.copy(typeChanges = h.typeChanges.filterNot { it.effectiveFrom == today } +
                 app.sobran.data.HabitTypeChange(today, type), upd = ms())
         })
@@ -449,8 +453,11 @@ class AppVm(app: Application) : AndroidViewModel(app) {
 
     fun setTaskCategoryType(id: String, type: app.sobran.data.HabitType) = update { s ->
         val today = Dates.today()
+        val personalUltra = app.sobran.BuildConfig.PERSONAL && app.sobran.BuildConfig.ULTRA
         s.copy(taskCategories = s.taskCategories.map { category ->
-            if (category.id != id || category.typeAt(java.time.LocalDate.now()) == type) category
+            if (category.id != id) category
+            else if (!personalUltra) category.copy(type = type, upd = ms())
+            else if (category.typeAt(java.time.LocalDate.now()) == type) category
             else category.copy(typeChanges = category.typeChanges.filterNot { it.effectiveFrom == today } +
                 app.sobran.data.HabitTypeChange(today, type), upd = ms())
         })
@@ -463,9 +470,10 @@ class AppVm(app: Application) : AndroidViewModel(app) {
     }
 
     fun newHabit(categoryId: String? = null, cadence: app.sobran.data.TaskCadence = app.sobran.data.TaskCadence.RECURRING): Habit {
+        val personalUltra = app.sobran.BuildConfig.PERSONAL && app.sobran.BuildConfig.ULTRA
         val type = categoryId?.let { id -> _store.value.taskCategories.firstOrNull { it.id == id }?.typeAt(java.time.LocalDate.now()) } ?: HabitType.CORE
         val h = Habit(id = "h_" + UUID.randomUUID().toString().take(8), name = L("Новая задача", "New task"),
-            type = type, since = Dates.today(), categoryId = categoryId, cadence = cadence, lightOk = categoryId != null)
+            type = type, since = if (personalUltra) Dates.today() else null, categoryId = categoryId, cadence = cadence, lightOk = categoryId != null)
         saveHabit(h)
         return h
     }
