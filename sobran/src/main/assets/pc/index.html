@@ -1351,7 +1351,7 @@ function stats(){
 function settings(){
   const t = S.tracker;
   const hrow = h => `<tr><td class="sticky"><input data-k="h${h.id}" value="${esc(h.name)}" style="width:260px" onchange="saveHabit('${h.id}',{name:this.value})"></td>
-    <td><select onchange="saveHabit('${h.id}',{type:this.value})">${opts({ANCHOR:'Якорь',CORE:'Задача'},h.type)}</select></td>
+    <td><select onchange="saveHabit('${h.id}',{type:this.value})">${opts({ANCHOR:'Якорь',CORE:'Задача'},habitTypeAt(h))}</select></td>
     <td style="text-align:center"><input type="checkbox" ${h.allowRest?'checked':''} onchange="saveHabit('${h.id}',{allowRest:this.checked})"></td>
     <td style="text-align:center"><input type="checkbox" ${h.lightOk?'checked':''} onchange="saveHabit('${h.id}',{lightOk:this.checked})"></td>
     <td style="text-align:center"><input type="checkbox" ${h.archived?'checked':''} onchange="saveHabit('${h.id}',{archived:this.checked})"></td>
@@ -1374,7 +1374,17 @@ function settings(){
       <div class="bar">${THEMES.map(([k,v]) => `<button class="btn ${k===THEME?'':'ghost'}" onclick="setTheme('${k}')">${v}</button>`).join('')}</div></div>
     <div id="deskSet"></div>`;
 }
-function saveHabit(id, patch){ const h = S.habits.find(x => x.id === id); op({op:'saveHabit', value: Object.assign({}, h, patch)}); }
+function pcToday(){ const d = new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function habitTypeAt(h, date=pcToday()){ const changes = (h.typeChanges||[]).filter(x => x.effectiveFrom <= date).sort((a,b)=>a.effectiveFrom.localeCompare(b.effectiveFrom)); return changes.length ? changes[changes.length-1].type : h.type; }
+function saveHabit(id, patch){
+  const h = S.habits.find(x => x.id === id); if (!h) return;
+  if (Object.prototype.hasOwnProperty.call(patch, 'type')) {
+    const today = pcToday(), current = habitTypeAt(h, today), changes = (h.typeChanges||[]).filter(x => x.effectiveFrom !== today);
+    if (patch.type !== current) changes.push({effectiveFrom:today, type:patch.type});
+    patch = {...patch, type:h.type, typeChanges:changes};
+  }
+  op({op:'saveHabit', value: Object.assign({}, h, patch)});
+}
 function setTracker(patch){ op({op:'setTracker', value: Object.assign({}, S.tracker, patch)}); }
 function setRule(i, v){ const r = S.rules.slice(); r[i] = v; op({op:'setRules', value:r}); }
 
