@@ -4,11 +4,15 @@ name: Sobran Ultra · мой (scan-and-fill test)
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches: [ main, sobran-ultra-moy-custom-task-categories ]
     paths:
       - '.github/smoke-lab.sh'
       - '.github/workflows/lab-test.yml'
       - 'sobran/src/main/java/app/sobran/data/DocParse.kt'
+      - 'sobran/src/main/java/app/sobran/data/Tracker.kt'
+      - 'sobran/src/main/java/app/sobran/data/Models.kt'
+      - 'sobran/src/main/java/app/sobran/AppVm.kt'
+      - 'sobran/src/main/java/app/sobran/ui/TrackerUi.kt'
       - 'sobran/src/main/java/app/sobran/ui/LabUi.kt'
       - 'sobran/src/ultra/java/app/sobran/ultra/Edition.kt'
 
@@ -30,6 +34,8 @@ jobs:
           mkdir -p sobran/src/ultra/assets/tessdata sobran/src/personalUltra/assets/tessdata
           for l in rus eng; do curl -sSL --retry 3 -o sobran/src/ultra/assets/tessdata/$l.traineddata https://github.com/tesseract-ocr/tessdata_fast/raw/main/$l.traineddata; done
           for l in rus eng; do curl -sSL --retry 3 -o sobran/src/personalUltra/assets/tessdata/$l.traineddata https://github.com/tesseract-ocr/tessdata/raw/main/$l.traineddata; done
+      - name: Unit tests for Sobran Ultra · мой
+        run: ./gradlew --no-daemon :sobran:testPersonalUltraDebugUnitTest
       - name: Build Sobran Ultra · мой
         run: ./gradlew --no-daemon :sobran:assemblePersonalUltraDebug
       - name: Enable KVM
