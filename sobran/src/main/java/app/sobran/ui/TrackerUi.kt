@@ -353,7 +353,7 @@ fun DayEditor(eng: Engine, day: Day, r: DayResult, timer: (@Composable (Habit) -
         ChipChoice(DayType.entries.map { it.ru }, day.type.ordinal, { i ->
             onChange(day.copy(type = DayType.entries[i.coerceAtLeast(0)]))
         }, allowNone = false)
-        val categories = eng.store.taskCategories.filter { !it.archived && it.since?.let { since -> runCatching { LocalDate.parse(since) }.getOrNull()?.isAfter(d) } != true }
+        val categories = if (app.sobran.BuildConfig.PERSONAL && app.sobran.BuildConfig.ULTRA) eng.store.taskCategories.filter { !it.archived && it.since?.let { since -> runCatching { LocalDate.parse(since) }.getOrNull()?.isAfter(d) } != true } else emptyList()
         var expanded by remember { mutableStateOf(emptySet<String>()) }
         val categoryIds = categories.map { it.id }.toSet()
         val standaloneAnchors = eng.anchors.filter { it.categoryId == null || it.categoryId !in categoryIds }
