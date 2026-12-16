@@ -226,7 +226,7 @@ class AppVm(app: Application) : AndroidViewModel(app) {
         return x
     }
 
-    fun clearDay(date: String) = update { s -> s.copy(days = s.days.filter { it.date != date }) }
+    fun clearDay(date: String) = update { s -> s.copy(days = s.days.filter { it.date != date }, habits = s.habits.map { h -> if (h.completedOn == date) h.copy(completedOn = null, upd = ms()) else h }) }
 
     fun setTracker(t: TrackerSettings) = update { s -> s.copy(tracker = t) }
 
