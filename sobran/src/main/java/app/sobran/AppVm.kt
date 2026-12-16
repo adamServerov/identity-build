@@ -425,8 +425,8 @@ class AppVm(app: Application) : AndroidViewModel(app) {
         val old = s.habits.getOrNull(i)
         val h = if (old == null) h0.copy(since = h0.since ?: Dates.today(), upd = stamp)
         else {
-            val changed = old.type != h0.type
-            val history = if (changed) old.typeChanges + app.sobran.data.HabitTypeChange(Dates.today(), h0.type) else old.typeChanges
+            val changed = old.typeAt(java.time.LocalDate.now()) != h0.type
+            val history = if (changed) old.typeChanges.filterNot { it.effectiveFrom == Dates.today() } + app.sobran.data.HabitTypeChange(Dates.today(), h0.type) else old.typeChanges
             h0.copy(type = if (changed) old.type else h0.type, typeChanges = history, since = old.since, upd = stamp)
         }
         s.copy(habits = if (i >= 0) s.habits.toMutableList().also { it[i] = h } else s.habits + h)
@@ -438,8 +438,8 @@ class AppVm(app: Application) : AndroidViewModel(app) {
         val old = s.taskCategories.getOrNull(i)
         val c = if (old == null) c0.copy(since = c0.since ?: Dates.today(), upd = stamp)
         else {
-            val changed = old.type != c0.type
-            val history = if (changed) old.typeChanges + app.sobran.data.HabitTypeChange(Dates.today(), c0.type) else old.typeChanges
+            val changed = old.typeAt(java.time.LocalDate.now()) != c0.type
+            val history = if (changed) old.typeChanges.filterNot { it.effectiveFrom == Dates.today() } + app.sobran.data.HabitTypeChange(Dates.today(), c0.type) else old.typeChanges
             c0.copy(type = if (changed) old.type else c0.type, typeChanges = history, since = old.since, upd = stamp)
         }
         s.copy(taskCategories = if (i >= 0) s.taskCategories.toMutableList().also { it[i] = c } else s.taskCategories + c)
@@ -452,7 +452,7 @@ class AppVm(app: Application) : AndroidViewModel(app) {
     }
 
     fun newHabit(categoryId: String? = null, cadence: app.sobran.data.TaskCadence = app.sobran.data.TaskCadence.RECURRING): Habit {
-        val type = categoryId?.let { id -> _store.value.taskCategories.firstOrNull { it.id == id }?.type } ?: HabitType.CORE
+        val type = categoryId?.let { id -> _store.value.taskCategories.firstOrNull { it.id == id }?.typeAt(java.time.LocalDate.now()) } ?: HabitType.CORE
         val h = Habit(id = "h_" + UUID.randomUUID().toString().take(8), name = L("Новая задача", "New task"),
             type = type, since = Dates.today(), categoryId = categoryId, cadence = cadence)
         saveHabit(h)
