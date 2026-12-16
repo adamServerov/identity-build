@@ -1025,7 +1025,10 @@ function bindGraph(cv){
 }
 
 // ---------- helpers on data ----------
-const habits = () => S.habits.filter(h => !h.archived);
+const habits = () => S.habits.filter(h => !h.archived && (!h.since || h.since <= pcToday()) &&
+  (h.cadence !== 'ONE_OFF' || !h.completedOn || pcToday() <= h.completedOn))
+  .map(h => { const category = (S.taskCategories||[]).find(c => c.id === h.categoryId && !c.archived);
+    return {...h, type: category ? habitTypeAt(category) : habitTypeAt(h)}; });
 const dayOf = d => S.days.find(x => x.date === d) || {date:d, type:'NORMAL', marks:{}, focusMin:0, phoneMin:0, breach:false, note:''};
 function saveDay(d, patch){ const x = Object.assign({}, dayOf(d), patch); op({op:'saveDay', value:x}); }
 function setMark(d, hid, m){ const x = dayOf(d); const marks = Object.assign({}, x.marks); if (m) marks[hid] = m; else delete marks[hid]; saveDay(d, {marks}); }
@@ -1351,7 +1354,7 @@ function stats(){
 function settings(){
   const t = S.tracker;
   const hrow = h => `<tr><td class="sticky"><input data-k="h${h.id}" value="${esc(h.name)}" style="width:260px" onchange="saveHabit('${h.id}',{name:this.value})"></td>
-    <td><select onchange="saveHabit('${h.id}',{type:this.value})">${opts({ANCHOR:'Якорь',CORE:'Задача'},habitTypeAt(h))}</select></td>
+    <td><select ${h.categoryId?'disabled':''} onchange="saveHabit('${h.id}',{type:this.value})">${opts({ANCHOR:'Якорь',CORE:'Задача'},h.type)}</select></td>
     <td style="text-align:center"><input type="checkbox" ${h.allowRest?'checked':''} onchange="saveHabit('${h.id}',{allowRest:this.checked})"></td>
     <td style="text-align:center"><input type="checkbox" ${h.lightOk?'checked':''} onchange="saveHabit('${h.id}',{lightOk:this.checked})"></td>
     <td style="text-align:center"><input type="checkbox" ${h.archived?'checked':''} onchange="saveHabit('${h.id}',{archived:this.checked})"></td>
@@ -1359,7 +1362,7 @@ function settings(){
   const num = (label, key, mul=1) => `<div class="field"><label>${label}</label><input type="number" data-k="t${key}" value="${Math.round((t[key]||0)*mul)}" onchange="setTracker({${key}:(+this.value||0)/${mul}})"></div>`;
   return `<div class="split" style="grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)">
     <div><h3 style="margin-top:0">Привычки</h3><div class="wrap" style="max-height:none"><table><thead><tr><th class="sticky">Название</th><th>Вид</th><th>Можно «Отдых»</th><th>В лёгкий день</th><th>На паузе</th><th></th></tr></thead>
-      <tbody>${S.habits.map(hrow).join('')}</tbody></table></div><button class="btn sm" style="margin-top:8px" onclick="op({op:'newHabit'})">+ привычка</button>
+      <tbody>${habits().map(hrow).join('')}</tbody></table></div><button class="btn sm" style="margin-top:8px" onclick="op({op:'newHabit'})">+ привычка</button>
       <h3>Правила</h3>${S.rules.map((r,i)=>`<div style="display:flex;gap:6px;margin:6px 0"><b style="color:var(--violet);width:22px">${i+1}.</b><textarea data-k="rule${i}" rows="2" style="flex:1;border-color:var(--line)" onchange="setRule(${i},this.value)">${esc(r)}</textarea><button class="btn danger sm" onclick="op({op:'setRules',value:S.rules.filter((_,j)=>j!==${i})})">✕</button></div>`).join('')}
       <button class="btn ghost sm" onclick="op({op:'setRules',value:S.rules.concat([''])})">+ правило</button></div>
     <div class="panel" style="position:static"><h3 style="margin-top:0">День и миссии</h3>
