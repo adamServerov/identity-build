@@ -204,13 +204,14 @@ data class HabitRate(val habit: Habit, val last7: Double?, val prev7: Double?)
 class Engine(val store: Store, val today: LocalDate = LocalDate.now()) {
     val t = store.tracker
     val habits = store.habits.filter { !it.archived }
-    private fun typeAt(h: Habit, date: LocalDate): HabitType = h.categoryId?.let { id ->
+    private val personalUltra = app.sobran.BuildConfig.PERSONAL && app.sobran.BuildConfig.ULTRA
+    private fun typeAt(h: Habit, date: LocalDate): HabitType = if (!personalUltra) h.type else h.categoryId?.let { id ->
         store.taskCategories.firstOrNull { it.id == id }?.typeAt(date)
     } ?: h.typeAt(date)
     val anchors = anchorsFor(today)
     val core = coreFor(today)
-    fun anchorsFor(date: LocalDate): List<Habit> = habits.filter { it.activeOn(date) && typeAt(it, date) == HabitType.ANCHOR }
-    fun coreFor(date: LocalDate): List<Habit> = habits.filter { it.activeOn(date) && typeAt(it, date) == HabitType.CORE }
+    fun anchorsFor(date: LocalDate): List<Habit> = habits.filter { (!personalUltra || it.activeOn(date)) && typeAt(it, date) == HabitType.ANCHOR }
+    fun coreFor(date: LocalDate): List<Habit> = habits.filter { (!personalUltra || it.activeOn(date)) && typeAt(it, date) == HabitType.CORE }
     private val byDate: Map<LocalDate, Day> = store.days.associateBy { LocalDate.parse(it.date) }
 
     fun opened(d: Day?): Boolean {
