@@ -353,13 +353,63 @@ fun DayEditor(eng: Engine, day: Day, r: DayResult, timer: (@Composable (Habit) -
         ChipChoice(DayType.entries.map { it.ru }, day.type.ordinal, { i ->
             onChange(day.copy(type = DayType.entries[i.coerceAtLeast(0)]))
         }, allowNone = false)
-        if (eng.anchors.isNotEmpty()) Text(L("Якоря", "Anchors"), style = MaterialTheme.typography.labelLarge, color = Palette.lime)
-        eng.anchors.forEach { h -> AnchorRow(h, day.marks[h.id], eng.anchorMet(h, d, day), timer) { m -> onChange(day.copy(marks = setMark(day.marks, h.id, m))) } }
-        if (eng.core.isNotEmpty()) Text(L("Задачи", "Tasks"), style = MaterialTheme.typography.labelLarge, color = Palette.violet)
-        eng.core.forEach { h ->
+        val categories = eng.store.taskCategories.filter { !it.archived && it.since?.let { since -> runCatching { LocalDate.parse(since) }.getOrNull()?.isAfter(d) } != true }
+        var expanded by remember { mutableStateOf(emptySet<String>()) }
+        val categoryIds = categories.map { it.id }.toSet()
+        val standaloneAnchors = eng.anchors.filter { it.categoryId == null || it.categoryId !in categoryIds }
+        val standaloneCore = eng.core.filter { it.categoryId == null || it.categoryId !in categoryIds }
+        if (standaloneAnchors.isNotEmpty() || categories.any { it.typeAt(d) == HabitType.ANCHOR }) {
+            Text(L("Якоря", "Anchors"), style = MaterialTheme.typography.labelLarge, color = Palette.lime)
+        }
+        standaloneAnchors.forEach { h -> AnchorRow(h, day.marks[h.id], eng.anchorMet(h, d, day), timer) { m ->
+            onChange(day.copy(marks = setMark(day.marks, h.id, m)))
+        } }
+        categories.forEach { category ->
+            val subtasks = eng.habits.filter { it.categoryId == category.id && it.activeOn(d) }
+            if (subtasks.isNotEmpty()) {
+                val isAnchor = category.typeAt(d) == HabitType.ANCHOR
+                val completed = if (isAnchor) subtasks.count { eng.anchorMet(it, d, day) }
+                    else subtasks.count { day.marks[it.id] == Mark.DONE }
+                val open = category.id in expanded
+                Card(Modifier.fillMaxWidth().clickable {
+                    expanded = if (open) expanded - category.id else expanded + category.id
+                }, shape = RoundedCornerShape(18.dp)) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(if (open) "⌄" else "›", fontSize = 20.sp, modifier = Modifier.padding(end = 8.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(category.name, fontWeight = FontWeight.Bold)
+                                Text(L("$completed из ${subtasks.size} подзадач", "$completed of ${subtasks.size} subtasks"),
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Text(if (isAnchor) L("ЯКОРЬ", "ANCHOR") else L("ЗАДАЧА", "TASK"),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (isAnchor) Palette.lime else Palette.violet)
+                        }
+                        if (open) {
+                            HorizontalDivider()
+                            subtasks.forEach { h ->
+                                if (isAnchor) AnchorRow(h, day.marks[h.id], eng.anchorMet(h, d, day), timer) { m ->
+                                    onChange(day.copy(marks = setMark(day.marks, h.id, m)))
+                                } else {
+                                    val need = day.type != DayType.LIGHT || h.lightOk
+                                    HabitCheck(h.name + if (!need) L(" (не нужно сегодня)", " (not needed today)") else "",
+                                        day.marks[h.id] == Mark.DONE, { timer?.invoke(h) }) { checked ->
+                                        val marks = setMark(day.marks, h.id, if (checked) Mark.DONE else null)
+                                        onChange(day.copy(marks = marks))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (standaloneCore.isNotEmpty()) Text(L("Задачи", "Tasks"), style = MaterialTheme.typography.labelLarge, color = Palette.violet)
+        standaloneCore.forEach { h ->
             val need = day.type != DayType.LIGHT || h.lightOk
-            HabitCheck(h.name + if (!need) L(" (не нужно сегодня)", " (not needed today)") else "", day.marks[h.id] == Mark.DONE, { timer?.invoke(h) }) { c ->
-                onChange(day.copy(marks = setMark(day.marks, h.id, if (c) Mark.DONE else null)))
+            HabitCheck(h.name + if (!need) L(" (не нужно сегодня)", " (not needed today)") else "", day.marks[h.id] == Mark.DONE, { timer?.invoke(h) }) { checked ->
+                onChange(day.copy(marks = setMark(day.marks, h.id, if (checked) Mark.DONE else null)))
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
