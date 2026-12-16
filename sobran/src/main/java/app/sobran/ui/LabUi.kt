@@ -83,22 +83,22 @@ object ScanFill {
     private fun toast(ctx: Context, s: String) = Toast.makeText(ctx, s, Toast.LENGTH_LONG).show()
 
     /** Reads [a] (just attached to the record) and fills the record's fields from what it says. */
-    fun readAndFill(vm: AppVm, context: Context, id: String, file: java.io.File, mime: String) {
+    fun readAndFill(vm: AppVm, context: Context, id: String, file: java.io.File, mime: String, passport: Boolean = false) {
         val ctx = context.applicationContext
         busy += id
         scope.launch {
             val t0 = System.currentTimeMillis()
-            val text = withContext(Dispatchers.Default) { runCatching { Ocr.recognize(ctx, file, mime, maxPages = Int.MAX_VALUE) }.getOrDefault("") }
+            val text = withContext(Dispatchers.Default) { runCatching { Ocr.recognize(ctx, file, mime, maxPages = Int.MAX_VALUE, passport = passport) }.getOrDefault("") }
             busy -= id
             val cur = vm.get(id) ?: return@launch
             if (text.isBlank()) { toast(ctx, L("Текст на скане не найден", "No text found on the scan")); return@launch }
-            fill(vm, cur.copy(ocr = listOf(cur.ocr, text).filter { it.isNotBlank() }.joinToString("\n\n")), text, ctx, System.currentTimeMillis() - t0)
+            fill(vm, cur.copy(ocr = listOf(cur.ocr, text).filter { it.isNotBlank() }.joinToString("\n\n")), text, ctx, System.currentTimeMillis() - t0, passport)
         }
     }
 
     /** Fills empty fields of [r] from [text] and saves. */
-    fun fill(vm: AppVm, r: Rec, text: String, ctx: Context, ms: Long? = null) {
-        val found = app.sobran.data.ScanFields.parse(text)
+    fun fill(vm: AppVm, r: Rec, text: String, ctx: Context, ms: Long? = null, passport: Boolean = false) {
+        val found = app.sobran.data.ScanFields.parse(text, passport = passport)
         val (n, keys) = DocParse.applyTo(r, found)
         vm.save(n)
         flash[r.id] = keys
@@ -133,16 +133,20 @@ fun Hl(recId: String, key: String, content: @Composable () -> Unit) {
 /** The big button at the top of a new record: scan a document and fill the form from it. */
 @Composable
 fun ScanFillCard(vm: AppVm, r: Rec) {
+    var passport by androidx.compose.runtime.saveable.rememberSaveable(r.id) { mutableStateOf(false) }
     val ctx = LocalContext.current
     val adders = rememberAdders { a ->
         val cur = vm.get(r.id) ?: return@rememberAdders
         ScanFill.skipRead += r.id
         vm.save(cur.copy(files = cur.files + a))
-        ScanFill.readAndFill(vm, ctx, r.id, Files.file(ctx, a.path), a.mime)
+        ScanFill.readAndFill(vm, ctx, r.id, Files.file(ctx, a.path), a.mime, passport)
     }
     val busy = r.id in ScanFill.busy
     Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SwitchRow(L("Паспорт РФ", "Russian passport"), passport) { if (!busy) passport = it }
+            if (passport) Text(L("Снимите разворот целиком, включая номер сбоку и две строки внизу.",
+                "Include both pages, the side number and both lines at the bottom."), style = MaterialTheme.typography.bodySmall)
             Button(
                 onClick = adders.scan, enabled = !busy, modifier = Modifier.fillMaxWidth().height(56.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Palette.lime, contentColor = Color(0xFF14161B)),

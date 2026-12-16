@@ -256,7 +256,6 @@ fun TodayScreen(vm: AppVm, store: Store, open: (Route) -> Unit) {
                 }
             }
         }
-        if (personalUltra) item { TodayCategories(vm, store, day) }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Tile(L("Серия", "Streak"), "${eng.streak()}", Modifier.weight(1f).clickable { open(Route.Stats) }, L("дней · цель ${t.streakGoal}", "days · goal ${t.streakGoal}"), streakColour())
@@ -283,6 +282,7 @@ fun TodayScreen(vm: AppVm, store: Store, open: (Route) -> Unit) {
         }
         item { SectionTitle(L("Мой день", "My day")) }
         item { DayEditor(eng, day, r, timer = { h -> TaskTimer(store, h, day, open) }) { vm.saveDay(it) } }
+        if (personalUltra) item { TodayCategories(vm, store, day) }
         if (eng.habits.isEmpty()) {
             item { OutlinedButton(onClick = { open(Route.Habits) }) { Text(L("Добавить привычки", "Add habits")) } }
         }
@@ -1197,16 +1197,6 @@ private fun TodayCategories(vm: AppVm, store: Store, day: Day) {
     val groups = store.habits.filter { it.subtasks != null && !it.archived }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(L("Мои задачи", "My tasks"), style = MaterialTheme.typography.titleLarge)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = {
-                val personal = groups.firstOrNull { it.id == "category_personal" }
-                    ?: store.habits.firstOrNull { it.id == "category_personal" }?.copy(archived = false)
-                    ?: Habit("category_personal", L("Личные задачи", "Personal tasks"), subtasks = emptyList())
-                if (personal !in groups) vm.saveHabit(personal)
-                selected = personal.id
-            }) { Text(L("+ Задача", "+ Add task")) }
-            OutlinedButton(onClick = { creating = true }) { Text(L("+ Категория", "+ Category")) }
-        }
         groups.forEach { h ->
             val due = h.due(day.date)
             val done = due.count { day.marks[it.id] == Mark.DONE }
@@ -1220,6 +1210,16 @@ private fun TodayCategories(vm: AppVm, store: Store, day: Day) {
                     Text(if (due.isEmpty()) L("Добавить  ›", "Add task  ›") else "$done/${due.size}  ›")
                 }
             }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = {
+                val personal = groups.firstOrNull { it.id == "category_personal" }
+                    ?: store.habits.firstOrNull { it.id == "category_personal" }?.copy(archived = false)
+                    ?: Habit("category_personal", L("Личные задачи", "Personal tasks"), subtasks = emptyList())
+                if (personal !in groups) vm.saveHabit(personal)
+                selected = personal.id
+            }) { Text(L("+ Задача", "+ Add task")) }
+            OutlinedButton(onClick = { creating = true }) { Text(L("+ Категория", "+ Category")) }
         }
     }
     if (creating) {
@@ -1242,11 +1242,30 @@ private fun TodayCategories(vm: AppVm, store: Store, day: Day) {
             }, dismissButton = { TextButton(onClick = { creating = false }) { Text(L("Отмена", "Cancel")) } })
     }
     groups.firstOrNull { it.id == selected }?.let { h ->
-        Dialog(onDismissRequest = { selected = null }) {
+        var remove by remember(h.id) { mutableStateOf<Pair<String, String?>?>(null) }
+        remove?.let { (name, taskId) ->
+            AlertDialog(onDismissRequest = { remove = null },
+                title = { Text(L("Удалить «$name»?", "Delete “$name”?")) },
+                text = { Text(L("Прошлые дни сохранятся.", "Previous days will stay unchanged.")) },
+                confirmButton = { TextButton(onClick = {
+                    if (taskId == null) {
+                        selected = null
+                        vm.deleteHabit(h.id)
+                    } else vm.saveHabit(h.copy(subtasks = h.subtasks.orEmpty().filterNot { it.id == taskId }))
+                    remove = null
+                }) { Text(L("Удалить", "Delete")) } },
+                dismissButton = { TextButton(onClick = { remove = null }) { Text(L("Отмена", "Cancel")) } })
+        }
+        if (remove == null) Dialog(onDismissRequest = { selected = null }) {
             Card(Modifier.fillMaxWidth()) {
                 LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     item {
-                        Text(h.name, style = MaterialTheme.typography.titleLarge)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(h.name, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                            IconButton(onClick = { remove = h.name to null }) {
+                                Icon(Icons.Filled.Delete, contentDescription = L("Удалить категорию", "Delete category"))
+                            }
+                        }
                         SwitchRow(L("Якорь", "Anchor"), h.type == HabitType.ANCHOR) {
                             vm.saveHabit(h.copy(type = if (it) HabitType.ANCHOR else HabitType.CORE))
                         }
@@ -1256,6 +1275,9 @@ private fun TodayCategories(vm: AppVm, store: Store, day: Day) {
                         HabitCheck(task.name, day.marks[task.id] == Mark.DONE, {
                             Text(if (task.date == null) L("Ежедн.", "Daily") else L("Сегодня", "Today"),
                                 style = MaterialTheme.typography.labelSmall)
+                            IconButton(onClick = { remove = task.name to task.id }) {
+                                Icon(Icons.Filled.Delete, contentDescription = L("Удалить задачу", "Delete task"))
+                            }
                         }) { checked ->
                             val marks = setMark(day.marks, task.id, if (checked) Mark.DONE else null)
                             vm.saveDay(day.copy(marks = marks).withCategoryMarks(listOf(h)))

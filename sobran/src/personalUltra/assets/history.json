@@ -1,0 +1,1033 @@
+{
+  "days": [
+    {
+      "date": "2026-11-04",
+      "marks": {
+        "h_wake": "DONE",
+        "h_sport": "REST",
+        "h_core": "DONE",
+        "h_leet": "DONE",
+        "h_proj": "DONE",
+        "h_gread": "DONE",
+        "h_gwords": "DONE",
+        "h_eng": "DONE"
+      },
+      "focusMin": 60,
+      "phoneMin": 0,
+      "breach": false,
+      "type": "NORMAL",
+      "importedColour": "GREEN"
+    },
+    {
+      "date": "2026-11-05",
+      "marks": {
+        "h_wake": "DONE",
+        "h_sport": "DONE",
+        "h_core": "MISSED",
+        "h_leet": "MISSED",
+        "h_proj": "MISSED",
+        "h_gread": "MISSED",
+        "h_gwords": "MISSED",
+        "h_eng": "MISSED"
+      },
+      "focusMin": 0,
+      "phoneMin": 0,
+      "breach": false,
+      "type": "NORMAL",
+      "importedColour": "BLUE"
+    },
+    {
+      "date": "2026-11-06",
+      "marks": {
+        "h_wake": "MISSED",
+        "h_sport": "REST",
+        "h_core": "MISSED",
+        "h_leet": "MISSED",
+        "h_proj": "MISSED",
+        "h_gread": "MISSED",
+        "h_gwords": "MISSED",
+        "h_eng": "MISSED"
+      },
+      "focusMin": 30,
+      "phoneMin": 0,
+      "breach": false,
+      "type": "NORMAL",
+      "importedColour": "RED"
+    },
+    {
+      "date": "2026-11-07",
+      "marks": {
+        "h_wake": "DONE",
+        "h_sport": "DONE",
+        "h_core": "DONE",
+        "h_leet": "MISSED",
+        "h_proj": "MISSED",
+        "h_gread": "MISSED",
+        "h_gwords": "MISSED",
+        "h_eng": "MISSED"
+      },
+      "focusMin": 60,
+      "phoneMin": 0,
+      "breach": false,
+      "type": "NORMAL",
+      "importedColour": "BLUE"
+    },
+    {
+      "date": "2026-11-08",
+      "marks": {
+        "h_wake": "DONE",
+        "h_sport": "REST",
+        "h_core": "DONE",
+        "h_leet": "DONE",
+        "h_proj": "DONE",
+        "h_gread": "DONE",
+        "h_gwords": "DONE",
+        "h_eng": "DONE"
+      },
+      "focusMin": 120,
+      "phoneMin": 0,
+      "breach": false,
+      "type": "NORMAL",
+      "importedColour": "GREEN"
+    },
+    {
+      "date": "2026-11-09",
+      "marks": {
+        "h_wake": "DONE",
+        "h_sport": "DONE",
+        "h_core": "DONE",
+        "h_leet": "DONE",
+        "h_proj": "DONE",
+        "h_gread": "DONE",
+        "h_gwords": "DONE",
+        "h_eng": "DONE"
+      },
+      "focusMin": 120,
+      "phoneMin": 40,
+      "breach": false,
+      "type": "NORMAL",
+      "importedColour": "RED"
+    },
+    {
+      "date": "2026-11-10",
+      "marks": {
+        "h_wake": "DONE",
+        "h_sport": "REST",
+        "h_core": "DONE",
+        "h_leet": "DONE",
+        "h_proj": "DONE",
+        "h_gread": "DONE",
+        "h_gwords": "DONE",
+        "h_eng": "DONE"
+      },
+      "focusMin": 120,
+      "phoneMin": 0,
+      "breach": false,
+      "type": "NORMAL",
+      "importedColour": "GREEN"
+    },
+    {
+      "date": "2026-11-11",
+      "marks": {
+        "h_wake": "DONE",
+        "h_sport": "DONE",
+        "h_core": "DONE",
+        "h_leet": "DONE",
+        "h_proj": "DONE",
+        "h_gread": "DONE",
+        "h_gwords": "DONE",
+        "h_eng": "DONE"
+      },
+      "focusMin": 120,
+      "phoneMin": 0,
+      "breach": false,
+      "type": "NORMAL",
+      "importedColour": "GREEN"
+    },
+    {
+      "date": "2026-11-12",
+      "marks": {
+        "h_wake": "DONE",
+        "h_sport": "REST",
+        "h_core": "DONE",
+        "h_leet": "DONE",
+        "h_proj": "DONE",
+        "h_gread": "DONE",
+        "h_gwords": "DONE",
+        "h_eng": "DONE"
+      },
+      "focusMin": 120,
+      "phoneMin": 0,
+      "breach": false,
+      "type": "NORMAL",
+      "importedColour": "GREEN"
+    },
+    {
+      "date": "2026-11-13",
+      "marks": {
+        "h_wake": "DONE",
+        "h_sport": "REST",
+        "h_core": "DONE",
+        "h_leet": "DONE",
+        "h_proj": "DONE",
+        "h_gread": "DONE",
+        "h_gwords": "MISSED",
+        "h_eng": "MISSED"
+      },
+      "focusMin": 120,
+      "phoneMin": 0,
+      "breach": false,
+      "type": "NORMAL",
+      "importedColour": "BLUE"
+    },
+    {
+      "date": "2026-11-14",
+      "marks": {
+        "h_wake": "DONE",
+        "h_sport": "REST",
+        "h_core": "DONE",
+        "h_leet": "MISSED",
+        "h_proj": "MISSED",
+        "h_gread": "MISSED",
+        "h_gwords": "MISSED",
+        "h_eng": "DONE"
+      },
+      "focusMin": 0,
+      "phoneMin": 0,
+      "breach": true,
+      "type": "NORMAL",
+      "importedColour": "RED"
+    },
+    {
+      "date": "2026-11-15",
+      "marks": {
+        "h_wake": "DONE",
+        "h_sport": "REST",
+        "h_core": "DONE",
+        "h_leet": "DONE",
+        "h_proj": "DONE",
+        "h_gread": "MISSED",
+        "h_gwords": "MISSED",
+        "h_eng": "DONE"
+      },
+      "focusMin": 120,
+      "phoneMin": 0,
+      "breach": false,
+      "type": "NORMAL",
+      "importedColour": "BLUE"
+    },
+    {
+      "date": "2026-11-16",
+      "marks": {
+        "h_wake": "DONE",
+        "h_sport": "REST",
+        "h_core": "DONE",
+        "h_leet": "DONE",
+        "h_proj": "MISSED",
+        "h_gread": "DONE",
+        "h_gwords": "MISSED",
+        "h_eng": "DONE"
+      },
+      "focusMin": 60,
+      "phoneMin": 0,
+      "breach": false,
+      "type": "NORMAL",
+      "importedColour": "BLUE"
+    },
+    {
+      "date": "2026-11-17",
+      "marks": {
+        "h_wake": "DONE",
+        "h_sport": "REST",
+        "h_core": "DONE",
+        "h_leet": "DONE",
+        "h_proj": "MISSED",
+        "h_gread": "DONE",
+        "h_gwords": "MISSED",
+        "h_eng": "DONE"
+      },
+      "focusMin": 60,
+      "phoneMin": 0,
+      "breach": true,
+      "type": "NORMAL",
+      "importedColour": "RED"
+    },
+    {
+      "date": "2026-11-18",
+      "marks": {
+        "h_wake": "DONE",
+        "h_sport": "REST",
+        "h_core": "MISSED",
+        "h_leet": "MISSED",
+        "h_proj": "MISSED",
+        "h_gread": "MISSED",
+        "h_gwords": "MISSED",
+        "h_eng": "MISSED"
+      },
+      "focusMin": 0,
+      "phoneMin": 0,
+      "breach": false,
+      "type": "NORMAL",
+      "importedColour": "BLUE"
+    },
+    {
+      "date": "2026-11-19",
+      "marks": {
+        "h_wake": "DONE",
+        "h_sport": "DONE",
+        "h_core": "DONE",
+        "h_leet": "DONE",
+        "h_proj": "MISSED",
+        "h_gread": "MISSED",
+        "h_gwords": "MISSED",
+        "h_eng": "MISSED"
+      },
+      "focusMin": 60,
+      "phoneMin": 0,
+      "breach": false,
+      "type": "NORMAL",
+      "importedColour": "BLUE"
+    },
+    {
+      "date": "2026-11-20",
+      "marks": {
+        "h_wake": "DONE",
+        "h_sport": "REST",
+        "h_core": "DONE",
+        "h_leet": "DONE",
+        "h_proj": "MISSED",
+        "h_gread": "DONE",
+        "h_gwords": "MISSED",
+        "h_eng": "MISSED"
+      },
+      "focusMin": 60,
+      "phoneMin": 0,
+      "breach": false,
+      "type": "NORMAL",
+      "importedColour": "BLUE"
+    },
+    {
+      "date": "2026-11-21",
+      "marks": {
+        "h_wake": "DONE",
+        "h_sport": "DONE",
+        "h_core": "DONE",
+        "h_leet": "DONE",
+        "h_proj": "MISSED",
+        "h_gread": "DONE",
+        "h_gwords": "MISSED",
+        "h_eng": "MISSED"
+      },
+      "focusMin": 60,
+      "phoneMin": 0,
+      "breach": false,
+      "type": "NORMAL",
+      "importedColour": "BLUE"
+    },
+    {
+      "date": "2026-11-22",
+      "marks": {
+        "h_wake": "MISSED",
+        "h_sport": "REST",
+        "h_core": "MISSED",
+        "h_leet": "MISSED",
+        "h_proj": "MISSED",
+        "h_gread": "MISSED",
+        "h_gwords": "MISSED",
+        "h_eng": "MISSED"
+      },
+      "focusMin": 30,
+      "phoneMin": 0,
+      "breach": false,
+      "type": "NORMAL",
+      "importedColour": "RED"
+    },
+    {
+      "date": "2026-11-23",
+      "marks": {
+        "h_wake": "MISSED",
+        "h_sport": "MISSED",
+        "h_core": "MISSED",
+        "h_leet": "MISSED",
+        "h_proj": "MISSED",
+        "h_gread": "MISSED",
+        "h_gwords": "MISSED",
+        "h_eng": "MISSED"
+      },
+      "focusMin": 0,
+      "phoneMin": 0,
+      "breach": false,
+      "type": "NORMAL",
+      "importedColour": "RED"
+    },
+    {
+      "date": "2026-11-24",
+      "marks": {
+        "h_wake": "MISSED",
+        "h_sport": "MISSED",
+        "h_core": "MISSED",
+        "h_leet": "MISSED",
+        "h_proj": "MISSED",
+        "h_gread": "MISSED",
+        "h_gwords": "MISSED",
+        "h_eng": "MISSED"
+      },
+      "focusMin": 0,
+      "phoneMin": 0,
+      "breach": false,
+      "type": "NORMAL",
+      "importedColour": "RED"
+    },
+    {
+      "date": "2026-11-25",
+      "marks": {
+        "h_wake": "MISSED",
+        "h_sport": "MISSED",
+        "h_core": "MISSED",
+        "h_leet": "MISSED",
+        "h_proj": "MISSED",
+        "h_gread": "MISSED",
+        "h_gwords": "MISSED",
+        "h_eng": "MISSED"
+      },
+      "focusMin": 0,
+      "phoneMin": 0,
+      "breach": false,
+      "type": "NORMAL",
+      "importedColour": "RED"
+    },
+    {
+      "date": "2026-11-26",
+      "marks": {
+        "h_wake": "DONE",
+        "h_sport": "DONE",
+        "h_core": "DONE",
+        "h_leet": "MISSED",
+        "h_proj": "MISSED",
+        "h_gread": "MISSED",
+        "h_gwords": "MISSED",
+        "h_eng": "MISSED"
+      },
+      "focusMin": 65,
+      "phoneMin": 0,
+      "breach": false,
+      "type": "NORMAL",
+      "importedColour": "BLUE"
+    },
+    {
+      "date": "2026-11-27",
+      "marks": {
+        "h_wake": "DONE",
+        "h_sport": "REST",
+        "h_core": "DONE",
+        "h_leet": "DONE",
+        "h_proj": "MISSED",
+        "h_gread": "DONE",
+        "h_gwords": "MISSED",
+        "h_eng": "MISSED"
+      },
+      "focusMin": 80,
+      "phoneMin": 0,
+      "breach": false,
+      "type": "NORMAL",
+      "importedColour": "BLUE"
+    },
+    {
+      "date": "2026-11-28",
+      "marks": {
+        "h_wake": "DONE",
+        "h_sport": "DONE",
+        "h_core": "DONE",
+        "h_leet": "DONE",
+        "h_proj": "MISSED",
+        "h_gread": "MISSED",
+        "h_gwords": "MISSED",
+        "h_eng": "MISSED"
+      },
+      "focusMin": 120,
+      "phoneMin": 0,
+      "breach": false,
+      "type": "NORMAL",
+      "importedColour": "BLUE"
+    },
+    {
+      "date": "2026-11-29",
+      "marks": {
+        "h_wake": "DONE",
+        "h_sport": "REST",
+        "h_core": "DONE",
+        "h_leet": "DONE",
+        "h_proj": "DONE",
+        "h_gread": "DONE",
+        "h_gwords": "DONE",
+        "h_eng": "DONE"
+      },
+      "focusMin": 120,
+      "phoneMin": 0,
+      "breach": false,
+      "type": "NORMAL",
+      "importedColour": "GREEN"
+    },
+    {
+      "date": "2026-11-30",
+      "marks": {
+        "h_wake": "DONE",
+        "h_sport": "REST",
+        "h_core": "DONE",
+        "h_leet": "DONE",
+        "h_proj": "MISSED",
+        "h_gread": "MISSED",
+        "h_gwords": "MISSED",
+        "h_eng": "MISSED"
+      },
+      "focusMin": 80,
+      "phoneMin": 0,
+      "breach": false,
+      "type": "NORMAL",
+      "importedColour": "BLUE"
+    },
+    {
+      "date": "2026-12-01",
+      "marks": {
+        "h_wake": "DONE",
+        "h_sport": "REST",
+        "h_core": "DONE",
+        "h_leet": "DONE",
+        "h_proj": "DONE",
+        "h_gread": "MISSED",
+        "h_gwords": "MISSED",
+        "h_eng": "MISSED"
+      },
+      "focusMin": 140,
+      "phoneMin": 0,
+      "breach": true,
+      "type": "NORMAL",
+      "importedColour": "RED"
+    },
+    {
+      "date": "2026-12-02",
+      "marks": {},
+      "focusMin": 0,
+      "phoneMin": 0,
+      "breach": false,
+      "type": "NEUTRAL",
+      "importedColour": "NEUTRAL"
+    },
+    {
+      "date": "2026-12-03",
+      "marks": {
+        "h_wake": "MISSED",
+        "h_sport": "MISSED",
+        "h_core": "MISSED",
+        "h_leet": "MISSED",
+        "h_proj": "MISSED",
+        "h_gread": "MISSED",
+        "h_gwords": "MISSED",
+        "h_eng": "MISSED"
+      },
+      "focusMin": 0,
+      "phoneMin": 0,
+      "breach": false,
+      "type": "NORMAL",
+      "importedColour": "RED"
+    },
+    {
+      "date": "2026-12-04",
+      "marks": {
+        "h_wake": "DONE",
+        "h_sport": "SICK",
+        "h_core": "DONE",
+        "h_leet": "DONE",
+        "h_proj": "MISSED",
+        "h_gread": "MISSED",
+        "h_gwords": "MISSED",
+        "h_eng": "DONE"
+      },
+      "focusMin": 60,
+      "phoneMin": 0,
+      "breach": false,
+      "type": "NORMAL",
+      "importedColour": "BLUE"
+    },
+    {
+      "date": "2026-12-05",
+      "marks": {
+        "h_wake": "DONE",
+        "h_sport": "SICK",
+        "h_core": "DONE",
+        "h_leet": "DONE",
+        "h_proj": "MISSED",
+        "h_gread": "MISSED",
+        "h_gwords": "MISSED",
+        "h_eng": "MISSED"
+      },
+      "focusMin": 60,
+      "phoneMin": 0,
+      "breach": false,
+      "type": "NORMAL",
+      "importedColour": "BLUE"
+    },
+    {
+      "date": "2026-12-06",
+      "marks": {
+        "h_wake": "DONE",
+        "h_sport": "DONE",
+        "h_core": "DONE",
+        "h_leet": "DONE",
+        "h_proj": "DONE",
+        "h_gread": "DONE",
+        "h_gwords": "DONE",
+        "h_eng": "DONE"
+      },
+      "focusMin": 120,
+      "phoneMin": 0,
+      "breach": false,
+      "type": "NORMAL",
+      "importedColour": "GREEN"
+    },
+    {
+      "date": "2026-12-07",
+      "marks": {
+        "h_wake": "DONE",
+        "h_sport": "REST",
+        "h_core": "DONE",
+        "h_leet": "DONE",
+        "h_proj": "MISSED",
+        "h_gread": "DONE",
+        "h_gwords": "MISSED",
+        "h_eng": "MISSED"
+      },
+      "focusMin": 60,
+      "phoneMin": 0,
+      "breach": false,
+      "type": "NORMAL",
+      "importedColour": "BLUE"
+    },
+    {
+      "date": "2026-12-08",
+      "marks": {
+        "h_wake": "DONE",
+        "h_sport": "DONE",
+        "h_core": "DONE",
+        "h_leet": "DONE",
+        "h_proj": "MISSED",
+        "h_gread": "DONE",
+        "h_gwords": "MISSED",
+        "h_eng": "MISSED"
+      },
+      "focusMin": 60,
+      "phoneMin": 0,
+      "breach": false,
+      "type": "NORMAL",
+      "importedColour": "BLUE"
+    },
+    {
+      "date": "2026-12-09",
+      "marks": {
+        "h_wake": "DONE",
+        "h_sport": "REST",
+        "h_core": "MISSED",
+        "h_leet": "MISSED",
+        "h_proj": "MISSED",
+        "h_gread": "MISSED",
+        "h_gwords": "MISSED",
+        "h_eng": "MISSED"
+      },
+      "focusMin": 0,
+      "phoneMin": 0,
+      "breach": true,
+      "type": "NORMAL",
+      "importedColour": "RED"
+    },
+    {
+      "date": "2026-12-10",
+      "marks": {
+        "h_wake": "DONE",
+        "h_sport": "DONE",
+        "h_core": "MISSED",
+        "h_leet": "MISSED",
+        "h_proj": "MISSED",
+        "h_gread": "MISSED",
+        "h_gwords": "MISSED",
+        "h_eng": "DONE"
+      },
+      "focusMin": 0,
+      "phoneMin": 0,
+      "breach": false,
+      "type": "NORMAL",
+      "importedColour": "RED"
+    },
+    {
+      "date": "2026-12-11",
+      "marks": {
+        "h_wake": "DONE",
+        "h_sport": "REST",
+        "h_core": "DONE",
+        "h_leet": "DONE",
+        "h_proj": "MISSED",
+        "h_gread": "DONE",
+        "h_gwords": "MISSED",
+        "h_eng": "MISSED"
+      },
+      "focusMin": 60,
+      "phoneMin": 0,
+      "breach": false,
+      "type": "NORMAL",
+      "importedColour": "BLUE"
+    },
+    {
+      "date": "2026-12-12",
+      "marks": {
+        "h_wake": "MISSED",
+        "h_sport": "SICK",
+        "h_core": "DONE",
+        "h_leet": "MISSED",
+        "h_proj": "MISSED",
+        "h_gread": "MISSED",
+        "h_gwords": "MISSED",
+        "h_eng": "MISSED"
+      },
+      "focusMin": 60,
+      "phoneMin": 0,
+      "breach": false,
+      "type": "NORMAL",
+      "importedColour": "RED"
+    },
+    {
+      "date": "2026-12-13",
+      "marks": {
+        "h_wake": "DONE",
+        "h_sport": "DONE",
+        "h_core": "DONE",
+        "h_leet": "DONE",
+        "h_proj": "DONE",
+        "h_gread": "DONE",
+        "h_gwords": "MISSED",
+        "h_eng": "MISSED"
+      },
+      "focusMin": 120,
+      "phoneMin": 0,
+      "breach": false,
+      "type": "NORMAL",
+      "importedColour": "BLUE"
+    },
+    {
+      "date": "2026-12-14",
+      "marks": {
+        "h_wake": "DONE",
+        "h_sport": "REST",
+        "h_core": "DONE",
+        "h_leet": "DONE",
+        "h_proj": "DONE",
+        "h_gread": "DONE",
+        "h_gwords": "MISSED",
+        "h_eng": "MISSED"
+      },
+      "focusMin": 120,
+      "phoneMin": 0,
+      "breach": false,
+      "type": "NORMAL",
+      "importedColour": "BLUE"
+    },
+    {
+      "date": "2026-12-15",
+      "marks": {
+        "h_wake": "DONE",
+        "h_sport": "SICK",
+        "h_core": "DONE",
+        "h_leet": "DONE",
+        "h_proj": "DONE",
+        "h_gread": "DONE",
+        "h_gwords": "MISSED",
+        "h_eng": "MISSED"
+      },
+      "focusMin": 60,
+      "phoneMin": 0,
+      "breach": false,
+      "type": "NORMAL",
+      "importedColour": "BLUE"
+    },
+    {
+      "date": "2026-12-16",
+      "marks": {
+        "h_wake": "DONE",
+        "h_sport": "DONE",
+        "h_core": "DONE",
+        "h_leet": "DONE"
+      },
+      "focusMin": 60,
+      "phoneMin": 0,
+      "breach": false,
+      "type": "NORMAL",
+      "importedColour": "RED"
+    }
+  ],
+  "missions": [
+    {
+      "id": "op9",
+      "name": "Operation Dawn",
+      "motto": "Bending reality via out of box action and sheer pressure",
+      "start": "2026-11-04",
+      "end": "2026-11-11",
+      "objectives": [
+        {
+          "id": "op9_0",
+          "text": "Objective done (from the old table)",
+          "done": true,
+          "doneDate": null
+        },
+        {
+          "id": "op9_1",
+          "text": "Objective done (from the old table)",
+          "done": true,
+          "doneDate": null
+        },
+        {
+          "id": "op9_2",
+          "text": "Objective not done (from the old table)",
+          "done": false,
+          "doneDate": null
+        },
+        {
+          "id": "op9_3",
+          "text": "Objective not done (from the old table)",
+          "done": false,
+          "doneDate": null
+        },
+        {
+          "id": "op9_4",
+          "text": "Objective not done (from the old table)",
+          "done": false,
+          "doneDate": null
+        },
+        {
+          "id": "op9_5",
+          "text": "Objective not done (from the old table)",
+          "done": false,
+          "doneDate": null
+        },
+        {
+          "id": "op9_6",
+          "text": "Objective not done (from the old table)",
+          "done": false,
+          "doneDate": null
+        }
+      ],
+      "notes": "Closed 11.11 at 2 of 7 objectives."
+    },
+    {
+      "id": "op10",
+      "name": "Operation Mist",
+      "motto": "",
+      "start": "2026-11-11",
+      "end": "2026-11-18",
+      "objectives": [
+        {
+          "id": "op10_0",
+          "text": "Objective done (from the old table)",
+          "done": true,
+          "doneDate": null
+        },
+        {
+          "id": "op10_1",
+          "text": "Objective done (from the old table)",
+          "done": true,
+          "doneDate": null
+        },
+        {
+          "id": "op10_2",
+          "text": "Objective done (from the old table)",
+          "done": true,
+          "doneDate": null
+        },
+        {
+          "id": "op10_3",
+          "text": "Objective done (from the old table)",
+          "done": true,
+          "doneDate": null
+        },
+        {
+          "id": "op10_4",
+          "text": "Objective done (from the old table)",
+          "done": true,
+          "doneDate": null
+        },
+        {
+          "id": "op10_5",
+          "text": "Objective not done (from the old table)",
+          "done": false,
+          "doneDate": null
+        },
+        {
+          "id": "op10_6",
+          "text": "Objective not done (from the old table)",
+          "done": false,
+          "doneDate": null
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "op11",
+      "name": "Operation Recoil",
+      "motto": "",
+      "start": "2026-11-18",
+      "end": "2026-11-25",
+      "objectives": [
+        {
+          "id": "op11_0",
+          "text": "Objective not done (from the old table)",
+          "done": false,
+          "doneDate": null
+        },
+        {
+          "id": "op11_1",
+          "text": "Objective not done (from the old table)",
+          "done": false,
+          "doneDate": null
+        },
+        {
+          "id": "op11_2",
+          "text": "Objective not done (from the old table)",
+          "done": false,
+          "doneDate": null
+        },
+        {
+          "id": "op11_3",
+          "text": "Objective not done (from the old table)",
+          "done": false,
+          "doneDate": null
+        },
+        {
+          "id": "op11_4",
+          "text": "Objective not done (from the old table)",
+          "done": false,
+          "doneDate": null
+        },
+        {
+          "id": "op11_5",
+          "text": "Objective not done (from the old table)",
+          "done": false,
+          "doneDate": null
+        },
+        {
+          "id": "op11_6",
+          "text": "Objective not done (from the old table)",
+          "done": false,
+          "doneDate": null
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "op12",
+      "name": "Operation Reinstate",
+      "motto": "Mobility and Swiftness",
+      "start": "2026-11-25",
+      "end": "2026-12-02",
+      "objectives": [
+        {
+          "id": "op12_0",
+          "text": "Objective done (from the old table)",
+          "done": true,
+          "doneDate": null
+        },
+        {
+          "id": "op12_1",
+          "text": "Objective done (from the old table)",
+          "done": true,
+          "doneDate": null
+        },
+        {
+          "id": "op12_2",
+          "text": "Objective done (from the old table)",
+          "done": true,
+          "doneDate": null
+        },
+        {
+          "id": "op12_3",
+          "text": "Objective done (from the old table)",
+          "done": true,
+          "doneDate": null
+        },
+        {
+          "id": "op12_4",
+          "text": "Objective not done (from the old table)",
+          "done": false,
+          "doneDate": null
+        },
+        {
+          "id": "op12_5",
+          "text": "Objective not done (from the old table)",
+          "done": false,
+          "doneDate": null
+        },
+        {
+          "id": "op12_6",
+          "text": "Objective not done (from the old table)",
+          "done": false,
+          "doneDate": null
+        }
+      ],
+      "notes": "Closed 02.12 at 4 of 7 objectives; phone detox missed."
+    },
+    {
+      "id": "op13",
+      "name": "Operation Rise",
+      "motto": "Fighting Spirit",
+      "start": "2026-12-03",
+      "end": "2026-12-10",
+      "objectives": [
+        {
+          "id": "r0",
+          "text": "LeetCode SQL: 4 retention problems",
+          "done": false,
+          "doneDate": null
+        },
+        {
+          "id": "r1",
+          "text": "Finish Kaggle — Intro to Machine Learning",
+          "done": true,
+          "doneDate": "2026-12-06"
+        },
+        {
+          "id": "r2",
+          "text": "First portfolio project, version 1: simple analysis on financial data, with SQL, pandas and charts",
+          "done": false,
+          "doneDate": null
+        },
+        {
+          "id": "r3",
+          "text": "Sort out the room: inventory possessions, get rid of unneeded things",
+          "done": false,
+          "doneDate": null
+        },
+        {
+          "id": "r4",
+          "text": "Write 80 words in German in the app",
+          "done": false,
+          "doneDate": null
+        },
+        {
+          "id": "r5",
+          "text": "Phone detox (rule 11): no Instagram, YouTube or other time-consuming apps",
+          "done": false,
+          "doneDate": null
+        },
+        {
+          "id": "r6",
+          "text": "Coding hours floor met, and at least 5 days non-Red",
+          "done": false,
+          "doneDate": null
+        }
+      ],
+      "notes": "Started 03.12.2026 at 12:22. 03.12 is Neutral: its morning came before the start."
+    },
+    {
+      "id": "mist-v2-20261210",
+      "name": "Operation Mist V2",
+      "start": "2026-12-10",
+      "end": "2026-12-17"
+    }
+  ]
+}

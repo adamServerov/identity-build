@@ -183,7 +183,7 @@ class AppVm(app: Application) : AndroidViewModel(app) {
     fun day(date: String): Day = _store.value.days.firstOrNull { it.date == date } ?: Day(date)
 
     fun saveDay(d0: Day, at: Long? = null) = update { s ->
-        val d = d0.copy(upd = at ?: ms())
+        val d = d0.copy(upd = at ?: ms(), importedColour = null)
         val tr = if (s.tracker.trackStart == null) s.tracker.copy(trackStart = d.date) else s.tracker
         val old = s.days.firstOrNull { it.date == d.date } ?: Day(d.date)
         s.copy(days = s.days.filter { it.date != d.date } + creditTicked(old, d, s.habits), tracker = tr)

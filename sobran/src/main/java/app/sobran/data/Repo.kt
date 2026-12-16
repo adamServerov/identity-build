@@ -16,6 +16,15 @@ class Repo(private val ctx: Context) {
     private val file = File(ctx.filesDir, "sobran.json")
 
     fun load(): Store {
+        val current = loadExisting()
+        if (!personalUltra || current.journalImported) return current
+        fun asset(name: String) = ctx.assets.open(name).bufferedReader().use { decode(it.readText()) }
+        val updated = current.withJournal(asset("seed.json"), asset("history.json"))
+        save(updated)
+        return updated
+    }
+
+    private fun loadExisting(): Store {
         if (file.exists()) {
             try {
                 return decode(file.readText())

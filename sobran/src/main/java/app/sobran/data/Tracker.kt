@@ -49,6 +49,7 @@ enum class BreachMode(private val ruL: String, private val enL: String) {
 data class Day(
     val date: String,
     val type: DayType = DayType.NORMAL,
+    val importedColour: String? = null,
     val marks: Map<String, Mark> = emptyMap(),
     val focusMin: Int = 0,
     val phoneMin: Int = 0,
@@ -217,6 +218,9 @@ class Engine(val store: Store, val today: LocalDate = LocalDate.now()) {
 
     fun rawStatus(d: LocalDate): Colour = raw.getOrPut(d) {
         val day = byDate[d]
+        if (personalUltra && day?.importedColour != null) {
+            Colour.entries.firstOrNull { it.name == day.importedColour }?.let { return@getOrPut it }
+        }
         val anchors = anchorsOn(d.toString())
         when {
             day != null && day.type == DayType.NEUTRAL -> Colour.NEUTRAL
@@ -254,12 +258,14 @@ class Engine(val store: Store, val today: LocalDate = LocalDate.now()) {
         val st = rawStatus(d)
         val l = left(day)
         val b = breaches(day)
-        val fin = if (st == Colour.BLUE && l == 1 && greenForBonus(d.plusDays(1)) &&
+        val fin = if ((!personalUltra || day?.importedColour == null) && st == Colour.BLUE && l == 1 && greenForBonus(d.plusDays(1)) &&
             !(b > 0 && t.breachMode == BreachMode.CAP_AT_BLUE)) Colour.GREEN_R else st
         DayResult(d, day, l, b, st, fin, why(d, day, st, fin, l ?: 0, b), planned(d, day))
     }
 
     private fun why(d: LocalDate, day: Day?, st: Colour, fin: Colour, l: Int, b: Int): String {
+        if (personalUltra && day?.importedColour == "RED" && !day.breach && day.phoneMin == 0 &&
+            anchorsOn(day.date).all { anchorMet(it, d, day) }) return L("Цвет из журнала", "Colour from imported journal")
         if (fin == Colour.GREEN_R) return L("Засчитан по правилу: не хватило одной задачи, следующий день зелёный", "Counted by the rule: one task short, next day Green")
         return when (st) {
             Colour.GREEN, Colour.OPEN -> ""

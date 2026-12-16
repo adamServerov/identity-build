@@ -38,8 +38,8 @@ object Ocr {
     }
 
     /** Text of an image or of a PDF's first pages; "" when nothing could be read. */
-    fun recognize(ctx: Context, f: File, mime: String, maxPages: Int = 5): String {
-        if (Lab.on) return Fine.read(ctx, f, mime, maxPages)
+    fun recognize(ctx: Context, f: File, mime: String, maxPages: Int = 5, passport: Boolean = false): String {
+        if (Lab.on) return Fine.read(ctx, f, mime, maxPages, passport)
         val pages = Pages.bitmaps(f, mime, maxPages = 5)
         if (pages.isEmpty()) return ""
         val api = TessBaseAPI()
@@ -83,20 +83,49 @@ private object Fine {
     }
 
     @Synchronized
-    fun read(ctx: Context, f: File, mime: String, maxPages: Int): String {
+    fun read(ctx: Context, f: File, mime: String, maxPages: Int, passport: Boolean): String {
         val a = try { api(ctx) } catch (e: Throwable) { null } ?: return ""
         val output = mutableListOf<String>()
         fun recognizePage(page: Bitmap) {
             val upright = upright(a, page)
-            val clean = try { flatten(upright) } finally {
-                if (upright !== page) upright.recycle()
-            }
+            val clean = flatten(upright)
             try {
-                val text = lines(a, clean).joinToString("\n")
-                val serial = if (ScanFields.looksRussian(text) && ScanFields.passportNumber(text) == null)
-                    runCatching { marginNumber(a, clean) }.getOrNull() else null
-                output += if (serial != null) "$text\n$serial" else text
+                val first = lines(a, clean)
+                val raw = first.joinToString("\n")
+                val identity = passport || ScanFields.looksRussian(raw) ||
+                    listOf("ФАМИЛИЯ", "ОТЧЕСТВО", "ДАТА РОЖДЕНИЯ").count { raw.contains(it, true) } >= 2
+                val result = first.toMutableList()
+                if (identity || raw.length < 45) {
+                    val mode = a.pageSegMode
+                    try {
+                        a.pageSegMode = 11 // PSM_SPARSE_TEXT on the original, before contrast correction
+                        a.setImage(upright)
+                        val sparse = a.utF8Text.orEmpty().lines().map(ScanFields::cleanLine)
+                        result += sparse.filter { it.isNotBlank() && it !in result }
+                        if (identity) {
+                            // Read the machine-readable lines separately. Ignore unchecked serials.
+                            val top = clean.height * 3 / 4
+                            val band = Bitmap.createBitmap(clean, 0, top, clean.width, clean.height - top)
+                            try {
+                                a.pageSegMode = 6
+                                a.setVariable("tessedit_char_whitelist", "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<")
+                                a.setImage(band)
+                                val mrz = a.utF8Text.orEmpty().lines().map { it.replace(" ", "") }
+                                if (app.sobran.data.DocParse.Mrz.find(mrz)?.valid == true)
+                                    result.addAll(0, mrz.filter { OcrClean.isMrz(it) && it !in result })
+                            } finally {
+                                a.setVariable("tessedit_char_whitelist", "")
+                                if (band !== clean) band.recycle()
+                            }
+                        }
+                    } finally { a.pageSegMode = mode }
+                }
+                if ((identity || ScanFields.looksRussian(result.joinToString("\n"))) &&
+                    ScanFields.passportNumber(result.joinToString("\n")) == null)
+                    runCatching { marginNumber(a, clean) }.getOrNull()?.let { result += it }
+                output += result.joinToString("\n")
             } finally {
+                if (upright !== page) upright.recycle()
                 clean.recycle()
             }
         }

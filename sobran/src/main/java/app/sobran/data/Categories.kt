@@ -32,3 +32,17 @@ fun Day.withCategoryMarks(active: List<Habit>): Day {
     }
     return copy(marks = updated)
 }
+
+// Import once, replacing only unchanged starter rows. A later deletion must stay deleted.
+fun Store.withJournal(original: Store, journal: Store): Store {
+    if (!personalUltra || journalImported) return this
+    val starter = original.days.associateBy { it.date }
+    val merged = days.associateBy { it.date }.toMutableMap()
+    for (row in journal.days) {
+        if (merged[row.date] == starter[row.date]) merged[row.date] = row
+    }
+    val extra = journal.missions.filter { m ->
+        missions.none { it.id == m.id || it.start < m.end && m.start < it.end }
+    }
+    return copy(days = merged.values.sortedBy { it.date }, missions = missions + extra, journalImported = true)
+}

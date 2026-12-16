@@ -34,10 +34,24 @@ object ScanFields {
             val n = m.groupValues.drop(1).joinToString("").replace('О','0').replace('O','0').replace('З','3').replace('I','1')
             if (n.toSet().size > 1) return n.take(2) + " " + n.substring(2, 4) + " " + n.drop(4)
         }
-        return null
+        val separated = Regex("""(?m)^\s*(\d{2})\s+(\d{2})\s+(\d(?:\s*\d){5})\s*$""").find(text)
+        return separated?.let { it.groupValues[1] + " " + it.groupValues[2] + " " + it.groupValues[3].filter(Char::isDigit) }
     }
 
     fun looksRussian(text: String) = passportWords.containsMatchIn(text.split(' ').joinToString(" ", transform = ::repair))
+
+    private fun passportName(lines: List<String>): String? {
+        // Sparse OCR often returns the field labels and values in different blocks.
+        val labels = Regex("""(?:ф[ае]милия|имя|отч[её]ство|дата рождения|место рождения|пол)""", RegexOption.IGNORE_CASE)
+        val candidates = lines.flatMap { line ->
+            line.replace(labels, " ").split(spaces).map { it.trim(':', '.', ',', '-') }
+        }.filter { word ->
+            word.matches(Regex("[А-ЯЁа-яё-]{2,30}")) && DocParse.plausibleName(word) &&
+                word.uppercase() !in setOf("ПАСПОРТ", "ВЫДАН", "РОССИЙСКАЯ", "ФЕДЕРАЦИЯ", "РОССИИ", "ДАТА", "ВЫДАЧИ", "КОД", "СЕРИЯ", "НОМЕР", "ПОДРАЗДЕЛЕНИЯ", "МУЖ", "ЖЕН")
+        }
+        val i = candidates.indexOfLast { Regex("(вич|вна|ична)$", RegexOption.IGNORE_CASE).containsMatchIn(it) }
+        return if (i >= 2) name(candidates.subList(i - 2, i + 1).joinToString(" ")) else null
+    }
 
     private fun name(value: String): String? {
         val words = value.trim().split(' ')
@@ -45,7 +59,7 @@ object ScanFields {
         return words.joinToString(" ") { it.lowercase().replaceFirstChar(Char::uppercase) }
     }
 
-    fun parse(text: String, today: LocalDate = LocalDate.now()): DocParse.Result {
+    fun parse(text: String, today: LocalDate = LocalDate.now(), passport: Boolean = false): DocParse.Result {
         val lines = text.lines().map(::cleanLine).filter(String::isNotBlank).map { line ->
             if (OcrClean.isMrz(line)) line else line.split(' ').joinToString(" ", transform = ::repair)
         }
@@ -62,14 +76,17 @@ object ScanFields {
         val expiry = Regex("""(?:действител(?:ен|ьна|ьно) до|действует до|годен до|valid until|expir(?:es|y|ation)(?: date)?|date of expiry)\s*[:.-]?\s*([0-9./-]{8,10})""", RegexOption.IGNORE_CASE)
             .find(all)?.groupValues?.get(1)?.let { DocParse.dates(it).firstOrNull()?.toString() }
         val number = id.findAll(all).map { it.groupValues[1] }.firstOrNull { it.any(Char::isDigit) }.orEmpty()
-        val russian = base.type == "Паспорт РФ" || (base.kind == null && (head.contains("ПАСПОРТ") ||
+        val identityFields = listOf("ФАМИЛИЯ", "ИМЯ", "ОТЧЕСТВО", "ДАТА РОЖДЕНИЯ", "МЕСТО РОЖДЕНИЯ").count { it in upper }
+        val russian = base.type == "Паспорт РФ" || passport && base.type != "Заграничный паспорт" ||
+            (base.kind == null && (head.contains("ПАСПОРТ") || identityFields >= 3 ||
+            (identityFields >= 1 && passportNumber(all) != null) ||
             (looksRussian(all) && upper.contains("ФАМИЛИЯ") && upper.contains("ИМЯ"))))
         if (russian) {
             val p = if (base.type == "Паспорт РФ") base else DocParse.passport(lines, all, null, today)
             val mrz = DocParse.Mrz.find(lines)
             val serial = mrz?.takeIf { it.internal && it.valid }?.number?.let(::passportNumber)
                 ?: passportNumber(all) ?: p.number.takeIf { mrz == null }.orEmpty()
-            val holder = labelled ?: p.holder.takeIf { it.split(" ").size >= 3 } ?: fio ?: p.holder
+            val holder = labelled ?: p.holder.takeIf { it.split(" ").size == 3 } ?: passportName(lines) ?: fio ?: p.holder
             return p.copy(kind = Kind.DOCUMENT, type = "Паспорт РФ", title = "Паспорт РФ",
                 holder = holder, number = serial, dueDate = expiry ?: p.dueDate)
         }
