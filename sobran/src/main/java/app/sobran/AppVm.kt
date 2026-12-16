@@ -426,7 +426,8 @@ class AppVm(app: Application) : AndroidViewModel(app) {
         val old = s.habits.getOrNull(i)
         val personalUltra = app.sobran.BuildConfig.PERSONAL && app.sobran.BuildConfig.ULTRA
         val h = if (old == null) h0.copy(since = if (personalUltra) h0.since ?: Dates.today() else h0.since, upd = stamp)
-        else h0.copy(type = old.type, typeChanges = if (personalUltra && h0.typeChanges != old.typeChanges) h0.typeChanges else old.typeChanges, since = old.since, upd = stamp)
+        else if (!personalUltra) h0.copy(upd = stamp)
+        else h0.copy(type = old.type, typeChanges = if (h0.typeChanges != old.typeChanges) h0.typeChanges else old.typeChanges, since = old.since, upd = stamp)
         s.copy(habits = if (i >= 0) s.habits.toMutableList().also { it[i] = h } else s.habits + h)
     }
 
