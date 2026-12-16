@@ -1078,7 +1078,7 @@ fun HabitsScreen(vm: AppVm, store: Store) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text(category.name, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                                TextIn(L("Название категории", "Category name"), category.name, { vm.saveTaskCategory(category.copy(name = it)) })
                                 Text(L("${subtasks.size} подзадач · выполнены все = категория выполнена",
                                        "${subtasks.size} subtasks · all must be completed"),
                                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
