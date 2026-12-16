@@ -51,6 +51,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.window.Dialog
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -255,6 +256,7 @@ fun TodayScreen(vm: AppVm, store: Store, open: (Route) -> Unit) {
                 }
             }
         }
+        if (personalUltra) item { TodayCategories(vm, store, day) }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Tile(L("Серия", "Streak"), "${eng.streak()}", Modifier.weight(1f).clickable { open(Route.Stats) }, L("дней · цель ${t.streakGoal}", "days · goal ${t.streakGoal}"), streakColour())
@@ -357,7 +359,7 @@ fun DayEditor(eng: Engine, day: Day, r: DayResult, timer: (@Composable (Habit) -
         ChipChoice(DayType.entries.map { it.ru }, day.type.ordinal, { i ->
             onChange(day.copy(type = DayType.entries[i.coerceAtLeast(0)]))
         }, allowNone = false)
-        val active = eng.habitsOn(day.date)
+        val active = eng.habitsOn(day.date).filter { timer == null || it.subtasks == null }
         val anchors = active.filter { it.type == HabitType.ANCHOR }
         val core = active.filter { it.type == HabitType.CORE }
         if (anchors.isNotEmpty()) Text(L("Якоря", "Anchors"), style = MaterialTheme.typography.labelLarge, color = Palette.lime)
@@ -1159,14 +1161,14 @@ private fun CategoryChecklist(h: Habit, day: Day, onChange: (Day) -> Unit) {
 }
 
 @Composable
-private fun CategoryTasks(h: Habit, save: (Habit) -> Unit) {
+private fun CategoryTasks(h: Habit, showList: Boolean = true, save: (Habit) -> Unit) {
     var name by remember(h.id) { mutableStateOf("") }
     var repeat by remember(h.id) { mutableStateOf(true) }
     val today = LocalDate.now().toString()
     val tasks = h.subtasks.orEmpty().filter { it.date == null || it.date >= today }
     Text(L("Категория выполнена, когда отмечены все задачи дня.",
         "Check every task due that day to complete the category."), style = MaterialTheme.typography.bodySmall)
-    tasks.forEach { task ->
+    if (showList) tasks.forEach { task ->
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(task.name)
@@ -1186,4 +1188,82 @@ private fun CategoryTasks(h: Habit, save: (Habit) -> Unit) {
         save(h.copy(subtasks = tasks + task))
         name = ""
     }) { Text(L("Добавить задачу", "Add task")) }
+}
+
+@Composable
+private fun TodayCategories(vm: AppVm, store: Store, day: Day) {
+    var selected by remember { mutableStateOf<String?>(null) }
+    var creating by remember { mutableStateOf(false) }
+    val groups = store.habits.filter { it.subtasks != null && !it.archived }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(L("Мои задачи", "My tasks"), style = MaterialTheme.typography.titleLarge)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = {
+                val personal = groups.firstOrNull { it.id == "category_personal" }
+                    ?: store.habits.firstOrNull { it.id == "category_personal" }?.copy(archived = false)
+                    ?: Habit("category_personal", L("Личные задачи", "Personal tasks"), subtasks = emptyList())
+                if (personal !in groups) vm.saveHabit(personal)
+                selected = personal.id
+            }) { Text(L("+ Задача", "+ Add task")) }
+            OutlinedButton(onClick = { creating = true }) { Text(L("+ Категория", "+ Category")) }
+        }
+        groups.forEach { h ->
+            val due = h.due(day.date)
+            val done = due.count { day.marks[it.id] == Mark.DONE }
+            Card(Modifier.fillMaxWidth().clickable { selected = h.id }) {
+                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(h.name, fontWeight = FontWeight.Bold)
+                        Text(if (h.type == HabitType.ANCHOR) L("Якорь", "Anchor") else L("Задача", "Core task"),
+                            style = MaterialTheme.typography.labelMedium)
+                    }
+                    Text(if (due.isEmpty()) L("Добавить  ›", "Add task  ›") else "$done/${due.size}  ›")
+                }
+            }
+        }
+    }
+    if (creating) {
+        var name by remember { mutableStateOf("") }
+        var anchor by remember { mutableStateOf(false) }
+        AlertDialog(onDismissRequest = { creating = false },
+            title = { Text(L("Новая категория", "New category")) },
+            text = { Column {
+                TextIn(L("Название", "Name"), name, { name = it })
+                SwitchRow(L("Якорь", "Anchor"), anchor) { anchor = it }
+            } },
+            confirmButton = {
+                Button(enabled = name.isNotBlank(), onClick = {
+                    val h = Habit("category_" + java.util.UUID.randomUUID(), name.trim(),
+                        if (anchor) HabitType.ANCHOR else HabitType.CORE, subtasks = emptyList())
+                    vm.saveHabit(h)
+                    selected = h.id
+                    creating = false
+                }) { Text(L("Создать", "Create")) }
+            }, dismissButton = { TextButton(onClick = { creating = false }) { Text(L("Отмена", "Cancel")) } })
+    }
+    groups.firstOrNull { it.id == selected }?.let { h ->
+        Dialog(onDismissRequest = { selected = null }) {
+            Card(Modifier.fillMaxWidth()) {
+                LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    item {
+                        Text(h.name, style = MaterialTheme.typography.titleLarge)
+                        SwitchRow(L("Якорь", "Anchor"), h.type == HabitType.ANCHOR) {
+                            vm.saveHabit(h.copy(type = if (it) HabitType.ANCHOR else HabitType.CORE))
+                        }
+                        CategoryTasks(h, showList = false) { vm.saveHabit(it) }
+                    }
+                    items(h.due(day.date), key = { it.id }) { task ->
+                        HabitCheck(task.name, day.marks[task.id] == Mark.DONE, {
+                            Text(if (task.date == null) L("Ежедн.", "Daily") else L("Сегодня", "Today"),
+                                style = MaterialTheme.typography.labelSmall)
+                        }) { checked ->
+                            val marks = setMark(day.marks, task.id, if (checked) Mark.DONE else null)
+                            vm.saveDay(day.copy(marks = marks).withCategoryMarks(listOf(h)))
+                        }
+                    }
+                    item { TextButton(onClick = { selected = null }) { Text(L("Закрыть", "Close")) } }
+                }
+            }
+        }
+    }
 }

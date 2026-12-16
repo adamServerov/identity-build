@@ -72,6 +72,7 @@ data class Rec(
     val updated: String = "",
     /** Ultra: text recognised in the scans (searchable). */
     val ocr: String = "",
+    val holder: String = "",
     /** Ultra: who has this thing right now, and since when. */
     val lentTo: String = "",
     val lentSince: String? = null,

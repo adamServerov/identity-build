@@ -144,13 +144,14 @@ fun UltraRecord(vm: AppVm, r: Rec, save: (Rec) -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var reading by remember { mutableStateOf(false) }
+    var sheet by remember { mutableStateOf(false) }
     var seenFiles by remember { mutableIntStateOf(r.files.size) }
     fun read() {
         if (reading || r.files.isEmpty()) return
         reading = true
         scope.launch {
             val text = withContext(Dispatchers.IO) {
-                r.files.joinToString("\n\n") { a -> Ocr.recognize(ctx, Files.file(ctx, a.path), a.mime) }.trim()
+                r.files.joinToString("\n\n") { a -> Ocr.recognize(ctx, Files.file(ctx, a.path), a.mime, maxPages = if (app.sobran.data.personalUltra) Int.MAX_VALUE else 5) }.trim()
             }
             reading = false
             vm.get(r.id)?.let { vm.save(it.copy(ocr = text)) }
@@ -174,10 +175,13 @@ fun UltraRecord(vm: AppVm, r: Rec, save: (Rec) -> Unit) {
                     if (reading) { Spacer(Modifier.width(10.dp)); CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) }
                 }
                 if (app.sobran.data.Lab.on) {
-                    var sheet by remember { mutableStateOf(false) }
+
                     val busy = r.id in ScanFill.busy
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (r.ocr.isNotBlank()) Button(onClick = { sheet = true }) { Text(L("Весь текст", "Full text")) }
+                        Button(enabled = !busy && !reading, onClick = {
+                            if (r.ocr.isBlank()) read()
+                            sheet = true
+                        }) { Text(L("Весь текст", "View Full Text")) }
                         FilledTonalButton(enabled = !busy && !reading, onClick = {
                             if (r.ocr.isNotBlank()) ScanFill.fill(vm, r, r.ocr, ctx)
                             else r.files.firstOrNull()?.let { a -> ScanFill.readAndFill(vm, ctx, r.id, Files.file(ctx, a.path), a.mime) }
@@ -189,7 +193,7 @@ fun UltraRecord(vm: AppVm, r: Rec, save: (Rec) -> Unit) {
                         Text(prev.joinToString("\n") + if (prev.size >= 5) "\n…" else "", style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier.clickable { sheet = true })
                     }
-                    if (sheet) TextSheet(vm, r) { sheet = false }
+                    if (sheet && r.ocr.isNotBlank()) TextSheet(vm, r) { sheet = false }
                 }
                 if (r.ocr.isNotBlank() && !app.sobran.data.Lab.on) {
                     var all by remember { mutableStateOf(false) }

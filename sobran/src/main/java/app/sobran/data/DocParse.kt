@@ -24,15 +24,24 @@ object OcrClean {
     fun lines(raw: List<List<Word>>): List<String> {
         val out = mutableListOf<String>()
         for (line in raw) {
+            val original = line.joinToString(" ") { it.text }
+            if (isMrz(original)) {
+                out += original.replace(" ", "")
+                continue
+            }
             var ws = line.filter { it.text.isNotBlank() }
-            while (ws.isNotEmpty() && !ALNUM.containsMatchIn(ws.first().text)) ws = ws.drop(1)
-            while (ws.isNotEmpty() && !ALNUM.containsMatchIn(ws.last().text) && ws.last().text !in KEEP_END) ws = ws.dropLast(1)
-            ws = ws.filter { !(it.conf < 35f && ALNUM.findAll(it.text).count() <= 2) }
+            while (ws.isNotEmpty() && ws.first().text !in setOf("№", "#", "₽") && !ALNUM.containsMatchIn(ws.first().text)) ws = ws.drop(1)
+            while (ws.isNotEmpty() && !ALNUM.containsMatchIn(ws.last().text) && ws.last().text != "₽" && ws.last().text !in KEEP_END) ws = ws.dropLast(1)
+            ws = ws.filter { !(it.conf < 35f && it.text !in setOf("№", "₽", "#") && !it.text.matches(Regex("[0-9]{2}")) && ALNUM.findAll(it.text).count() <= 2) }
             if (ws.isEmpty()) continue
             val t = ws.joinToString(" ") { it.text }
             val conf = ws.map { it.conf }.average().toFloat()
+            if (t == "№" || (t.matches(Regex("[0-9]{2}")) && conf >= 30f)) {
+                out += t
+                continue
+            }
             if (!keep(t, conf)) continue
-            out += fix(t)
+            ScanFields.cleanLine(fix(t)).takeIf { it.isNotBlank() }?.let { out += it }
         }
         return out
     }
@@ -128,7 +137,7 @@ object DocParse {
 
     // ---------- documents ----------
 
-    private fun passport(lines: List<String>, all: String, m: Mrz.Data?, today: LocalDate): Result {
+    internal fun passport(lines: List<String>, all: String, m: Mrz.Data?, today: LocalDate): Result {
         val sur = labelValue(lines, "фамилия")?.let(::firstName)
         val name = labelValue(lines, "имя")?.let(::firstName)
         val pat = labelValue(lines, "отчество")?.let(::firstName)
@@ -390,6 +399,10 @@ object DocParse {
         if (x.kind != null && fresh && x.kind != r.kind) { n = n.copy(kind = x.kind); keys += "kind" }
         if (x.title.isNotBlank() && (fresh || r.title.isBlank())) { n = n.copy(title = x.title); keys += "title" }
         if (x.number.isNotBlank() && r.number.isBlank()) { n = n.copy(number = x.number); keys += "number" }
+        if (personalUltra && x.holder.isNotBlank() && r.holder.isBlank()) {
+            n = n.copy(holder = x.holder)
+            keys += "holder"
+        }
         if (x.counterparty.isNotBlank() && r.counterparty.isBlank()) { n = n.copy(counterparty = x.counterparty); keys += "counterparty" }
         if (x.date != null && r.date == null) { n = n.copy(date = x.date); keys += "date" }
         if (x.dueDate != null && r.dueDate == null) {
@@ -397,7 +410,7 @@ object DocParse {
         }
         if (x.amountKop != null && r.amountKop == null) { n = n.copy(amountKop = x.amountKop); keys += "amountKop" }
         if (x.paid != null && fresh) n = n.copy(paid = x.paid)
-        val add = x.extra.filter { (k, v) -> v.isNotBlank() && !r.notes.contains("$k: $v") }.joinToString("\n") { (k, v) -> "$k: $v" }
+        val add = x.extra.filter { (k, v) -> (!personalUltra || k !in setOf("Владелец", "ФИО", "Сторона")) && v.isNotBlank() && !r.notes.contains("$k: $v") }.joinToString("\n") { (k, v) -> "$k: $v" }
         if (add.isNotBlank()) { n = n.copy(notes = listOf(r.notes.trim(), add).filter { it.isNotBlank() }.joinToString("\n")); keys += "notes" }
         return n to keys
     }

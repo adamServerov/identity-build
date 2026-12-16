@@ -73,7 +73,10 @@ fun RecordScreen(vm: AppVm, store: Store, id: String, open: (Route) -> Unit, bac
     fun save(x: Rec) = vm.save(x)
     val adders = rememberAdders { a ->
         val cur = vm.get(id) ?: return@rememberAdders
+        val auto = app.sobran.data.personalUltra && cur.files.isEmpty() && cur.ocr.isBlank()
+        if (auto) ScanFill.skipRead += id
         vm.save(cur.copy(files = cur.files + a))
+        if (auto) ScanFill.readAndFill(vm, ctx, id, Files.file(ctx, a.path), a.mime)
     }
     val linked = Logic.linked(store, r)
     if (app.sobran.data.Lab.on) {
@@ -83,8 +86,15 @@ fun RecordScreen(vm: AppVm, store: Store, id: String, open: (Route) -> Unit, bac
 
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (app.sobran.data.Lab.on && app.sobran.data.License.pro(store) && app.sobran.ultra.Ocr.AVAILABLE &&
-            ((r.title.isBlank() && r.files.isEmpty()) || r.id in ScanFill.busy)) {
+            (r.files.isEmpty() || r.id in ScanFill.busy)) {
             item { ScanFillCard(vm, r) }
+        }
+        if (app.sobran.data.personalUltra && r.ocr.isNotBlank()) item {
+            var showText by remember(r.id) { mutableStateOf(false) }
+            OutlinedButton(onClick = { showText = true }, modifier = Modifier.fillMaxWidth()) {
+                Text(L("Весь текст", "View Full Text"))
+            }
+            if (showText) TextSheet(vm, r) { showText = false }
         }
         // --- type ---
         item { Hl(r.id, "kind") {
@@ -98,6 +108,14 @@ fun RecordScreen(vm: AppVm, store: Store, id: String, open: (Route) -> Unit, bac
             }
         } }
         item { Hl(r.id, "title") { TextIn(L("Название", "Name"), r.title, { save(r.copy(title = it)) }) } }
+        if (app.sobran.data.personalUltra) item {
+            Hl(r.id, "holder") {
+                TextIn(L("Владелец / ФИО", "Holder / full name"), r.holder, { save(r.copy(holder = it)) })
+            }
+        }
+        if (app.sobran.data.personalUltra && r.kind == Kind.DOCUMENT) item {
+            Hl(r.id, "number") { TextIn(L("Серия и номер", "Series and number"), r.number, { save(r.copy(number = it)) }) }
+        }
         item { ChoiceIn(L("Раздел", "Section"), r.category, store.categories, { save(r.copy(category = it)) }) }
         item {
             val where = Logic.placePath(store, r.placeId)
@@ -119,7 +137,7 @@ fun RecordScreen(vm: AppVm, store: Store, id: String, open: (Route) -> Unit, bac
         // --- fields that depend on the type ---
         when (r.kind) {
             Kind.DOCUMENT -> {
-                item { Hl(r.id, "number") { TextIn(L("Номер / серия", "Number / series"), r.number, { save(r.copy(number = it)) }) } }
+                if (!app.sobran.data.personalUltra) item { Hl(r.id, "number") { TextIn(L("Номер / серия", "Number / series"), r.number, { save(r.copy(number = it)) }) } }
                 item { Hl(r.id, "counterparty") { TextIn(L("Кем выдан", "Issued by"), r.counterparty, { save(r.copy(counterparty = it)) }) } }
                 item { Hl(r.id, "date") { DateIn(L("Дата выдачи", "Date of issue"), r.date, { save(r.copy(date = it)) }) } }
                 item { Hl(r.id, "dueDate") { DateIn(L("Действует до", "Valid until"), r.dueDate, { save(r.copy(dueDate = it)) }) } }
@@ -138,7 +156,7 @@ fun RecordScreen(vm: AppVm, store: Store, id: String, open: (Route) -> Unit, bac
                     }
                 }
                 item {
-                    DateIn(if (r.repeat == Repeat.NONE) L("Срок действия / оплатить до", "Valid until / pay by") else L("Следующий платёж", "Next payment"), r.dueDate, { save(r.copy(dueDate = it)) })
+                    Hl(r.id, "dueDate") { DateIn(if (r.repeat == Repeat.NONE) L("Срок действия / оплатить до", "Valid until / pay by") else L("Следующий платёж", "Next payment"), r.dueDate, { save(r.copy(dueDate = it)) }) }
                 }
                 item { IntIn(L("Напомнить за (дней)", "Remind before (days)"), r.remindDays, { save(r.copy(remindDays = it.coerceIn(0, 60))) }, Modifier.fillMaxWidth()) }
                 item { ContractPayments(vm, store, r, open) }

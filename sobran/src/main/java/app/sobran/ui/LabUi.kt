@@ -88,7 +88,7 @@ object ScanFill {
         busy += id
         scope.launch {
             val t0 = System.currentTimeMillis()
-            val text = withContext(Dispatchers.Default) { runCatching { Ocr.recognize(ctx, file, mime, maxPages = 3) }.getOrDefault("") }
+            val text = withContext(Dispatchers.Default) { runCatching { Ocr.recognize(ctx, file, mime, maxPages = Int.MAX_VALUE) }.getOrDefault("") }
             busy -= id
             val cur = vm.get(id) ?: return@launch
             if (text.isBlank()) { toast(ctx, L("Текст на скане не найден", "No text found on the scan")); return@launch }
@@ -98,7 +98,7 @@ object ScanFill {
 
     /** Fills empty fields of [r] from [text] and saves. */
     fun fill(vm: AppVm, r: Rec, text: String, ctx: Context, ms: Long? = null) {
-        val found = DocParse.parse(text)
+        val found = app.sobran.data.ScanFields.parse(text)
         val (n, keys) = DocParse.applyTo(r, found)
         vm.save(n)
         flash[r.id] = keys
@@ -115,7 +115,7 @@ object ScanFill {
     }
 
     private val FIELD_NAMES = mapOf(
-        "kind" to L("тип", "type"), "title" to L("название", "name"), "number" to L("номер", "number"),
+        "holder" to L("владелец", "holder"), "kind" to L("тип", "type"), "title" to L("название", "name"), "number" to L("номер", "number"),
         "counterparty" to L("организация", "organisation"), "date" to L("дата", "date"), "dueDate" to L("срок", "valid until"),
         "amountKop" to L("сумма", "amount"), "notes" to L("заметки", "notes"),
     )
@@ -146,7 +146,7 @@ fun ScanFillCard(vm: AppVm, r: Rec) {
             Button(
                 onClick = adders.scan, enabled = !busy, modifier = Modifier.fillMaxWidth().height(56.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Palette.lime, contentColor = Color(0xFF14161B)),
-            ) { Text(L("📷  Сканировать и заполнить", "📷  Scan & auto-fill"), fontSize = 17.sp, fontWeight = FontWeight.Black) }
+            ) { Text(L("📷  Сканировать и заполнить", "📷  Scan & Auto-Fill"), fontSize = 17.sp, fontWeight = FontWeight.Black) }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = adders.photo, enabled = !busy) { Text(L("Фото", "Photo")) }
                 OutlinedButton(onClick = adders.file, enabled = !busy) { Text(L("Из файла", "From a file")) }
@@ -185,7 +185,7 @@ fun TextSheet(vm: AppVm, r: Rec, onClose: () -> Unit) {
                     TextButton(onClick = onClose) { Text(L("Закрыть", "Close")) }
                 }
                 Row(Modifier.padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { copy(lines.joinToString("\n"), L("Весь текст скопирован", "All text copied")) }) { Text(L("Копировать всё", "Copy all")) }
+                    Button(onClick = { copy(lines.joinToString("\n"), L("Весь текст скопирован", "All text copied")) }) { Text(L("Копировать всё", "Copy All")) }
                     FilledTonalButton(onClick = { ScanFill.fill(vm, vm.get(r.id) ?: r, r.ocr, ctx); onClose() }) { Text(L("Заполнить поля", "Fill fields")) }
                 }
                 Text(
@@ -209,6 +209,7 @@ fun TextSheet(vm: AppVm, r: Rec, onClose: () -> Unit) {
                                     menuFor = -1
                                     Toast.makeText(ctx, L("Вписано", "Done"), Toast.LENGTH_SHORT).show()
                                 })
+                                put(L("→ Владелец", "→ Holder")) { it.copy(holder = l) }
                                 put(L("→ Название", "→ Name")) { it.copy(title = l) }
                                 put(L("→ Номер", "→ Number")) { it.copy(number = l) }
                                 put(L("→ Организация / кем выдан", "→ Organisation / issued by")) { it.copy(counterparty = l) }

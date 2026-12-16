@@ -89,7 +89,7 @@ object Logic {
         val t = q.trim()
         if (t.isEmpty()) return emptyList()
         return store.records.filter { r ->
-            listOf(r.title, r.counterparty, r.number, r.period, r.notes, r.category, r.location, r.kind.ru, placePath(store, r.placeId), r.ocr, r.lentTo)
+            listOf(r.title, r.counterparty, r.number, r.period, r.notes, r.category, r.location, r.kind.ru, placePath(store, r.placeId), r.ocr, r.lentTo, r.holder)
                 .any { it.contains(t, ignoreCase = true) } || r.files.any { it.name.contains(t, ignoreCase = true) }
         }.sortedByDescending { it.updated }
     }

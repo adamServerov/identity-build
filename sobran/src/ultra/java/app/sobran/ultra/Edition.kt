@@ -5,8 +5,11 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Rect
+import android.graphics.pdf.PdfRenderer
+import android.os.ParcelFileDescriptor
 import app.sobran.data.Lab
 import app.sobran.data.OcrClean
+import app.sobran.data.ScanFields
 import androidx.glance.appwidget.updateAll
 import com.googlecode.tesseract.android.TessBaseAPI
 import kotlinx.coroutines.CoroutineScope
@@ -81,22 +84,81 @@ private object Fine {
 
     @Synchronized
     fun read(ctx: Context, f: File, mime: String, maxPages: Int): String {
-        val pages = Pages.bitmaps(f, mime, maxPages = maxPages, width = 1800)
-        if (pages.isEmpty()) return ""
         val a = try { api(ctx) } catch (e: Throwable) { null } ?: return ""
-        return try {
-            pages.joinToString("\n\n") { page ->
-                val upright = upright(a, page)
-                val clean = flatten(upright)
+        val output = mutableListOf<String>()
+        fun recognizePage(page: Bitmap) {
+            val upright = upright(a, page)
+            val clean = try { flatten(upright) } finally {
                 if (upright !== page) upright.recycle()
-                page.recycle()
+            }
+            try {
                 val text = lines(a, clean).joinToString("\n")
+                val serial = if (ScanFields.looksRussian(text) && ScanFields.passportNumber(text) == null)
+                    runCatching { marginNumber(a, clean) }.getOrNull() else null
+                output += if (serial != null) "$text\n$serial" else text
+            } finally {
                 clean.recycle()
-                text
-            }.trim()
-        } catch (e: Throwable) {
-            ""
+            }
         }
+        try {
+            // Render a single page at a time so long scans don't exhaust the phone's heap.
+            if (mime == "application/pdf" || f.extension.equals("pdf", true)) {
+                ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
+                    PdfRenderer(fd).use { pdf ->
+                        for (i in 0 until minOf(pdf.pageCount, maxPages)) {
+                            pdf.openPage(i).use { page ->
+                                val scale = minOf(1800f / page.width, 3200f / page.height)
+                                val bitmap = Bitmap.createBitmap((page.width * scale).toInt().coerceAtLeast(1),
+                                    (page.height * scale).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+                                try {
+                                    bitmap.eraseColor(Color.WHITE)
+                                    page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_PRINT)
+                                    recognizePage(bitmap)
+                                } finally { bitmap.recycle() }
+                            }
+                        }
+                    }
+                }
+            } else {
+                Pages.bitmaps(f, mime, maxPages = 1, width = 1800).forEach { page ->
+                    try { recognizePage(page) } finally { page.recycle() }
+                }
+            }
+        } catch (e: Exception) {
+            // Keep any pages that were readable.
+        }
+        return output.joinToString("\n\n").trim()
+    }
+
+    // The series and number often run vertically down the passport margin.
+    private fun marginNumber(a: TessBaseAPI, page: Bitmap): String? {
+        val width = (page.width / 7).coerceAtLeast(1)
+        val mode = a.pageSegMode
+        try {
+            a.pageSegMode = 6 // Tesseract PSM_SINGLE_BLOCK
+            a.setVariable("tessedit_char_whitelist", "0123456789")
+            for (x in listOf(page.width - width, 0)) {
+                for (degrees in listOf(-90f, 90f)) {
+                    val strip = Bitmap.createBitmap(page, x, 0, width, page.height,
+                        Matrix().apply { postRotate(degrees) }, true)
+                    try {
+                        a.setImage(strip)
+                        val raw = a.utF8Text.orEmpty()
+                        if (a.meanConfidence() >= 55) {
+                            raw.lines().firstNotNullOfOrNull { line ->
+                                if (line.count(Char::isDigit) == 10) ScanFields.passportNumber(line) else null
+                            }?.let { return it }
+                        }
+                    } finally {
+                        strip.recycle()
+                    }
+                }
+            }
+        } finally {
+            a.setVariable("tessedit_char_whitelist", "")
+            a.pageSegMode = mode
+        }
+        return null
     }
 
     /** Tries the page as it is; if Tesseract is unsure, tries it turned 90°, 270° and 180° and keeps the best. */
