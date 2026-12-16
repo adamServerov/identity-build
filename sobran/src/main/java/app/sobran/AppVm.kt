@@ -7,6 +7,7 @@ import androidx.lifecycle.AndroidViewModel
 import app.sobran.data.Dates
 import app.sobran.data.Day
 import app.sobran.data.Habit
+import app.sobran.data.HabitType
 import app.sobran.data.Kind
 import app.sobran.data.Mission
 import app.sobran.data.RunningTimer
