@@ -1094,9 +1094,6 @@ fun HabitsScreen(vm: AppVm, store: Store) {
                                     TextIn(L("Подзадача", "Subtask"), h.name, { vm.saveHabit(h.copy(name = it)) })
                                     Text(h.cadence.ru, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
-                                IconButton(onClick = { vm.saveHabit(h.copy(archived = true)) }) {
-                                    Icon(Icons.Filled.Delete, contentDescription = L("Убрать задачу", "Archive task"))
-                                }
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(L("Тип повторения", "Cadence"), style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
