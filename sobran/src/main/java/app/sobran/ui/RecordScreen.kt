@@ -94,6 +94,7 @@ fun RecordScreen(vm: AppVm, store: Store, id: String, open: (Route) -> Unit, bac
             OutlinedButton(onClick = { showText = true }, modifier = Modifier.fillMaxWidth()) {
                 Text(L("Весь текст", "View Full Text"))
             }
+            DocumentReview(vm,r)
             if (showText) TextSheet(vm, r) { showText = false }
         }
         // --- type ---

@@ -655,10 +655,10 @@ object DocParse {
         }
 
         private fun foreign(l1: String, l2: String): Data {
-            val doc = digits(l2.take(9)).trimEnd('<')
+            val doc = if (personalUltra) l2.take(9).trimEnd('<') else digits(l2.take(9)).trimEnd('<')
             val n = names(l1, 5, decode = false)
             return Data(
-                internal = false, number = if (doc.length == 9) "${doc.take(2)} ${doc.drop(2)}" else doc,
+                internal = false, number = if (doc.length == 9 && (!personalUltra || l1.startsWith("P<RUS"))) "${doc.take(2)} ${doc.drop(2)}" else doc,
                 surname = n.getOrElse(0) { "" }, name = n.drop(1).joinToString(" "), patronymic = "",
                 birth = yymmdd(l2.substring(13, 19), past = true), sex = l2[20].takeIf { it == 'M' || it == 'F' },
                 issued = null, expiry = yymmdd(l2.substring(21, 27), past = false), code = null,

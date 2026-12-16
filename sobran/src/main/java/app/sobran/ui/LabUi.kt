@@ -92,13 +92,32 @@ object ScanFill {
             busy -= id
             val cur = vm.get(id) ?: return@launch
             if (text.isBlank()) { toast(ctx, L("Текст на скане не найден", "No text found on the scan")); return@launch }
-            fill(vm, cur.copy(ocr = listOf(cur.ocr, text).filter { it.isNotBlank() }.joinToString("\n\n")), text, ctx, System.currentTimeMillis() - t0, passport)
+            vm.save(cur.copy(ocr = listOf(cur.ocr, text).filter { it.isNotBlank() }.joinToString("\n\n")))
+            fill(vm, cur, text, ctx, System.currentTimeMillis() - t0, passport)
         }
     }
 
     /** Fills empty fields of [r] from [text] and saves. */
     fun fill(vm: AppVm, r: Rec, text: String, ctx: Context, ms: Long? = null, passport: Boolean = false) {
-        val found = app.sobran.data.ScanFields.parse(text, passport = passport)
+        if (!app.sobran.data.personalUltra) {
+            applyScan(vm,r,ctx,ms,app.sobran.data.ScanFields.parse(text, passport = passport))
+            return
+        }
+        busy += r.id
+        scope.launch {
+            val report = try {
+                withContext(Dispatchers.Default) { app.sobran.data.DocumentReader.analyse(text,passport) }
+            } catch (e: Exception) {
+                toast(ctx,L("Не удалось разобрать текст","Could not analyse text"))
+                return@launch
+            } finally { busy -= r.id }
+            val latest = vm.get(r.id) ?: return@launch
+            applyScan(vm,latest.copy(scanType=report.fields.type, scanDescription=latest.scanDescription.ifBlank { report.description },
+                scanSources=report.sources,scanIssues=report.issues),ctx,ms,report.fields)
+        }
+    }
+
+    private fun applyScan(vm: AppVm,r: Rec,ctx: Context,ms: Long?,found: DocParse.Result) {
         val (n, keys) = DocParse.applyTo(r, found)
         vm.save(n)
         flash[r.id] = keys
@@ -114,7 +133,7 @@ object ScanFill {
         )
     }
 
-    private val FIELD_NAMES = mapOf(
+    val FIELD_NAMES = mapOf(
         "holder" to L("владелец", "holder"), "kind" to L("тип", "type"), "title" to L("название", "name"), "number" to L("номер", "number"),
         "counterparty" to L("организация", "organisation"), "date" to L("дата", "date"), "dueDate" to L("срок", "valid until"),
         "amountKop" to L("сумма", "amount"), "notes" to L("заметки", "notes"),

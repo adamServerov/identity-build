@@ -73,6 +73,10 @@ data class Rec(
     /** Ultra: text recognised in the scans (searchable). */
     val ocr: String = "",
     val holder: String = "",
+    val scanDescription: String = "",
+    val scanSources: Map<String,String> = emptyMap(),
+    val scanIssues: List<String> = emptyList(),
+    val scanType: String = "",
     /** Ultra: who has this thing right now, and since when. */
     val lentTo: String = "",
     val lentSince: String? = null,

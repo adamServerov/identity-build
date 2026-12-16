@@ -95,13 +95,22 @@ private object Fine {
                 val identity = passport || ScanFields.looksRussian(raw) ||
                     listOf("ФАМИЛИЯ", "ОТЧЕСТВО", "ДАТА РОЖДЕНИЯ").count { raw.contains(it, true) } >= 2
                 val result = first.toMutableList()
-                if (identity || raw.length < 45) {
+                val personal = app.sobran.data.personalUltra
+                fun quality(rows: List<String>) = rows.filter(app.sobran.data.DocumentReader::readable).sumOf { it.length }
+                if (identity || raw.length < 45 || (personal && quality(first) < raw.length / 3)) {
                     val mode = a.pageSegMode
                     try {
                         a.pageSegMode = 11 // PSM_SPARSE_TEXT on the original, before contrast correction
                         a.setImage(upright)
                         val sparse = a.utF8Text.orEmpty().lines().map(ScanFields::cleanLine)
-                        result += sparse.filter { it.isNotBlank() && it !in result }
+                        if (personal) {
+                            val alternative = OcrClean.text(sparse.joinToString("\n"))
+                            if (identity) result += alternative.filter { it !in result }
+                            else if (quality(alternative) > quality(first)) {
+                                result.clear()
+                                result.addAll(alternative)
+                            }
+                        } else result += sparse.filter { it.isNotBlank() && it !in result }
                         if (identity) {
                             // Read the machine-readable lines separately. Ignore unchecked serials.
                             val top = clean.height * 3 / 4

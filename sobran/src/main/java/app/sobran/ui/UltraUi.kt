@@ -154,7 +154,10 @@ fun UltraRecord(vm: AppVm, r: Rec, save: (Rec) -> Unit) {
                 r.files.joinToString("\n\n") { a -> Ocr.recognize(ctx, Files.file(ctx, a.path), a.mime, maxPages = if (app.sobran.data.personalUltra) Int.MAX_VALUE else 5) }.trim()
             }
             reading = false
-            vm.get(r.id)?.let { vm.save(it.copy(ocr = text)) }
+            vm.get(r.id)?.let { cur ->
+                if (!app.sobran.data.personalUltra) vm.save(cur.copy(ocr = text))
+                else if (text.isNotBlank()) { vm.save(cur.copy(ocr = text)); ScanFill.fill(vm,cur,text,ctx) }
+            }
             toast(ctx, if (text.isBlank()) L("Текст не найден", "No text found") else L("Текст распознан", "Text recognised"))
         }
     }
