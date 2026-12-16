@@ -424,7 +424,7 @@ class AppVm(app: Application) : AndroidViewModel(app) {
         val i = s.habits.indexOfFirst { it.id == h0.id }
         val old = s.habits.getOrNull(i)
         val h = if (old == null) h0.copy(since = h0.since ?: Dates.today(), upd = stamp)
-        else h0.copy(type = old.type, typeChanges = old.typeChanges, since = old.since, upd = stamp)
+        else h0.copy(type = old.type, typeChanges = if (h0.typeChanges != old.typeChanges) h0.typeChanges else old.typeChanges, since = old.since, upd = stamp)
         s.copy(habits = if (i >= 0) s.habits.toMutableList().also { it[i] = h } else s.habits + h)
     }
 
