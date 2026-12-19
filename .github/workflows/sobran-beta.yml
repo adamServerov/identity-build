@@ -10,7 +10,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 3
+          fetch-depth: 4
           persist-credentials: false
       - uses: actions/setup-java@v4
         with:
@@ -71,10 +71,6 @@ jobs:
             (cd stage && zip -q ../result/Sobran-Ultra-1.0.1-beta-SIGN-FIRST.zip unsigned.apk apksigner.jar cert.txt Sign-Beta.cmd)
           fi
           sha256sum result/*
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Sobran-beta
-          path: result/
       - name: Save only the build in the RuStore folder on a delivery branch
         env:
           GH_TOKEN: ${{ github.token }}
