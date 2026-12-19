@@ -1,9 +1,35 @@
+import java.net.URI
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.kotlin.plugin.serialization")
 }
+
+// Public checkout destinations only. Never put merchant credentials in BuildConfig.
+fun saleSetting(key: String, env: String) =
+    providers.gradleProperty("sobran." + key).orElse(providers.environmentVariable(env)).orNull.orEmpty().trim()
+
+val planPage = saleSetting("buyUrl", "SOBRAN_BUY_URL")
+val yearlyPage = saleSetting("yearUrl", "SOBRAN_YEAR_URL")
+val lifetimePage = saleSetting("lifetimeUrl", "SOBRAN_LIFETIME_URL")
+val supportAddress = saleSetting("supportEmail", "SOBRAN_SUPPORT_EMAIL")
+val saleVersion = providers.gradleProperty("sobran.versionCode").orNull?.toInt() ?: 2
+require(saleVersion > 1)
+val singlePage = planPage.isNotEmpty() && yearlyPage.isEmpty() && lifetimePage.isEmpty()
+val twoPages = planPage.isEmpty() && yearlyPage.isNotEmpty() && lifetimePage.isNotEmpty() && yearlyPage != lifetimePage
+val destinations = listOf(planPage, yearlyPage, lifetimePage).filter { it.isNotEmpty() }
+val checkoutReady = (singlePage || twoPages) &&
+    supportAddress.matches(Regex("""[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}""")) &&
+    destinations.all { url ->
+        runCatching {
+            val uri = URI(url)
+            uri.scheme == "https" && !uri.host.isNullOrBlank() && uri.userInfo == null &&
+                uri.host.lowercase().let { h -> h !in setOf("localhost", "example.com", "example.org", "example.net") } &&
+                !url.contains("...") && url.none { it.isISOControl() }
+        }.getOrDefault(false)
+    }
 
 android {
     namespace = "app.sobran"
@@ -46,18 +72,26 @@ android {
         }
         // The app for sale: «Собран» with every feature inside; Pro features unlock with a licence key.
         create("store") {
+            if (checkoutReady) {
+                buildConfigField("String", "BUY_URL", "\"" + planPage + "\"")
+                buildConfigField("String", "YEAR_URL", "\"" + yearlyPage + "\"")
+                buildConfigField("String", "LIFETIME_URL", "\"" + lifetimePage + "\"")
+                buildConfigField("String", "SUPPORT_EMAIL", "\"" + supportAddress + "\"")
+            }
             dimension = "edition"
-            versionName = "1.0.0"
+            versionName = "1.0.1"
+            versionCode = saleVersion
             buildConfigField("boolean", "ULTRA", "true")
             buildConfigField("boolean", "REQUIRE_LICENSE", "true")
             buildConfigField("boolean", "PLAY", "false")
             ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
         }
-        // Google Play: the free «Собран» only. Play forbids unlocking features with keys paid for elsewhere,
+        // Google Play: free edition by design,
         // so this build has no Ultra, no PC version and no mention of either.
         create("play") {
             dimension = "edition"
-            versionName = "1.0.0"
+            versionName = "1.0.1"
+            versionCode = saleVersion
             buildConfigField("boolean", "ULTRA", "false")
             buildConfigField("boolean", "REQUIRE_LICENSE", "false")
             buildConfigField("boolean", "PLAY", "true")
@@ -74,10 +108,10 @@ android {
         // the Play build has the free app's (empty) Ultra stubs
         getByName("play") { java.srcDir("src/standard/java") }
     }
-    // where to buy Pro and where to write: set in gradle.properties (sobran.buyUrl, sobran.supportEmail)
     defaultConfig {
-        buildConfigField("String", "BUY_URL", "\"" + (project.findProperty("sobran.buyUrl") ?: "") + "\"")
-        buildConfigField("String", "SUPPORT_EMAIL", "\"" + (project.findProperty("sobran.supportEmail") ?: "") + "\"")
+        listOf("BUY_URL", "YEAR_URL", "LIFETIME_URL", "SUPPORT_EMAIL").forEach {
+            buildConfigField("String", it, "\"\"")
+        }
     }
     signingConfigs {
         create("release") {
@@ -104,6 +138,16 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+}
+
+// A configured but incomplete checkout must never silently ship.
+tasks.matching { it.name == "preCleanStoreReleaseBuild" }.configureEach {
+    doFirst {
+        if (destinations.isNotEmpty() || supportAddress.isNotEmpty() ||
+            providers.gradleProperty("sobran.requireCheckout").orNull == "true") {
+            check(checkoutReady) { "Configure one plan page OR two distinct HTTPS plan URLs, plus support email." }
+        }
     }
 }
 

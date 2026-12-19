@@ -581,6 +581,19 @@ private val PRO_FEATURES = listOf(
 fun ProScreen(vm: AppVm, store: Store) {
     val ctx = LocalContext.current
     val info = app.sobran.data.License.check(store.settings.license)
+    val canBuy = app.sobran.BuildConfig.REQUIRE_LICENSE && !app.sobran.BuildConfig.PLAY &&
+        info == null && app.sobran.BuildConfig.SUPPORT_EMAIL.isNotBlank()
+    fun checkout(url: String) {
+        if (!canBuy || url.isBlank()) return
+        val open = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))
+        try {
+            ctx.startActivity(open)
+        } catch (_: android.content.ActivityNotFoundException) {
+            toast(ctx, L("Установите браузер или напишите в поддержку", "Install a browser or contact support"))
+        } catch (_: SecurityException) {
+            toast(ctx, L("Не удалось открыть оплату. Напишите в поддержку", "Cannot open checkout. Contact support"))
+        }
+    }
     var key by remember { mutableStateOf("") }
     var err by remember { mutableStateOf(false) }
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -601,10 +614,22 @@ fun ProScreen(vm: AppVm, store: Store) {
             Text(L("290 ₽ в год или 690 ₽ навсегда", "290 ₽ a year or 690 ₽ forever"), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Palette.violet)
         }
         items(PRO_FEATURES) { f -> Text("✓  $f") }
-        if (app.sobran.BuildConfig.BUY_URL.isNotBlank() && info == null) item {
-            Button(onClick = {
-                ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(app.sobran.BuildConfig.BUY_URL)))
-            }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text(L("Купить Ultra", "Buy Ultra"), fontWeight = FontWeight.Bold) }
+        if (canBuy) item {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(L("Разовый платёж через ЮKassa, без автопродления. Укажите e-mail при оформлении. После подтверждения оплаты мы вручную отправим ключ и ссылку на версию для Windows.",
+                    "One-time payment via YooKassa, no automatic renewal. Enter your email at checkout. Once payment is confirmed, we manually email your key and the Windows link."))
+                if (app.sobran.BuildConfig.BUY_URL.isNotBlank()) {
+                    Button(onClick = { checkout(app.sobran.BuildConfig.BUY_URL) },
+                        modifier = Modifier.fillMaxWidth()) { Text(L("Выбрать тариф и оплатить", "Choose a plan and pay")) }
+                } else {
+                    Button(onClick = { checkout(app.sobran.BuildConfig.YEAR_URL) },
+                        modifier = Modifier.fillMaxWidth()) { Text(L("Купить на год · 290 ₽", "Buy one year · 290 ₽")) }
+                    Button(onClick = { checkout(app.sobran.BuildConfig.LIFETIME_URL) },
+                        modifier = Modifier.fillMaxWidth()) { Text(L("Купить навсегда · 690 ₽", "Buy lifetime · 690 ₽")) }
+                }
+                Text(L("Если ключ не пришёл, напишите нам. Не оплачивайте повторно.",
+                    "If your key is missing, contact us before paying again."), style = MaterialTheme.typography.bodySmall)
+            }
         }
         item { SectionTitle(if (info == null) L("Ввести ключ", "Enter a key") else L("Заменить ключ", "Replace the key")) }
         item {
