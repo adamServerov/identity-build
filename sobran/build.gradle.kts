@@ -5,6 +5,8 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 
+val sobranBeta = providers.gradleProperty("sobran.freeBeta").orNull == "true"
+
 android {
     namespace = "app.sobran"
     compileSdk = 36
@@ -47,9 +49,10 @@ android {
         // The app for sale: «Собран» with every feature inside; Pro features unlock with a licence key.
         create("store") {
             dimension = "edition"
-            versionName = "1.0.0"
+            versionName = if (sobranBeta) "1.0.1-beta" else "1.0.0"
+            versionCode = if (sobranBeta) 2 else 1
             buildConfigField("boolean", "ULTRA", "true")
-            buildConfigField("boolean", "REQUIRE_LICENSE", "true")
+            buildConfigField("boolean", "REQUIRE_LICENSE", (!sobranBeta).toString())
             buildConfigField("boolean", "PLAY", "false")
             ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
         }

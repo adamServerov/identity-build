@@ -129,7 +129,7 @@ fun MainScreen(vm: AppVm) {
 
     val current = stack.lastOrNull()
     val title = when (current) {
-        null -> if (tab == 0) L("Собран", "Sobran") else tabs[tab].title
+        null -> if (tab != 0) tabs[tab].title else if (app.sobran.BuildConfig.VERSION_NAME == "1.0.1-beta") L("Собран Ultra · β", "Sobran Ultra · β") else L("Собран", "Sobran")
         is Route.RecR -> store.records.firstOrNull { it.id == current.id }?.let { Logic.displayTitle(it) } ?: L("Запись", "Record")
         is Route.Folder -> current.name.ifBlank { L("Без раздела", "No section") }
         is Route.PlaceR -> Logic.place(store, current.id)?.let { Logic.placeLabel(it) } ?: L("Место", "Place")
@@ -285,6 +285,11 @@ private fun MoreMenu(store: Store, open: (Route) -> Unit) {
         Triple(L("Замок и скрытые записи", "Lock and private records"), L("Отпечаток, лицо или PIN", "Fingerprint, face or PIN"), Route.LockR),
     )
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+        if (app.sobran.BuildConfig.VERSION_NAME == "1.0.1-beta") item {
+            Text(L("Открытая бета · Все функции Ultra доступны бесплатно. В следующих версиях часть функций может стать платной. Оставить отзыв можно в RuStore.",
+                "Open beta · All Ultra features are free. Some may become paid in future versions. Leave feedback in RuStore."),
+                style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(12.dp))
+        }
         items(rows) { (title, sub, route) ->
             Card(Modifier.fillMaxWidth().clickable { open(if ((route in PRO_ROUTES && !app.sobran.data.License.pro(store)) || (route == Route.Pc && !app.sobran.data.License.full(store))) Route.ProR else route) }, shape = RoundedCornerShape(22.dp)) {
                 Column(Modifier.padding(16.dp)) {
