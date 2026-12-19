@@ -1,0 +1,10 @@
+{
+  "name": "sobran-desktop",
+  "productName": "Sobran",
+  "version": "1.0.0",
+  "description": "Sobran for Windows: the big-screen view of the Sobran phone app",
+  "main": "main.js",
+  "author": "adamServerov",
+  "license": "UNLICENSED",
+  "private": true
+}
