@@ -4,18 +4,30 @@ on:
     branches: [sobran-windows-refresh]
     paths: ['.github/workflows/inspect-desktop.yml']
 permissions:
-  contents: read
+  contents: write
 jobs:
   inspect:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
-          persist-credentials: false
+          persist-credentials: true
+          sparse-checkout: download/Sobran-Personal-PC.exe
+          sparse-checkout-cone-mode: false
       - run: |
           file download/Sobran-Personal-PC.exe
           ls -lh download/*.exe
           7z l download/Sobran-Personal-PC.exe | tail -25
           7z x -y -o/tmp/checkpc download/Sobran-Personal-PC.exe >/dev/null || true
           find /tmp/checkpc -iname '*.7z' -exec 7z x -y -o/tmp/checkpc2 {} resources/app.asar \;
-          find /tmp/checkpc* -iname app.asar -exec sh -c 'strings "$1" | grep -E "function (graphData|drawGraph|initGraph)|G.depth|closeToTray|function startOffline|function offline|function startLocal" | cut -c1-160 | head -22' x {} \;
+          npx --yes @electron/asar@3.2.17 extract /tmp/checkpc2/resources/app.asar /tmp/source
+          git sparse-checkout add desktop
+          mkdir -p desktop/personal
+          cd /tmp/source
+          ls -la
+          find . -maxdepth 2 -type f | head -25
+          cd "$GITHUB_WORKSPACE"
+          for file in main.js package.json preload.js scan.js page/index.html; do cp "/tmp/source/$file" desktop/personal/; done
+          git add -f desktop/personal
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Recover shipped personal desktop UI and settings for update [skip ci]'
+          git push origin HEAD:refs/heads/sobran-windows-refresh
