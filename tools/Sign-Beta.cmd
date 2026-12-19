@@ -14,7 +14,7 @@ java -jar apksigner.jar sign --ks "%KS%" --ks-key-alias sobran --v4-signing-enab
 java -jar apksigner.jar verify --print-certs check.tmp > check.txt || goto fail
 set /p "HASH="<cert.txt
 if not defined HASH goto fail
-findstr /i /x /c:"Signer #1 certificate SHA-256 digest: %HASH%" check.txt || goto fail
+findstr /i /l /c:"certificate SHA-256 digest: %HASH%" check.txt || goto fail
 ren check.tmp "%OUT%" || goto fail
 echo Verified. Upload %OUT% to RuStore beta testing.
 pause

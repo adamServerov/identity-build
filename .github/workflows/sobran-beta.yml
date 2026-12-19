@@ -10,7 +10,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
       - uses: actions/setup-java@v4
         with:
@@ -65,18 +65,23 @@ jobs:
           else
             echo "Local signing required"
             cp "$BT/lib/apksigner.jar" stage/
-            sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/cert" > stage/cert.txt
-            test -s stage/cert.txt
+            sed -n 's/^.* certificate SHA-256 digest: //p' "$RUNNER_TEMP/cert" > stage/cert.txt
+            grep -Fx 'da322e04d0004fd08501c9c9e70a95e7cd874e356dfe7669d0f51bd947dabdca' stage/cert.txt
             cp tools/Sign-Beta.cmd stage/
             (cd stage && zip -q ../result/Sobran-Ultra-1.0.1-beta-SIGN-FIRST.zip unsigned.apk apksigner.jar cert.txt Sign-Beta.cmd)
           fi
           sha256sum result/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sobran-beta
+          path: result/
       - name: Save only the build in the RuStore folder on a delivery branch
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           gh auth setup-git
+          git fetch origin main --depth=1
           git switch -c sobran-ultra-beta-101 1a8c9ec536429815fdfd0368b68105be74beabc8
           cp result/* sales/rustore/
           git add -f sales/rustore/Sobran-Ultra-1.0.1-beta*
