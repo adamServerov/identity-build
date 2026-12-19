@@ -1,0 +1,21 @@
+name: Check Windows container
+on:
+  push:
+    branches: [sobran-windows-refresh]
+    paths: ['.github/workflows/inspect-desktop.yml']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          file download/Sobran-Personal-PC.exe
+          ls -lh download/*.exe
+          7z l download/Sobran-Personal-PC.exe | tail -25
+          7z x -y -o/tmp/checkpc download/Sobran-Personal-PC.exe >/dev/null || true
+          find /tmp/checkpc -iname '*.7z' -exec 7z x -y -o/tmp/checkpc2 {} resources/app.asar \;
+          find /tmp/checkpc* -iname app.asar -exec sh -c 'strings "$1" | grep -E "function (graphData|drawGraph|initGraph)|G.depth|closeToTray|function startOffline|function offline|function startLocal" | cut -c1-160 | head -22' x {} \;
