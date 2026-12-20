@@ -1,0 +1,1524 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Собран — ПК</title>
+<style>
+:root{--bg:#0e0f13;--panel:#15171c;--panel2:#1c1f27;--line:#2a2d36;--text:#ecedf2;--muted:#9aa0ad;--hover:#1a1d24;--hover2:#22252e;--field:#0b0c10;--violet:#7c5cff;--pink:#ff5ca8;--lime:#b8f34a;--green:#2fd682;--blue:#4f8bff;--red:#ff5c6c;--orange:#ffa43a;--grey:#8a8f9c}
+html[data-theme=dim]{--bg:#232733;--panel:#2b303d;--panel2:#343a49;--line:#444b5c;--text:#eef0f6;--muted:#b3b9c7;--hover:#323847;--hover2:#3b4253;--field:#262a35}
+html[data-theme=light]{--bg:#f4f5f9;--panel:#ffffff;--panel2:#eceef4;--line:#d9dce5;--text:#1b1d24;--muted:#5f6573;--hover:#f0f1f7;--hover2:#e6e8f0;--field:#ffffff;--violet:#6a4cf0;--green:#1fae66;--blue:#2f6fe8;--red:#e0384a;--orange:#e08a17}
+html[data-theme=light] .dot.ok{box-shadow:none}
+.themebtn{white-space:nowrap;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font:inherit;font-size:12px;cursor:pointer}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;align-items:center;gap:18px;padding:12px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:20}
+.logo{font-weight:900;font-size:20px;background:linear-gradient(90deg,var(--violet),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{background:none;border:0;color:var(--muted);padding:7px 11px;border-radius:999px;font:inherit;cursor:pointer}
+nav button.on{background:var(--panel2);color:var(--text);font-weight:600}
+.conn{margin-left:auto;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--red)}
+.dot.ok{background:var(--green);box-shadow:0 0 8px var(--green)}
+main{padding:16px 20px 60px}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-bottom:14px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:12px 14px}
+.tile b{display:block;font-size:26px;font-weight:900}
+.tile span{color:var(--muted);font-size:12px}
+.hero{color:#fff;background:linear-gradient(120deg,var(--violet),var(--pink));border-radius:22px;padding:16px 20px;margin-bottom:14px}
+.wrap{overflow:auto;max-height:calc(100vh - 210px);border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+table{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%}
+th,td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 8px;white-space:nowrap;vertical-align:middle}
+th{position:sticky;top:0;background:var(--panel2);font-weight:600;text-align:left;z-index:5;font-size:12px;color:var(--muted)}
+th.sticky,td.sticky{position:sticky;left:0;background:var(--panel2);z-index:6}
+th.sticky{z-index:7}
+tr:hover td{background:var(--hover)}
+tr:hover td.sticky{background:var(--hover2)}
+td.status{font-weight:700;color:#0e0f13;text-align:center;border-radius:0}
+td.why{color:var(--muted);max-width:340px;overflow:hidden;text-overflow:ellipsis}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+tfoot td{position:sticky;bottom:0;background:var(--panel2);font-weight:700}
+input,select,textarea{background:transparent;color:var(--text);border:1px solid transparent;border-radius:8px;padding:4px 6px;font:inherit}
+input:hover,select:hover,textarea:hover{border-color:var(--line)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--violet);background:var(--field)}
+select option{background:var(--panel)}
+input[type=number]{width:72px;text-align:right}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--violet)}
+.field{display:flex;flex-direction:column;gap:3px;margin-bottom:8px}
+.field label{font-size:12px;color:var(--muted)}
+.field input,.field select,.field textarea{border-color:var(--line);width:100%}
+.btn{background:var(--violet);color:#fff;border:0;border-radius:999px;padding:8px 16px;font:inherit;font-weight:600;cursor:pointer}
+.btn.ghost{background:var(--panel2);color:var(--text)}
+.btn.lime{background:var(--lime);color:#14161b}
+.btn.danger{background:transparent;color:var(--red);border:1px solid var(--red)}
+.btn.sm{padding:4px 10px;font-size:12px}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;color:#0e0f13}
+.split{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:14px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;position:sticky;top:76px;max-height:calc(100vh - 100px);overflow:auto}
+.muted{color:var(--muted)}
+a{color:var(--violet)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;cursor:pointer}
+.card:hover{border-color:var(--violet)}
+.days7{display:flex;gap:3px;margin:8px 0}
+.days7 i{flex:1;height:8px;border-radius:4px}
+.tree div{padding:6px 8px;border-radius:10px;cursor:pointer}
+.tree div:hover,.tree div.on{background:var(--panel2)}
+.ratebar{height:6px;background:var(--panel2);border-radius:3px;overflow:hidden;margin-top:4px}
+.ratebar i{display:block;height:6px}
+#login{max-width:360px;margin:12vh auto;text-align:center}
+#login #pin{font-size:32px;letter-spacing:10px;text-align:center;width:100%;border:1px solid var(--line);margin:14px 0}
+#login{max-width:420px}
+.hidden{display:none}
+.gwrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px}
+.gcan{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel)}
+.gcan canvas{display:block;cursor:grab}
+.gtip{position:absolute;pointer-events:none;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-size:12px;max-width:260px}
+.gfil{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+.gchip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);cursor:pointer;font-size:12px;user-select:none}
+.gchip.off{opacity:.4}
+.gchip i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.gside .thumb{width:100%;max-height:220px;object-fit:contain;border-radius:10px;background:var(--panel2);margin:8px 0}
+.gside .lk{display:block;padding:4px 0;cursor:pointer;color:var(--text)}
+.gside .lk:hover{color:var(--violet)}
+header{flex-wrap:nowrap}nav{flex-wrap:nowrap;overflow-x:auto}.conn{flex-shrink:0}
+.hbtn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
+.hbtn:hover{border-color:var(--violet)}
+.connbtn{display:flex;align-items:center;gap:6px}
+#timerW{display:flex;align-items:center;gap:6px}
+#timerW .run{background:var(--violet);color:#fff;border-color:var(--violet);font-weight:700;font-variant-numeric:tabular-nums}
+#timerW select.hbtn{max-width:150px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding-top:9vh;z-index:50}
+.modal .box{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:18px;padding:18px 20px;width:min(600px,92vw);max-height:80vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.log{font:12px ui-monospace,Consolas,monospace;color:var(--muted);max-height:170px;overflow:auto;background:var(--panel2);border-radius:10px;padding:8px 10px}
+.res div{padding:8px 10px;border-radius:10px;cursor:pointer}
+.res div:hover,.res div.on{background:var(--panel2)}
+.res small{color:var(--muted);margin-left:8px}
+.drop{outline:2px dashed var(--violet);outline-offset:4px}
+.steps{text-align:left;margin:10px 0;padding-left:22px;color:var(--muted);line-height:1.6}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid var(--line);border-top-color:var(--violet);border-radius:50%;animation:sp 0.8s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+#offline button{margin-left:10px}
+.modal.hidden,.hidden{display:none!important}
+@media print{header,#offline,.panel,.bar,.hero,.tiles,.btn,#toast{display:none!important}.wrap{max-height:none!important;overflow:visible!important;border:0}.split{display:block}body{background:#fff;color:#000}th,td{color:#000;background:#fff!important}input,select{border:0!important;color:#000}}
+#offline{background:#ffa43a;color:#14161b;padding:8px 14px;font-weight:600;text-align:center}
+body.off main input,body.off main select,body.off main textarea{pointer-events:none;opacity:.55}
+#phones{display:flex;flex-direction:column;gap:8px;margin:10px 0;min-width:300px}
+#phones button{text-align:left}
+#manual{display:flex;gap:6px;margin-top:8px}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);padding:10px 16px;border-radius:999px}
+#gcan{background-color:#0d1828;background-image:radial-gradient(#91b7db1c 1px,transparent 1px),radial-gradient(ellipse at 42% 36%,#18304a,transparent 76%);background-size:22px 22px,100% 100%;border:1px solid #30445e;border-radius:18px}
+.gchip i{box-shadow:0 0 0 1px #13273c33}
+</style>
+</head>
+<body>
+<div id="login" class="hidden">
+  <div class="logo" style="font-size:36px">Собран</div>
+  <ol class="steps hidden" id="deskSteps">
+    <li>На телефоне: «Ещё → ПК-версия» → «Включить».</li>
+    <li>Телефон и компьютер — в одной Wi-Fi сети.</li>
+    <li>Выберите телефон и введите 6-значный код с его экрана. Это нужно только один раз.</li>
+  </ol>
+  <p class="muted" id="findMsg"></p>
+  <div id="phones"></div>
+  <p class="muted" id="webHint">Откройте на телефоне «Ещё → ПК-версия» и введите код с экрана.</p>
+  <input id="pin" inputmode="numeric" maxlength="6" placeholder="••••••" autocomplete="off">
+  <button class="btn" id="loginBtn" onclick="login()">Войти</button>
+  <p><button class="btn ghost" onclick="journey()">My journal · 04 Nov – 16 Dec 2026</button></p><p id="loginErr" style="color:var(--red)"></p>
+  <div id="deskTools" class="hidden">
+    <button class="btn ghost sm" onclick="findPhones()">Искать снова</button>
+    <div id="manual"><input id="addr" placeholder="192.168.1.23" style="width:160px;border:1px solid var(--line)"><button class="btn ghost sm" onclick="manualAddr()">Подключить по адресу</button></div>
+    <p class="muted" style="font-size:12px">Адрес показан на телефоне на экране «ПК-версия».</p>
+    <details style="text-align:left"><summary class="muted" style="cursor:pointer">Не находит телефон?</summary><div id="tipsLogin"></div></details>
+  </div>
+</div>
+<div id="app" class="hidden">
+  <div id="offline" class="hidden"></div>
+  <header>
+    <div class="logo">Собран</div>
+    <nav id="tabs"></nav>
+    <div class="conn">
+      <div id="timerW"></div>
+      <button class="hbtn" onclick="openSearch()" title="Поиск (Ctrl+K)">🔍</button>
+      <button class="hbtn" onclick="syncNow(true)" title="Обновить (F5)">⟳</button>
+      <button class="themebtn" id="themeBtn" onclick="cycleTheme()" title="Тема"></button>
+      <button class="hbtn connbtn" onclick="openConn()" title="Связь с телефоном"><div id="dot" class="dot"></div><span id="connText">подключение…</span><span id="pendingN"></span></button>
+    </div>
+  </header>
+  <main id="main"></main>
+</div>
+<div id="toast" class="toast hidden"></div>
+<div id="modal" class="modal hidden" onclick="if(event.target===this)closeModal()"><div class="box" id="modalBox"></div></div>
+<script>
+'use strict';
+const TR = [["Доступно в Собран Ultra. Ключ вводится на телефоне: Ещё → Собран Ultra.", "Available in Sobran Ultra. Enter the key on the phone: More → Sobran Ultra."], ["Сколько раз задача не была сделана в красные · синие дни", "How often each task was left undone on red · blue days"],["Красных и синих дней из-за задач не было.", "No red or blue days caused by tasks."],["Мало данных: нужно хотя бы несколько дней.", "Not enough data yet: a few days are needed."],["Стабильность: доля зелёных и синих дней", "Consistency: share of green and blue days"],["накопительно против минимума", "cumulative vs the minimum"],["Целей за миссию, в среднем", "Objectives per mission, average"],["Стабильность, 7 дней", "Consistency, 7 days"],["Стабильность, 30 дней", "Consistency, 30 days"],["Что тянет дни вниз", "What pulls days down"],["В этом темпе к концу:", "At this pace by the end:"],["(для победы нужно", "(needed to win:"],["минимум по плану", "planned minimum"],["Скорость миссий", "Mission pace"],["Миссий пока нет.", "No missions yet."],["Траектория", "Trajectory"],["целей за", "objectives in"],["дн. из", "days of"],["от плана", "of plan"],["Подробно", "Details"],["Сейчас: ", "Now: "],["минимум", "minimum"],["сделано", "done"],["7 дней", "7 days"],["30 дней", "30 days"], ["Колёсико — масштаб, перетаскивание фона — сдвиг, точку можно тянуть. Связи: вещь ↔ место, документ ↔ платёж, цель ↔ миссия, а также #теги и [[ссылки]] в заметках.", "Wheel to zoom, drag the background to move, drag a dot to place it. Links: item ↔ place, document ↔ payment, objective ↔ mission, plus #tags and [[links]] in notes."],[" Пока нечего показать: свяжите записи между собой или с местами.", " Nothing to show yet: link records to each other or to places."],["Нажмите на точку, чтобы увидеть подробности и связи.", "Click a dot to see its details and links."],["Документы и вещи", "Documents and items"],["Скрыть несвязанные", "Hide unlinked"],["Найти на графе…", "Find on the graph…"],["Граф связей", "Link graph"],["не выполнена", "not done"],["✓ выполнена", "✓ done"],["связей: ", "links: "],["Связи: ", "Links: "],["Центр", "Centre"],["Граф", "Graph"],["Теги", "Tags"],["Открыть", "Open"], ["На телефоне более новая версия — оставлена она: ", "The phone has a newer version, kept it: "],["оставлено телефонных: ", "phone versions kept: "],["Подключено · отправляю ", "Connected · sending "],["Подключено · синхронно", "Connected · synced"],["всё сохранено на ПК", "all saved on this PC"],["в очереди: ", "queued: "],["Офлайн", "Offline"], ["Телефон не на связи. Работайте как обычно — изменения сохраняются на компьютере и отправятся на телефон сами, когда он появится.", "Phone not reachable. Keep working as usual: changes are saved on this computer and go to the phone by themselves when it's back."],["Этот файл ещё не скачан на компьютер. Он откроется, когда телефон будет на связи.", "This file isn't on the computer yet. It will open once the phone is reachable."],["Файлы сохранены на компьютере и отправятся на телефон", "Files saved on the computer; they'll go to the phone"],["Минуты таймера посчитает телефон при синхронизации", "The phone adds the timer minutes when it syncs"],["Сделается на телефоне при синхронизации", "Will be done on the phone when it syncs"],["Отправлено на телефон изменений: ", "Changes sent to the phone: "],["Телефон не принял изменение: ", "The phone rejected a change: "],["Файл не принят телефоном: ", "The phone rejected a file: "],["Файлы отправляются на телефон", "Sending files to the phone"],["Ждут отправки: ", "Waiting to send: "],["ждут", "waiting"],["Моя комната", "My room"],["Новая привычка", "New habit"], ["Телефон не на связи — изменение не сохранено. Нажмите «Переподключиться».", "Phone not reachable: the change was not saved. Press “Reconnect”."],["на связи", "connected"],["нет связи", "not connected"],["Поиск (Ctrl+K)", "Search (Ctrl+K)"],["Обновить (F5)", "Sync (F5)"],["Тема: ", "Theme: "], ["На телефоне должна быть включена «ПК-версия» — тогда в шторке висит её уведомление. Включите «Включать вместе с приложением», чтобы не делать это каждый раз.", "The PC version must be on on the phone; you then see its notification in the shade. Switch on “Turn on whenever the app opens” so you don't have to do it each time."],["Телефон и компьютер — в одной сети. Гостевая Wi-Fi сеть и режим роутера «изоляция клиентов» (AP isolation) не дают устройствам видеть друг друга.", "The phone and the computer must be on the same network. A guest Wi-Fi network and the router's “client isolation” (AP isolation) mode stop devices from seeing each other."],["Проверка сети: откройте адрес с экрана телефона в браузере компьютера. Если и там не открывается — дело в сети или роутере, а не в программе.", "Network check: open the address shown on the phone in the computer's browser. If it doesn't open there either, the problem is the network or router, not the app."],["Горячие клавиши: Ctrl+K — поиск, F5 — обновить, Ctrl+N — новая запись, Ctrl+1…8 — вкладки, Ctrl+P — печать.", "Shortcuts: Ctrl+K search, F5 sync, Ctrl+N new record, Ctrl+1…7 tabs, Ctrl+P print."],["Отключите для «Собран» экономию батареи на телефоне, чтобы система не выключала ПК-версию.", "Turn off battery saving for Sobran on the phone, so the system doesn't stop the PC version."],["Выберите телефон и введите 6-значный код с его экрана. Это нужно только один раз.", "Pick the phone and enter the 6-digit code from its screen. You only do this once."],["Выключите VPN на телефоне и на компьютере — он уводит соединение в другую сеть.", "Turn off VPN on the phone and the computer: it moves the connection to another network."],["Неверный код. Код на телефоне меняется при каждом включении ПК-версии.", "Wrong code. The code on the phone changes each time the PC version is turned on."],["Начните вводить: название, номер договора, контрагента, место…", "Start typing: a name, contract number, counterparty, place…"],["Уведомления Windows: платежи, сроки документов, конец таймера", "Windows notifications: payments, document deadlines, timer end"],["Перетащите файлы на список — получатся новые документы", "Drop files on the list to create new documents"],["Таймер закончился. Минуты сохранятся на телефоне.", "The timer is over. The minutes are saved on the phone."],["Поиск по документам, местам, дневнику и миссиям…", "Search documents, places, diary and missions…"],["Адрес показан на телефоне на экране «ПК-версия».", "The address is shown on the phone on the PC version screen."],["Проверьте, что ПК-версия на телефоне включена.", "Check that the PC version is on on the phone."],["Запускать вместе с Windows (свёрнутой в трей)", "Start with Windows (minimised to the tray)"],["На телефоне: «Ещё → ПК-версия» → «Включить».", "On the phone: More → PC version → Turn on."],["Крестик сворачивает в трей, а не закрывает", "The close button hides to the tray instead of quitting"],["Телефон и компьютер — в одной Wi-Fi сети.", "The phone and the computer are on the same Wi-Fi."],["↑ ↓ — выбрать, Enter — открыть, Esc — закрыть", "↑ ↓ choose, Enter open, Esc close"],["Ищу телефон в Wi-Fi… (до 20 секунд)", "Looking for the phone on the Wi-Fi… (up to 20 seconds)"],["Введите 6 цифр с экрана телефона", "Enter the 6 digits from the phone screen"],["Компьютер подключён к телефону", "Computer paired with the phone"],["Телефон не отвечает по адресу ", "Phone not answering at "],["Телефон не найден в этой сети", "Phone not found on this network"],["Синхронизаций ещё не было", "No sync yet"],["или перетащите файлы сюда", "or drop files here"],["Вход: телефон не отвечает", "Sign-in: phone not answering"],["Телефон долго не отвечает", "Phone is taking too long to answer"],["Последняя синхронизация: ", "Last sync: "],["Если не подключается", "If it doesn't connect"],["Найти телефон заново", "Find the phone again"],["Проверить обновления", "Check for updates"],["Телефон не отвечает", "Phone not answering"],["Не находит телефон?", "Can't find the phone?"],["Телефон не на связи", "Phone not reachable"],["Вход: неверный код", "Sign-in: wrong code"],["Документов создано: ", "Documents created: "],["Ничего не найдено", "Nothing found"],["Найдено телефонов: ", "Phones found: "],["Ввести код заново", "Enter the code again"],["Связь с телефоном", "Connection to the phone"],["Переподключение…", "Reconnecting…"],["Телефон отвечает: ", "Phone answers: "],["Переподключиться", "Reconnect"],["Документ создан", "Document created"],["Выбрать другой", "Choose another"],["Телефон найден: ", "Phone found: "],["Программа для Windows", "Windows app"],["Что засекаем", "What to time"],["Журнал связи", "Connection log"],["Время вышло", "Time is up"],["Связь есть: ", "Connected: "],["Подключено", "Connected"],["Собран для Windows ", "Sobran for Windows "],["Нет ответа: ", "No answer: "],["Проверяю…", "Checking…"],["Подробнее", "Details"],["Нет связи", "Not connected"],["Обновляю…", "Syncing…"],["⟳ Обновить", "⟳ Sync"],["Телефон: ", "Phone: "],["Закрыть", "Close"],["Версия ", "Version "],["Дальше", "Resume"],["Таймер", "Timer"],["Готово", "Done"],["Печать", "Print"],["🔍 Поиск", "🔍 Search"],["Пауза", "Pause"],["телефон", "phone"], ["☀ Светлая", "☀ Light"],["◐ Мягкая", "◐ Dim"],["● Тёмная", "● Dark"],["Тема оформления", "Theme"], ["Изменения включатся, когда телефон снова будет в Wi-Fi.", "Editing comes back when the phone is on the Wi-Fi again."],["Телефон не найден. Он в той же Wi-Fi сети и ПК-версия включена?", "Phone not found. Is it on the same Wi-Fi with the PC version turned on?"],["Телефон не на связи — показана копия от ", "Phone not reachable: showing the copy from "],["Найдено. Выберите телефон и введите код:", "Found. Pick the phone and enter the code:"],["По этому адресу телефон не отвечает", "No phone answers at this address"],["Подключить по адресу", "Connect by address"],["Сначала найдите телефон", "Find the phone first"],["Ищу телефон в Wi-Fi…", "Looking for the phone on the Wi-Fi…"],["Искать снова", "Search again"], ["Записей нет. Сканируйте документы на телефоне или нажмите «Новая запись»", "No records. Scan documents on the phone or click «New record»"], ["Номер места пишите на стикере — поиск подскажет, где что лежит", "Write the place number on a sticker; search will tell you where things are"], ["Удалить место? Содержимое переместится уровнем выше", "Delete the place? Its contents move one level up"], ["Лимит телефона утром, мин (0 — не следить)", "Morning phone limit, min (0 = off)"], ["Изменения сразу появляются на телефоне", "Changes appear on the phone right away"], ["Отдых для якорей: не больше за 7 дней", "Rest for anchors: at most per 7 days"], ["Выберите миссию, чтобы изменить цели", "Pick a mission to edit its objectives"], ["Скачать резервную копию всего (zip)", "Download a backup of everything (zip)"], ["ПК-версия» и введите код с экрана", "PC version» and enter the code shown"], ["План фокуса на обычный день, мин", "Focus plan for a normal day, min"], ["Не красных дней из 7 для победы", "Non-Red days out of 7 to win"], ["Окно погашения недобора, дней", "Shortfall payback window, days"], ["Файлы загружены на телефон", "Files uploaded to the phone"], ["Удалить запись и её файлы?", "Delete the record and its files?"], ["Откройте на телефоне «Ещё", "On the phone, open «More"], ["Срок / следующий платёж", "Due / next payment"], ["Контрагент / кем выдан", "Counterparty / issued by"], ["из 7 дней не красные и", "of 7 days not Red and"], ["Выберите запись слева", "Pick a record on the left"], ["Резервная копия (zip)", "Backup (zip)"], ["нет связи с телефоном", "no connection to the phone"], ["синхронно с телефоном", "in sync with the phone"], ["Главное дело (фокус)", "Main work (focus)"], ["Номер / лицевой счёт", "Number / account"], ["Привычки: эта неделя", "Habits: this week"], ["Папка с документами", "Document folder"], ["Скачать CSV (Excel)", "Download CSV (Excel)"], ["Выполнить целей, %", "Objectives to complete, %"], ["Регулярные платежи", "Regular payments"], ["Платежей пока нет", "No payments yet"], ["Удалить привычку?", "Delete the habit?"], ["Как часто платить", "How often to pay"], ["Требует внимания", "Needs attention"], ["Цель серии, дней", "Streak goal, days"], ["Номер на стикере", "Sticker number"], ["Связанные записи", "Linked records"], ["Миссий пока нет", "No missions yet"], ["Записать оплату", "Record payment"], ["Удалить миссию?", "Delete the mission?"], ["Выберите место", "Pick a place"], ["Удалить миссию", "Delete mission"], ["Удалить запись", "Delete record"], ["Счётчик «без…»", "«Free from…» counter"], ["Платёж записан", "Payment recorded"], ["Последний день", "Last day"], ["Можно «Отдых»", "«Rest» allowed"], ["Шкаф / мебель", "Wardrobe / furniture"], ["День и миссии", "Day and missions"], ["Раз в квартал", "Quarterly"], ["Удалить место", "Delete place"], ["В лёгкий день", "On a light day"], ["всё в порядке", "all good"], ["Мест пока нет", "No places yet"], ["Раз в полгода", "Every 6 months"], ["Неверный код", "Wrong code"], ["С какого дня", "Since"], ["Новая запись", "New record"], ["Каждый месяц", "Monthly"], ["подключение…", "connecting…"], ["Содержимое (", "Contents ("], ["Новая миссия", "New mission"], ["без названия", "untitled"], ["Не завершена", "Unfinished"], ["Первый день", "First day"], ["Новое место", "New place"], ["Все разделы", "All sections"], ["мин к плану", "min vs plan"], ["Нейтральный", "Neutral"], ["Без раздела", "No section"], ["Контрагент", "Counterparty"], ["Статистика", "Stats"], ["Не указано", "Not set"], ["связать с…", "link to…"], ["По месяцам", "By month"], ["Все месяцы", "All months"], ["Оплачено в", "Paid in"], ["Все миссии", "All missions"], ["Где лежит", "Kept in"], ["Следующий", "Next"], [" за 7 дней", ", 7 days"], ["Как часто", "How often"], ["Поражение", "Lost"], ["За период", "Period"], ["Настройки", "Settings"], ["Нарушение", "Breach"], ["Раз в год", "Yearly"], ["оплачено", "paid"], ["Документ", "Document"], ["Оплачено", "Paid"], ["Название", "Name"], ["Все типы", "All types"], ["привычка", "habit"], ["На паузе", "Paused"], ["к оплате", "to pay"], ["Привычки", "Habits"], ["К оплате", "To pay"], ["Гарантия", "Warranty"], ["Телефон", "Phone"], ["Договор", "Contract"], ["Что это", "What it is"], ["Тип дня", "Day type"], ["Болезнь", "Sick"], ["Оплачен", "Paid on"], ["Обычный", "Normal"], ["Пропуск", "Missed"], ["Заметки", "Notes"], ["Заметка", "Note"], ["Правила", "Rules"], ["Коробка", "Box"], ["правило", "rule"], ["Сделано", "Done"], ["Итого (", "Total ("], ["Платежи", "Payments"], ["Комната", "Room"], ["прошлая", "last week"], ["Дневник", "Journal"], ["Платёж", "Payment"], ["Другое", "Other"], ["Ошибка", "Error"], ["внутрь", "inside"], ["Разово", "One-off"], ["Собран", "Sobran"], ["Период", "Period"], ["Миссия", "Mission"], ["Победа", "Won"], ["Поиск…", "Search…"], ["Лёгкий", "Light"], ["Раздел", "Section"], ["Оплата", "Payment"], ["Файлов", "Files"], ["Статус", "Status"], ["рекорд", "best"], ["Задача", "Task"], ["Миссии", "Missions"], ["Почему", "Why"], ["Серия", "Streak"], ["Полка", "Shelf"], ["Якорь", "Anchor"], ["Связи", "Links"], ["Девиз", "Motto"], ["целей", "objectives"], ["пусто", "empty"], ["Войти", "Sign in"], ["Файлы", "Files"], ["Отдых", "Rest"], ["Архив", "Archive"], ["всего", "total"], ["Места", "Places"], ["Сумма", "Amount"], ["Номер", "Number"], ["дн.)", "days)"], ["цели", "objectives"], ["файл", "file"], ["цель", "objective"], ["Идёт", "Running"], ["Вещь", "Item"], ["Ящик", "Drawer"], ["дней", "days"], ["Цели", "Objectives"], ["Дата", "Date"], ["Срок", "Due"], ["мин", "min"], ["нет", "none"], ["Дни", "Days"], ["Тип", "Type"], ["Вид", "Kind"], ["ср", "We"], ["вт", "Tu"], ["чт", "Th"], ["из", "of"], ["да", "yes"], ["пн", "Mo"], ["сб", "Sa"], ["вс", "Su"], ["пт", "Fr"], ["З", "G"], ["К", "R"], ["С", "B"], ["ч", "h"]];
+let EN = localStorage.getItem('sobran_lang') === 'en';
+const TRX = TR.slice().sort((x, y) => y[0].length - x[0].length).map(([a,b]) => [new RegExp('(?<![А-Яа-яЁё])' + a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![А-Яа-яЁё])', 'g'), b]);
+function tr(s){ if (!EN || !s || !/[А-Яа-яЁё]/.test(s)) return s; for (const [re, b] of TRX) s = s.replace(re, b); return s; }
+function translateDom(root){
+  if (!EN) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+  while ((n = w.nextNode())) if (/[А-Яа-яЁё]/.test(n.nodeValue)) n.nodeValue = tr(n.nodeValue);
+  root.querySelectorAll('[placeholder],[title]').forEach(e => { if (e.placeholder) e.placeholder = tr(e.placeholder); if (e.title) e.title = tr(e.title); });
+}
+const ask = q => confirm(tr(q));
+// Colour theme: light (default), dim or dark; remembered on this computer.
+const THEMES = [['light','☀ Светлая'],['dim','◐ Мягкая'],['dark','● Тёмная']];
+const THEME_ICON = {light:'☀', dim:'◐', dark:'●'};
+let THEME = localStorage.getItem('sobran_theme') || 'light';
+function applyTheme(){
+  document.documentElement.setAttribute('data-theme', THEME);
+  const b = document.getElementById('themeBtn'); if (b) { b.textContent = THEME_ICON[THEME] || '☀'; b.title = tr('Тема: ') + tr((THEMES.find(t => t[0] === THEME) || THEMES[0])[1]); }
+}
+function setTheme(t){ THEME = t; localStorage.setItem('sobran_theme', t); applyTheme(); if (typeof render === 'function' && S) render(); }
+function cycleTheme(){ const i = THEMES.findIndex(t => t[0] === THEME); setTheme(THEMES[(i + 1) % THEMES.length][0]); }
+applyTheme();
+// In the Windows app the page is local and the phone is found on the Wi-Fi; in a browser the phone serves the page.
+const DESK = window.desk || null;
+let BASE = DESK ? (localStorage.getItem('sobran_base') || '') : '';
+let PHONE = localStorage.getItem('sobran_phone') || '';
+let token = localStorage.getItem('sobran_token');
+const U = p => BASE + p;
+let S = null, C = null, V = -1;
+let tab = localStorage.getItem('sobran_tab') || 'journal';
+let sel = {rec: null, mission: null, place: null};
+let filt = {mission: '', q: '', kind: '', cat: '', month: ''};
+let renderQueued = false;
+
+const TABS = [['journal','Дневник'],['missions','Миссии'],['archive','Архив'],['places','Места'],['payments','Платежи'],['graph','Граф'],['stats','Статистика'],['settings','Настройки']];
+const KIND = {DOCUMENT:'Документ',CONTRACT:'Договор',PAYMENT:'Платёж',WARRANTY:'Гарантия',THING:'Вещь'};
+const PKIND = {ROOM:'Комната',FURNITURE:'Шкаф / мебель',SHELF:'Полка',DRAWER:'Ящик',BOX:'Коробка',FOLDER:'Папка с документами',OTHER:'Другое'};
+const MARK = {DONE:'✓ Сделано',MISSED:'✗ Пропуск',REST:'Отдых',SICK:'Болезнь'};
+const DTYPE = {NORMAL:'Обычный',NEUTRAL:'Нейтральный',LIGHT:'Лёгкий'};
+const REPEAT = {NONE:'Разово',MONTHLY:'Каждый месяц',QUARTERLY:'Раз в квартал',HALF_YEAR:'Раз в полгода',YEARLY:'Раз в год'};
+const COL = {GREEN:'#2fd682',GREEN_R:'#2fd682',BLUE:'#4f8bff',RED:'#ff5c6c',NEUTRAL:'#8a8f9c',MISSING:'#ffa43a',OPEN:'var(--line)',PROGRESS:'#7c5cff'};
+const RESCOL = {WON:'#2fd682',LOST:'#ff5c6c',UNFINISHED:'#ff5c6c',RUNNING:'#7c5cff'};
+const WD = ['вс','пн','вт','ср','чт','пт','сб'];
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const fmtD = iso => iso ? iso.slice(8,10) + '.' + iso.slice(5,7) + '.' + iso.slice(0,4) : '';
+const rub = k => k == null ? '' : (k/100).toLocaleString('ru-RU', {maximumFractionDigits:2}) + ' ₽';
+const pct = x => x == null ? '—' : Math.round(x*100) + '%';
+const opts = (map, cur, empty) => (empty !== undefined ? `<option value="">${empty}</option>` : '') +
+  Object.entries(map).map(([k,v]) => `<option value="${esc(k)}"${k===cur?' selected':''}>${esc(v)}</option>`).join('');
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
+function toast(t){ const e=$('toast'); e.textContent=tr(t); e.classList.remove('hidden'); clearTimeout(toast.h); toast.h=setTimeout(()=>e.classList.add('hidden'),2200); }
+
+// ---------- connection ----------
+async function api(path, o = {}) {
+  o.headers = Object.assign({'X-Token': token || ''}, o.headers || {});
+  const r = await fetch(U(path), o);
+  if (r.status === 401) { token = null; localStorage.removeItem('sobran_token'); showLogin(); throw new Error('login'); }
+  return r;
+}
+// ---------- local-first (Windows app): every change lands on the computer's own copy first ----------
+const LOCAL = !!DESK;
+let QUEUE = [];
+try { QUEUE = JSON.parse(localStorage.getItem('sobran_queue') || '[]'); } catch (e) { QUEUE = []; }
+function saveQueue(){ try { localStorage.setItem('sobran_queue', JSON.stringify(QUEUE)); } catch (e) {} showPending(); }
+const stamp = () => { const d = new Date(); d.setMilliseconds(0); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 19); };
+const todayIso = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+function upsert(list, v){ const i = list.findIndex(x => x.id === v.id); if (i >= 0) list[i] = v; else list.push(v); }
+/** Applies a change to the local copy; returns {id, q}: q is what is sent to the phone (creations go as full objects). */
+function applyLocal(b){
+  const s = S, out = {q: b};
+  switch (b.op) {
+    case 'saveDay': s.days = s.days.filter(d => d.date !== b.value.date).concat([b.value]); break;
+    case 'clearDay': s.days = s.days.filter(d => d.date !== b.date); break;
+    case 'saveRec': upsert(s.records, {...b.value, updated: stamp()}); break;
+    case 'newRec': {
+      const r = {id: uid(), kind: b.kind || 'DOCUMENT', title: b.title || '', category: b.category || '', date: (b.kind === 'PAYMENT') ? todayIso() : null,
+        amountKop: null, counterparty: '', number: '', period: '', paid: true, dueDate: null, repeat: 'NONE', remindDays: 3, location: '',
+        placeId: b.placeId || null, decision: '', links: [], files: [], notes: '', archived: false, created: stamp(), updated: stamp()};
+      s.records.push(r); out.id = r.id; out.q = {op: 'saveRec', value: r}; break;
+    }
+    case 'deleteRec': s.records = s.records.filter(r => r.id !== b.id).map(o => o.links.includes(b.id) ? {...o, links: o.links.filter(x => x !== b.id)} : o); break;
+    case 'link': if (b.a !== b.b) s.records = s.records.map(r => r.id === b.a && !r.links.includes(b.b) ? {...r, links: [...r.links, b.b]} : r.id === b.b && !r.links.includes(b.a) ? {...r, links: [...r.links, b.a]} : r); break;
+    case 'unlink': s.records = s.records.map(r => r.id === b.a ? {...r, links: r.links.filter(x => x !== b.b)} : r.id === b.b ? {...r, links: r.links.filter(x => x !== b.a)} : r); break;
+    case 'saveMission': upsert(s.missions, b.value); s.missions.sort((x, y) => x.start < y.start ? -1 : 1); break;
+    case 'newMission': {
+      const st = todayIso(), en = new Date(Date.parse(st) + 7 * 864e5).toISOString().slice(0, 10);
+      const m = {id: uid(), name: (EN ? 'Mission ' : 'Миссия ') + (s.missions.length + 1), motto: '', start: st, end: en, objectives: [], notes: ''};
+      upsert(s.missions, m); s.missions.sort((x, y) => x.start < y.start ? -1 : 1); out.id = m.id; out.q = {op: 'saveMission', value: m}; break;
+    }
+    case 'deleteMission': s.missions = s.missions.filter(m => m.id !== b.id); break;
+    case 'savePlace': upsert(s.places, b.value); break;
+    case 'addPlace': {
+      const kind = b.kind || 'OTHER', parentId = b.parentId || null;
+      const used = s.places.filter(p => p.parentId === parentId && p.kind === kind).map(p => parseInt(p.code, 10)).filter(n => !isNaN(n));
+      const code = String((used.length ? Math.max(...used) : 0) + 1);
+      const p = {id: uid(), parentId, kind, code: kind === 'ROOM' ? '' : code, name: kind === 'ROOM' ? tr('Моя комната') : tr(PKIND[kind]) + ' №' + code, notes: ''};
+      s.places.push(p); out.id = p.id; out.q = {op: 'savePlace', value: p}; break;
+    }
+    case 'deletePlace': {
+      const p = s.places.find(x => x.id === b.id); if (!p) break;
+      s.places = s.places.filter(x => x.id !== b.id).map(x => x.parentId === b.id ? {...x, parentId: p.parentId} : x);
+      s.records = s.records.map(r => r.placeId === b.id ? {...r, placeId: p.parentId} : r); break;
+    }
+    case 'setPlace': s.records = s.records.map(r => r.id === b.rec ? {...r, placeId: b.placeId || null, updated: stamp()} : r); break;
+    case 'saveHabit': upsert(s.habits, b.value); break;
+    case 'newHabit': {
+      const h = {id: 'h_' + uid().replace(/-/g, '').slice(0, 8), name: tr('Новая привычка'), type: 'CORE', allowRest: false, lightOk: false, archived: false, minutes: 0, countsFocus: false};
+      s.habits.push(h); out.id = h.id; out.q = {op: 'saveHabit', value: h}; break;
+    }
+    case 'deleteHabit': s.habits = s.habits.filter(h => h.id !== b.id); break;
+    case 'setRules': s.rules = b.value; break;
+    case 'setTracker': s.tracker = b.value; break;
+    case 'addCategory': if (b.name && !s.categories.includes(b.name)) s.categories.push(b.name); break;
+    case 'setLanguage': s.settings = {...s.settings, language: b.lang}; break;
+    case 'timerStart': { const at = Date.now(); s.tracker.timer = {habitId: b.habit || null, targetMin: Number(b.target) || 0, startedAt: at, accumulatedMs: 0, firstStart: at}; out.q = {...b, at: String(at)}; break; }
+    case 'timerPause': { const at = Date.now(), t = s.tracker.timer; if (t && t.startedAt) s.tracker.timer = {...t, accumulatedMs: t.accumulatedMs + at - t.startedAt, startedAt: null}; out.q = {...b, at: String(at)}; break; }
+    case 'timerResume': { const at = Date.now(), t = s.tracker.timer; if (t && !t.startedAt) s.tracker.timer = {...t, startedAt: at}; out.q = {...b, at: String(at)}; break; }
+    case 'timerStop': { const at = Date.now(); s.tracker.timer = null; out.q = {...b, at: String(at)}; out.later = 'Минуты таймера посчитает телефон при синхронизации'; break; }
+    case 'timerCancel': s.tracker.timer = null; break;
+    default: out.later = 'Сделается на телефоне при синхронизации';
+  }
+  return out;
+}
+const SAVES = {saveRec: 'records', saveMission: 'missions', savePlace: 'places', saveHabit: 'habits', saveDay: 'days'};
+async function op(body) { if(window.snapshotMode)return;
+  if (LOCAL && S) {
+    if (SAVES[body.op] && body.value) body = {...body, value: {...body.value, upd: Date.now()}};
+    const r = applyLocal(body);
+    if (r.q && SAVES[r.q.op] && r.q.value && !r.q.value.upd) r.q = {...r.q, value: {...r.q.value, upd: Date.now()}};
+    QUEUE.push({id: uid(), body: JSON.parse(JSON.stringify(r.q)), t: Date.now()}); saveQueue(); saveCache(); // a snapshot, not the live object
+    setTimeout(() => { render(); renderTimer(true); }, 0); // after the caller has picked what to show (e.g. the new record)
+    if (r.later && !CONN.ok) toast(r.later);
+    syncNow();
+    return {ok: true, id: r.id || ''};
+  }
+  if (document.body.classList.contains('off')) { toast('Телефон не на связи — изменение не сохранено. Нажмите «Переподключиться».'); return {}; }
+  const r = await api('/api/op', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+  const j = await r.json();
+  if (j.error) toast('Ошибка: ' + j.error);
+  return j;
+}
+// files kept on the computer: uploads made offline (blobs) and copies of the phone's files (files)
+const IDB = (() => { let pr; return () => pr || (pr = new Promise((res, rej) => {
+  const r = indexedDB.open('sobran', 2);
+  r.onupgradeneeded = () => { for (const n of ['blobs', 'files', 'state']) if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n); };
+  r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+})); })();
+async function idb(store, mode, fn){ const db = await IDB(); return new Promise((res, rej) => { const tx = db.transaction(store, mode); const q = fn(tx.objectStore(store)); tx.oncomplete = () => res(q && q.result); tx.onerror = () => rej(tx.error); }); }
+const idbGet = (st, k) => idb(st, 'readonly', o => o.get(k));
+const idbPut = (st, k, v) => idb(st, 'readwrite', o => o.put(v, k));
+const idbDel = (st, k) => idb(st, 'readwrite', o => o.delete(k));
+const idbKeys = st => idb(st, 'readonly', o => o.getAllKeys());
+
+function tfetch(url, opts, ms){ const c = new AbortController(); const t = setTimeout(() => c.abort(), ms); return fetch(url, {...opts, signal: c.signal}).finally(() => clearTimeout(t)); }
+let flushing = false;
+/** Sends queued changes to the phone, oldest first. Stops at the first network failure (still offline). */
+async function flush(){
+  if (!LOCAL || flushing || !QUEUE.length || !token || !BASE) return !QUEUE.length;
+  flushing = true; let sent = 0, kept = 0;
+  try {
+    // what the phone has now, to keep its version where it was edited after ours
+    let ph = null;
+    try { const r = await tfetch(U('/api/state'), {headers: {'X-Token': token}}, 10000); if (r.status === 401) throw new Error('login'); ph = (await r.json()).store; }
+    catch (e) { if (e.message === 'login') throw e; return false; }
+    const phoneUpd = b => {
+      const list = ph && ph[SAVES[b.op]]; if (!list || !b.value) return 0;
+      const o = b.op === 'saveDay' ? list.find(d => d.date === b.value.date) : list.find(x => x.id === b.value.id);
+      return o ? (o.upd || 0) : 0;
+    };
+    while (QUEUE.length) {
+      const it = QUEUE[0], b = it.body;
+      if (b.op === '__upload') {
+        const blob = await idbGet('blobs', b.key);
+        if (blob) {
+          const r = await tfetch(U('/api/upload?rec=' + encodeURIComponent(b.rec) + '&name=' + encodeURIComponent(b.name)), {method: 'POST', headers: {'X-Token': token, 'Content-Type': b.type || 'application/octet-stream'}, body: blob}, 180000);
+          if (r.status === 401) throw new Error('login');
+          if (!r.ok) clog(tr('Файл не принят телефоном: ') + b.name);
+          await idbDel('blobs', b.key).catch(() => {});
+        }
+      } else if (SAVES[b.op] && phoneUpd(b) > (b.value.upd || it.t)) {
+        kept++;
+        clog(tr('На телефоне более новая версия — оставлена она: ') + (b.value.title || b.value.name || b.value.date || b.op));
+      } else {
+        const r = await tfetch(U('/api/op'), {method: 'POST', headers: {'X-Token': token, 'Content-Type': 'application/json'}, body: JSON.stringify(b)}, 15000);
+        if (r.status === 401) throw new Error('login');
+        const j = await r.json().catch(() => ({}));
+        if (j.error || !r.ok) clog(tr('Телефон не принял изменение: ') + b.op + ' (' + (j.error || r.status) + ')');
+      }
+      QUEUE.shift(); saveQueue(); sent++;
+    }
+    if (sent) { clog(tr('Отправлено на телефон изменений: ') + (sent - kept) + (kept ? ' · ' + tr('оставлено телефонных: ') + kept : '')); forceFull = true; }
+    return true;
+  } catch (e) {
+    if (e.message === 'login') { pairAgain(); }
+    return false;
+  } finally { flushing = false; }
+}
+function showPending(){
+  const n = QUEUE.length, el = $('connText'), p = $('pendingN'); if (!el) return;
+  if (CONN.ok) el.textContent = n ? tr('Подключено · отправляю ') + n : tr('Подключено · синхронно');
+  else el.textContent = LOCAL ? tr('Офлайн') + (n ? ' · ' + tr('в очереди: ') + n : ' · ' + tr('всё сохранено на ПК')) : tr('нет связи');
+  if (p) p.textContent = '';
+}
+async function uploadFile(recId, f){
+  const key = uid();
+  await idbPut('blobs', key, f);
+  const r = S.records.find(x => x.id === recId);
+  if (r) r.files = [...r.files.filter(x => !x.path.startsWith('local/') || x.name !== f.name), {path: 'local/' + key, name: f.name, mime: f.type || 'application/octet-stream', added: todayIso()}];
+  QUEUE.push({id: uid(), body: {op: '__upload', rec: recId, name: f.name, type: f.type || '', key}, t: Date.now()}); saveQueue(); saveCache();
+}
+/** Opens an attached file: from the computer's copy if there is one, otherwise downloads it once and keeps it. */
+async function openFile(path){
+  const f = S.records.flatMap(r => r.files).find(x => x.path === path); if (!f) return;
+  let blob = path.startsWith('local/') ? await idbGet('blobs', path.slice(6)).catch(() => null) : await idbGet('files', path).catch(() => null);
+  if (!blob && CONN.ok) {
+    try { const r = await tfetch(fileUrl(f), {}, 120000); if (r.ok) { blob = await r.blob(); idbPut('files', path, blob).catch(() => {}); } } catch (e) {}
+  }
+  if (!blob) { toast('Этот файл ещё не скачан на компьютер. Он откроется, когда телефон будет на связи.'); return; }
+  await DESK.openFile(f.name, await blob.arrayBuffer());
+}
+let precaching = false;
+/** In the background, copies the phone's files to the computer so they open offline (files up to 30 MB). */
+async function precache(){
+  if (!LOCAL || precaching || !CONN.ok) return;
+  precaching = true;
+  try {
+    const have = new Set(await idbKeys('files'));
+    for (const f of S.records.flatMap(r => r.files)) {
+      if (!CONN.ok) break;
+      if (have.has(f.path) || f.path.startsWith('local/')) continue;
+      try {
+        const r = await tfetch(fileUrl(f), {}, 120000);
+        if (!r.ok) continue;
+        if (+(r.headers.get('content-length') || 0) > 30e6) continue;
+        await idbPut('files', f.path, await r.blob());
+      } catch (e) { break; }
+    }
+  } finally { precaching = false; }
+}
+document.addEventListener('click', e => {
+  if (!LOCAL) return;
+  const a = e.target.closest && e.target.closest('a[data-path]');
+  if (!a) return;
+  e.preventDefault(); e.stopPropagation();
+  openFile(a.dataset.path);
+}, true);
+
+function showLogin(){
+  $('app').classList.add('hidden'); $('login').classList.remove('hidden');
+  if (DESK) { $('deskTools').classList.remove('hidden'); $('deskSteps').classList.remove('hidden'); $('webHint').classList.add('hidden'); $('tipsLogin').innerHTML = tipsHtml(); }
+  translateDom($('login')); $('pin').focus();
+  if (DESK) { if (!BASE) findPhones(); else showChosen(); }
+}
+function showChosen(){
+  $('findMsg').textContent = tr('Телефон: ') + (PHONE_NAME || '') + ' · ' + BASE.replace('http://', '');
+  $('phones').innerHTML = `<button class="btn ghost sm" onclick="findPhones()">Выбрать другой</button>`; translateDom($('phones'));
+}
+let PHONE_NAME = localStorage.getItem('sobran_phone_name') || '';
+function setPhone(base, id, name){
+  BASE = base; PHONE = id || PHONE; if (name) PHONE_NAME = name;
+  localStorage.setItem('sobran_base', BASE); localStorage.setItem('sobran_phone', PHONE); localStorage.setItem('sobran_phone_name', PHONE_NAME);
+}
+function tipsHtml(){
+  return `<ul class="steps">
+    <li>На телефоне должна быть включена «ПК-версия» — тогда в шторке висит её уведомление. Включите «Включать вместе с приложением», чтобы не делать это каждый раз.</li>
+    <li>Телефон и компьютер — в одной сети. Гостевая Wi-Fi сеть и режим роутера «изоляция клиентов» (AP isolation) не дают устройствам видеть друг друга.</li>
+    <li>Выключите VPN на телефоне и на компьютере — он уводит соединение в другую сеть.</li>
+    <li>Отключите для «Собран» экономию батареи на телефоне, чтобы система не выключала ПК-версию.</li>
+    <li>Проверка сети: откройте адрес с экрана телефона в браузере компьютера. Если и там не открывается — дело в сети или роутере, а не в программе.</li>
+  </ul>`;
+}
+async function hello(base){
+  try { const c = new AbortController(); setTimeout(() => c.abort(), 4000);
+    const r = await fetch(base + '/api/hello', {signal: c.signal, headers: {'X-Token': token || ''}}); const j = await r.json(); return j.app === 'sobran' ? Object.assign(j, {base}) : null;
+  } catch (e) { return null; }
+}
+let finding = false;
+async function findPhones(){
+  if (!DESK || finding) return [];
+  finding = true; $('findMsg').innerHTML = '<span class="spin"></span>' + esc(tr('Ищу телефон в Wi-Fi… (до 20 секунд)')); $('phones').innerHTML = '';
+  let list = [];
+  try { list = await DESK.scan(); } catch (e) {}
+  finding = false;
+  clog(list.length ? tr('Найдено телефонов: ') + list.length : tr('Телефон не найден в этой сети'));
+  $('findMsg').textContent = tr(list.length ? 'Найдено. Выберите телефон и введите код:' : 'Телефон не найден. Он в той же Wi-Fi сети и ПК-версия включена?');
+  if (list.length && !list.some(p => p.base === BASE)) setPhone(list[0].base, list[0].id, list[0].name);
+  $('phones').innerHTML = list.map(p => `<button class="btn ${p.base === BASE ? '' : 'ghost'}" onclick="setPhone('${esc(p.base)}','${esc(p.id)}','${esc(p.name)}'); findPhones.draw()">📱 ${esc(p.name)} · ${esc(p.base.replace('http://',''))}</button>`).join('');
+  findPhones.list = list; translateDom($('login'));
+  return list;
+}
+findPhones.draw = () => { $('phones').querySelectorAll('button').forEach((b, i) => b.className = 'btn ' + (findPhones.list[i].base === BASE ? '' : 'ghost')); };
+function normAddr(a){
+  a = (a || '').trim().replace(/\/+$/, ''); if (!a) return '';
+  if (!/^https?:/.test(a)) a = 'http://' + a; if (!/:\d+$/.test(a)) a += ':8765';
+  return a;
+}
+async function manualAddr(){
+  const a = normAddr($('addr').value); if (!a) return;
+  $('loginErr').textContent = '';
+  const h = await hello(a);
+  if (!h) { $('loginErr').textContent = tr('По этому адресу телефон не отвечает') + ' (' + a.replace('http://','') + ')'; clog(tr('Нет ответа: ') + a); return; }
+  setPhone(a, h.id, h.name); clog(tr('Телефон отвечает: ') + h.name + ' · ' + a);
+  if (h.paired && token) { start(); return; } $('findMsg').textContent = tr('Найдено. Выберите телефон и введите код:');
+  $('phones').innerHTML = `<button class="btn">📱 ${esc(h.name)} · ${esc(a.replace('http://',''))}</button>`;
+}
+// Desktop: if the phone's address changed (new Wi-Fi lease), find the same phone again by its id.
+async function relocate(){
+  if (!DESK) return false;
+  if (BASE && await hello(BASE)) return true;
+  let list = []; try { list = await DESK.scan(PHONE); } catch (e) {}
+  const p = list.find(x => x.id === PHONE) || (list.length === 1 && !PHONE ? list[0] : null);
+  if (p) { setPhone(p.base, p.id, p.name); return true; }
+  return false;
+}
+async function login(){
+  $('loginErr').textContent = '';
+  if (DESK && !BASE) { $('loginErr').textContent = tr('Сначала найдите телефон'); return; }
+  const pin = $('pin').value.replace(/\D/g, '');
+  if (pin.length !== 6) { $('loginErr').textContent = tr('Введите 6 цифр с экрана телефона'); return; }
+  const btn = $('loginBtn'); btn.disabled = true; btn.textContent = tr('Проверяю…');
+  try {
+    let r;
+    try {
+      const c = new AbortController(); const t = setTimeout(() => c.abort(), 8000);
+      r = await fetch(U('/api/login'), {method:'POST', signal: c.signal, headers:{'Content-Type':'application/json'}, body: JSON.stringify({pin})});
+      clearTimeout(t);
+    } catch (e) {
+      $('loginErr').textContent = tr('Телефон не отвечает') + (BASE ? ' (' + BASE.replace('http://','') + ')' : '') + tr('. Проверьте, что ПК-версия на телефоне включена.');
+      clog(tr('Вход: телефон не отвечает'));
+      return;
+    }
+    if (!r.ok) { $('loginErr').textContent = tr('Неверный код. Код на телефоне меняется при каждом включении ПК-версии.'); clog(tr('Вход: неверный код')); return; }
+    token = (await r.json()).token; localStorage.setItem('sobran_token', token);
+    if (DESK) { const h = await hello(BASE); if (h) setPhone(BASE, h.id, h.name); }
+    clog(tr('Компьютер подключён к телефону'));
+    $('pin').value = '';
+    start();
+  } finally { btn.disabled = false; btn.textContent = tr('Войти'); }
+}
+$('pin').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
+
+function setConn(ok){
+  $('dot').className = 'dot' + (ok ? ' ok' : ''); showPending();
+  document.body.classList.toggle('off', !ok && !!S && !LOCAL);
+  const b = $('offline');
+  if (ok || !S) { b.classList.add('hidden'); if (modalKind === 'conn') renderConn(); return; }
+  const at = localStorage.getItem('sobran_cache_at');
+  const html = esc(LOCAL
+      ? tr('Телефон не на связи. Работайте как обычно — изменения сохраняются на компьютере и отправятся на телефон сами, когда он появится.') + (QUEUE.length ? ' ' + tr('Ждут отправки: ') + QUEUE.length : '')
+      : tr('Телефон не на связи — показана копия от ') + (at ? new Date(+at).toLocaleString(EN ? 'en-GB' : 'ru-RU') : '—') + tr('. Изменения включатся, когда телефон снова будет в Wi-Fi.')) +
+    `<button class="btn sm" onclick="reconnect()">${esc(tr('Переподключиться'))}</button><button class="btn ghost sm" onclick="openConn()">${esc(tr('Подробнее'))}</button>`;
+  if (b.dataset.h !== html) { b.innerHTML = html; b.dataset.h = html; } // redraw only on change, so the button stays clickable
+  b.classList.remove('hidden');
+  if (modalKind === 'conn') renderConn();
+}
+// ---------- connection state, log and manual controls ----------
+const CONN = {ok: false, last: 0, err: '', log: []};
+function clog(m){
+  CONN.log.unshift(new Date().toLocaleTimeString(EN ? 'en-GB' : 'ru-RU') + '  ' + m);
+  if (CONN.log.length > 40) CONN.log.length = 40;
+  if (modalKind === 'conn') renderConn();
+}
+let pollCtl = null, forceFull = false, wake = null;
+const waitOrWake = ms => new Promise(r => { wake = r; setTimeout(r, ms); });
+function syncNow(show){ if(window.snapshotMode)return;
+  forceFull = true;
+  if (pollCtl) pollCtl.abort();
+  if (wake) wake();
+  if (show) toast('Обновляю…');
+}
+async function reconnect(){
+  clog(tr('Переподключение…'));
+  if (DESK) {
+    if (!BASE || !(await hello(BASE))) {
+      clog(tr('Ищу телефон в Wi-Fi…'));
+      if (await relocate()) clog(tr('Телефон найден: ') + BASE.replace('http://', ''));
+      else { CONN.err = tr('Телефон не найден в этой сети'); clog(CONN.err); }
+    }
+  }
+  syncNow(true);
+}
+async function findAgain(){
+  clog(tr('Ищу телефон в Wi-Fi…'));
+  let list = []; try { list = await DESK.scan(); } catch (e) {}
+  clog(list.length ? tr('Найдено телефонов: ') + list.length + ' (' + list.map(p => p.name + ' ' + p.base.replace('http://', '')).join(', ') + ')' : tr('Телефон не найден в этой сети'));
+  const p = list.find(x => x.id === PHONE) || (list.length === 1 ? list[0] : null);
+  if (p) { setPhone(p.base, p.id, p.name); syncNow(); }
+  else if (list.length) { closeModal(); pairAgain(); }
+}
+async function connectAddr(v){
+  const a = normAddr(v); if (!a) return;
+  const h = await hello(a);
+  if (!h) { CONN.err = tr('По этому адресу телефон не отвечает') + ' (' + a.replace('http://','') + ')'; clog(CONN.err); return; }
+  setPhone(a, h.id, h.name); clog(tr('Телефон отвечает: ') + h.name + ' · ' + a);
+  if (h.paired) syncNow(true); else { closeModal(); pairAgain(); }
+}
+function pairAgain(){
+  token = null; localStorage.removeItem('sobran_token');
+  if (pollCtl) pollCtl.abort();
+  closeModal(); showLogin();
+}
+let modalKind = '';
+function openModal(kind){ modalKind = kind; $('modal').classList.remove('hidden'); }
+function closeModal(){ modalKind = ''; $('modal').classList.add('hidden'); $('modalBox').innerHTML = ''; }
+let APPV = '';
+function openConn(){ openModal('conn'); renderConn(); }
+function renderConn(){
+  const where = (BASE || location.host || '').replace('http://', '');
+  $('modalBox').innerHTML = `<h3 style="margin-top:0">Связь с телефоном</h3>
+    <p style="font-size:15px"><span class="dot ${CONN.ok ? 'ok' : ''}" style="display:inline-block"></span>
+      <b>${CONN.ok ? 'Подключено' : 'Нет связи'}</b> · ${esc(PHONE_NAME || 'телефон')} · ${esc(where || '—')}</p>
+    <p class="muted">${CONN.last ? 'Последняя синхронизация: ' + new Date(CONN.last).toLocaleTimeString(EN ? 'en-GB' : 'ru-RU') : 'Синхронизаций ещё не было'}
+      ${CONN.err && !CONN.ok ? '<br><span style="color:var(--red)">' + esc(CONN.err) + '</span>' : ''}</p>
+    <div class="bar">
+      <button class="btn" onclick="reconnect()">⟳ Переподключиться</button>
+      ${DESK ? '<button class="btn ghost" onclick="findAgain()">Найти телефон заново</button>' : ''}
+      <button class="btn ghost" onclick="pairAgain()">Ввести код заново</button>
+    </div>
+    ${DESK ? `<div class="bar"><input id="addr2" placeholder="192.168.1.23" style="width:180px;border:1px solid var(--line)" value="${esc(where)}">
+      <button class="btn ghost sm" onclick="connectAddr($('addr2').value)">Подключить по адресу</button></div>
+      <p class="muted" style="font-size:12px;margin-top:-4px">Адрес показан на телефоне на экране «ПК-версия».</p>` : ''}
+    <details><summary class="muted" style="cursor:pointer">Если не подключается</summary>${tipsHtml()}</details>
+    <p class="muted" style="margin-bottom:4px">Журнал связи</p>
+    <div class="log">${CONN.log.map(esc).join('<br>') || '—'}</div>
+    <div class="bar" style="margin-top:12px;justify-content:space-between">
+      <span class="muted" style="font-size:12px">${DESK ? 'Собран для Windows ' + esc(APPV) + ' · <a href="#" onclick="DESK.open(\'releases\');return false">Проверить обновления</a>' : ''}</span>
+      <button class="btn ghost sm" onclick="closeModal()">Закрыть</button></div>`;
+  translateDom($('modalBox'));
+}
+// The computer's full copy lives in IndexedDB (no size squeeze); saves are batched.
+let cacheTimer = null;
+function saveCache(){
+  if (!DESK || !S) return;
+  clearTimeout(cacheTimer);
+  cacheTimer = setTimeout(() => {
+    const at = Date.now();
+    idbPut('state', 'main', {S, C, V, at}).catch(() => {});
+    try { localStorage.setItem('sobran_cache_at', String(at)); localStorage.removeItem('sobran_cache'); } catch (e) {}
+  }, 300);
+}
+async function loadCache(){
+  try { const j = await idbGet('state', 'main'); if (j && j.S) { S = j.S; C = j.C; return true; } } catch (e) {}
+  try { const j = JSON.parse(localStorage.getItem('sobran_cache') || 'null'); if (j && j.S) { S = j.S; C = j.C; return true; } } catch (e) {} // older versions
+  return false;
+}
+
+async function loop(){
+  if (loop.running) return;
+  loop.running = true;
+  let fails = 0;
+  while (true) {
+    if (LOCAL && QUEUE.length) {
+      const ok = await flush();
+      if (!ok) {
+        CONN.ok = false; CONN.err = tr('Телефон не отвечает по адресу ') + (BASE || '').replace('http://', ''); setConn(false);
+        fails++;
+        if (fails % 5 === 0 && await relocate()) continue;
+        await waitOrWake(3000); continue;
+      }
+    }
+    const ctl = new AbortController(); pollCtl = ctl;
+    const full = forceFull || V < 0 || !S; forceFull = false;
+    const tmo = setTimeout(() => { ctl.timedOut = true; ctl.abort(); }, full ? 10000 : 40000);
+    try {
+      const r = await api('/api/state' + (full ? '' : '?since=' + V), {signal: ctl.signal});
+      const j = await r.json();
+      clearTimeout(tmo);
+      if (!CONN.ok) clog(tr('Связь есть: ') + (PHONE_NAME ? PHONE_NAME + ' · ' : '') + (BASE || location.host).replace('http://', ''));
+      if (LOCAL && QUEUE.length) continue; // newer changes made here wait to be sent first
+      CONN.ok = true; CONN.last = Date.now(); CONN.err = ''; fails = 0;
+      setConn(true);
+      if (j.version !== V || !S || full) { S = j.store; C = j.computed; V = j.version; if (DESK) saveCache(); const en = C.lang === 'en'; if (en !== EN) { EN = en; localStorage.setItem('sobran_lang', en ? 'en' : 'ru'); renderTabs(); } queueRender(); }
+      afterState();
+      if (LOCAL) precache();
+    } catch (e) {
+      clearTimeout(tmo);
+      if (e.message === 'login') { loop.running = false; CONN.ok = false; return; }
+      if (e.name === 'AbortError' && !ctl.timedOut) continue; // "Sync now" was pressed
+      fails++;
+      CONN.ok = false;
+      CONN.err = ctl.timedOut ? tr('Телефон долго не отвечает') : tr('Телефон не отвечает по адресу ') + (BASE || location.host).replace('http://', '');
+      if (fails === 1 || fails % 5 === 0) clog(CONN.err);
+      setConn(false);
+      if (DESK && fails % 5 === 0) { clog(tr('Ищу телефон в Wi-Fi…')); if (await relocate()) clog(tr('Телефон найден: ') + BASE.replace('http://', '')); }
+      await waitOrWake(3000);
+    }
+  }
+}
+// ---------- timer in the header (the same timer as on the phone) ----------
+let timerSig = '', timerRang = '';
+function timerMs(t){ return (t.accumulatedMs || 0) + (t.startedAt ? Date.now() - t.startedAt : 0); }
+function clockTxt(ms){
+  const neg = ms < 0, sec = Math.floor(Math.abs(ms) / 1000);
+  const body = sec >= 3600 ? `${Math.floor(sec/3600)}:${String(Math.floor(sec%3600/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}` : `${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`;
+  return (neg ? '+' : '') + body;
+}
+function timerShown(t){ return t.targetMin > 0 ? t.targetMin * 60000 - timerMs(t) : timerMs(t); }
+function renderTimer(force){
+  const w = $('timerW'); if (!w || !S) return;
+  const t = S.tracker.timer || null;
+  const sig = JSON.stringify(t) + '|' + S.habits.map(h => h.id + h.name + h.minutes).join(',') + EN;
+  if (!force && sig === timerSig) return;
+  timerSig = sig;
+  if (!t) {
+    const list = [['', S.tracker.focusName + ' · ' + S.tracker.focusPlanMin]].concat(habits().filter(h => h.minutes > 0).map(h => [h.id, h.name + ' · ' + h.minutes]));
+    w.innerHTML = `<select id="tSel" class="hbtn" title="Что засекаем">${list.map(([k,v]) => `<option value="${esc(k)}">${esc(v)} ${tr('мин')}</option>`).join('')}</select>
+      <button class="hbtn" onclick="timerGo()">▶ ${esc(tr('Таймер'))}</button>`;
+    return;
+  }
+  const h = t.habitId ? S.habits.find(x => x.id === t.habitId) : null;
+  const name = h ? h.name : S.tracker.focusName;
+  const run = !!t.startedAt;
+  w.innerHTML = `<span class="hbtn run" title="${esc(name)}">${run ? '●' : '‖'} ${esc(name.length > 18 ? name.slice(0,17) + '…' : name)} <span id="tTime">${clockTxt(timerShown(t))}</span></span>
+    <button class="hbtn" onclick="op({op:'${run ? 'timerPause' : 'timerResume'}'})">${esc(tr(run ? 'Пауза' : 'Дальше'))}</button>
+    <button class="hbtn" onclick="op({op:'timerStop'})">${esc(tr('Готово'))}</button>`;
+}
+function timerGo(){
+  const id = $('tSel') ? $('tSel').value : '';
+  const h = id ? S.habits.find(x => x.id === id) : null;
+  op({op:'timerStart', habit: id || null, target: String(h ? h.minutes : S.tracker.focusPlanMin)});
+}
+setInterval(() => {
+  if (!S || !S.tracker.timer) return;
+  const t = S.tracker.timer, el = $('tTime');
+  if (el) el.textContent = clockTxt(timerShown(t));
+  const key = t.firstStart + '|' + t.targetMin;
+  if (t.startedAt && t.targetMin > 0 && timerShown(t) <= 0 && timerRang !== key) {
+    timerRang = key;
+    notify(tr('Время вышло'), tr('Таймер закончился. Минуты сохранятся на телефоне.'));
+  }
+}, 1000);
+
+// ---------- desktop notifications (Windows app only) ----------
+function notify(title, body, onclick){
+  if (!DESK || localStorage.getItem('sobran_notify') === 'off') return;
+  try { const n = new Notification(title, {body}); n.onclick = () => { DESK.show(); if (onclick) onclick(); }; } catch (e) {}
+}
+function notifyAlerts(){
+  if (!DESK || !C || !C.alerts) return;
+  let seen = {}; try { seen = JSON.parse(localStorage.getItem('sobran_notified') || '{}'); } catch (e) {}
+  const today = C.today;
+  for (const a of C.alerts) {
+    const k = today + '|' + a.id + '|' + a.text;
+    if (seen[k]) continue;
+    seen[k] = 1;
+    notify(a.title, a.text, () => { sel.rec = a.id; go('archive'); });
+  }
+  for (const k of Object.keys(seen)) if (!k.startsWith(today)) delete seen[k];
+  localStorage.setItem('sobran_notified', JSON.stringify(seen));
+}
+function afterState(){ renderTimer(); notifyAlerts(); }
+
+// ---------- search everywhere (Ctrl+K) ----------
+let SRES = [], SI = 0;
+function openSearch(){
+  if (!S) return;
+  openModal('search');
+  $('modalBox').innerHTML = `<input id="sq" placeholder="${esc(tr('Поиск по документам, местам, дневнику и миссиям…'))}" style="width:100%;font-size:17px;border:1px solid var(--line);padding:10px 12px">
+    <div class="res" id="sres" style="margin-top:10px"></div><p class="muted" style="font-size:12px">${esc(tr('↑ ↓ — выбрать, Enter — открыть, Esc — закрыть'))}</p>`;
+  const i = $('sq'); i.focus(); i.oninput = doSearch;
+  i.onkeydown = e => {
+    if (e.key === 'ArrowDown') { SI = Math.min(SI + 1, SRES.length - 1); drawRes(); e.preventDefault(); }
+    else if (e.key === 'ArrowUp') { SI = Math.max(SI - 1, 0); drawRes(); e.preventDefault(); }
+    else if (e.key === 'Enter' && SRES[SI]) { pickRes(SI); }
+  };
+  doSearch();
+}
+function doSearch(){
+  const q = $('sq').value.trim().toLowerCase(), out = [];
+  const has = (...xs) => xs.join(' ').toLowerCase().includes(q);
+  if (q) {
+    for (const r of S.records) if (has(title(r), r.counterparty, r.number, r.notes, r.category, KIND[r.kind], placePath(r.placeId), ...r.files.map(f => f.name)))
+      out.push({t: '📄 ' + title(r), s: KIND[r.kind] + (r.placeId ? ' · ' + placePath(r.placeId) : '') + (r.number ? ' · ' + r.number : ''), go: () => { sel.rec = r.id; filt.q = ''; filt.kind = ''; filt.cat = ''; go('archive'); }});
+    for (const pl of S.places) if (has(pl.name, pl.code)) out.push({t: '📦 ' + pl.name + (pl.code ? ' №' + pl.code : ''), s: placePath(pl.id), go: () => { sel.place = pl.id; go('places'); }});
+    for (const m of S.missions) if (has(m.name, m.motto || '')) out.push({t: '🎯 ' + m.name, s: (m.start || '') + ' — ' + (m.end || ''), go: () => { sel.mission = m.id; go('missions'); }});
+    for (const d of S.days) if (d.note && has(d.note)) out.push({t: '📅 ' + fmtD(d.date), s: d.note.slice(0, 90), go: () => { filt.month = d.date.slice(0, 7); filt.mission = ''; go('journal'); }});
+  }
+  SRES = out.slice(0, 40); SI = 0; drawRes();
+}
+function drawRes(){
+  const q = $('sq') ? $('sq').value.trim() : '';
+  $('sres').innerHTML = SRES.map((r, i) => `<div class="${i === SI ? 'on' : ''}" onclick="pickRes(${i})">${esc(r.t)}<small>${esc(r.s || '')}</small></div>`).join('') ||
+    `<p class="muted">${esc(tr(q ? 'Ничего не найдено' : 'Начните вводить: название, номер договора, контрагента, место…'))}</p>`;
+  const on = $('sres').querySelector('.on'); if (on) on.scrollIntoView({block: 'nearest'});
+}
+function pickRes(i){ const r = SRES[i]; closeModal(); if (r) r.go(); }
+
+// ---------- keyboard ----------
+document.addEventListener('keydown', e => {
+  const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
+  if (mod && k === 'k') { e.preventDefault(); openSearch(); }
+  else if (e.key === 'Escape' && modalKind) closeModal();
+  else if (DESK && (e.key === 'F5' || (mod && k === 'r'))) { e.preventDefault(); syncNow(true); }
+  else if (mod && /^[1-9]$/.test(e.key) && S && TABS[+e.key - 1]) { e.preventDefault(); go(TABS[+e.key - 1][0]); }
+  else if (mod && k === 'n' && S && !document.body.classList.contains('off')) { e.preventDefault(); go('archive'); newRec(); }
+  else if (mod && k === 'p' && S) { e.preventDefault(); window.print(); }
+});
+// a file dropped outside a drop zone must not replace the app with the file
+window.addEventListener('dragover', e => e.preventDefault());
+window.addEventListener('drop', e => e.preventDefault());
+
+// ---------- Windows app settings ----------
+async function fillDeskSettings(){
+  const el = $('deskSet'); if (!el) return;
+  const st = await DESK.getSettings();
+  const notif = localStorage.getItem('sobran_notify') !== 'off';
+  el.innerHTML = `<div class="panel" style="position:static;margin-top:14px"><h3 style="margin-top:0">Программа для Windows</h3>
+    <label style="display:block;margin:6px 0"><input type="checkbox" ${st.startWithWindows ? 'checked' : ''} onchange="DESK.setSettings({startWithWindows:this.checked})"> Запускать вместе с Windows (свёрнутой в трей)</label>
+    <label style="display:block;margin:6px 0"><input type="checkbox" ${st.closeToTray ? 'checked' : ''} onchange="DESK.setSettings({closeToTray:this.checked})"> Крестик сворачивает в трей, а не закрывает</label>
+    <label style="display:block;margin:6px 0"><input type="checkbox" ${notif ? 'checked' : ''} onchange="localStorage.setItem('sobran_notify',this.checked?'on':'off')"> Уведомления Windows: платежи, сроки документов, конец таймера</label>
+    <p class="muted" style="font-size:12px">Горячие клавиши: Ctrl+K — поиск, F5 — обновить, Ctrl+N — новая запись, Ctrl+1…8 — вкладки, Ctrl+P — печать.</p>
+    <p class="muted" style="font-size:12px">Версия ${esc(APPV)} · <a href="#" onclick="DESK.open('releases');return false">Проверить обновления</a></p></div>`;
+  translateDom(el);
+}
+
+async function start(){
+  $('login').classList.add('hidden'); $('app').classList.remove('hidden'); renderTabs(); renderTimer(true);
+  if (DESK && !S && await loadCache()) { V = -1; render(); renderTimer(true); setConn(false); }
+  loop();
+}
+
+// Re-render without losing the field being typed in.
+function queueRender(){
+  const a = document.activeElement;
+  if (a && a.dataset && a.dataset.k && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA') && a.type !== 'checkbox') {
+    if (!renderQueued) { renderQueued = true; a.addEventListener('blur', () => { renderQueued = false; render(); }, {once:true}); }
+    return;
+  }
+  render();
+}
+function renderTabs(){
+  applyTheme();
+  $('tabs').innerHTML = TABS.filter(([k])=>!window.snapshotMode||['journal','graph'].includes(k)).map(([k,v]) => `<button class="${k===tab?'on':''}" onclick="go('${k}')">${v}</button>`).join(''); translateDom($('tabs')); $('connText').textContent = tr($('connText').textContent);
+}
+function go(t){ if(window.snapshotMode){tab=t==='graph'?'graph':'journal';renderTabs();render();return} tab = t; localStorage.setItem('sobran_tab', t); renderTabs(); render(); }
+function render(){
+  if (!S) return;
+  const y = window.scrollY, w = document.querySelector('.wrap'), ws = w ? [w.scrollTop, w.scrollLeft] : null;
+  if (tab !== 'graph') stopGraph();
+  const f = {journal, missions, archive, places, payments, graph, stats, settings}[tab] || journal;
+  $('main').innerHTML = f();
+  if(window.snapshotMode && tab==='journal') {
+    document.querySelectorAll('#main td input,#main td select').forEach(el=>el.disabled=true);
+    $('main').insertAdjacentHTML('afterbegin','<p>Personal snapshot · 43 days · Read only · Connect your phone for live changes</p>');
+  }
+  translateDom($('main'));
+  const w2 = document.querySelector('.wrap'); if (w2 && ws) { w2.scrollTop = ws[0]; w2.scrollLeft = ws[1]; }
+  window.scrollTo(0, y);
+  if (tab === 'settings' && DESK) fillDeskSettings();
+  if (tab === 'graph') initGraph();
+}
+
+// ---------- graph view (PC): everything that is linked, as a map ----------
+const GTYPES = [['day','Days','#51d9c7'],['habit','Habits','#abb6ff'],['mission','Миссии','#c698fa'],['objective','Цели','#ff98aa'],['item','Документы и вещи','#75baff'],['payment','Платежи','#89deb2'],['place','Места','#fac579'],['tag','Теги','#b1c2d6']];
+const GCOL = Object.fromEntries(GTYPES.map(t => [t[0], t[2]]));
+let G = {show: Object.fromEntries(GTYPES.map(t => [t[0], true])), q: '', lonely: true, sel: null, pos: {}, zoom: 1, px: 0, py: 0, raf: 0, alpha: 1, nodes: [], edges: [], hover: null};
+try { const g = JSON.parse(localStorage.getItem('sobran_graph') || 'null'); if (g) { G.show = {...G.show, ...g.show}; G.lonely = g.lonely !== false; } } catch (e) {}
+const JOURNAL={"days": [{"date": "2026-11-04", "marks": {"h_wake": "DONE", "h_sport": "REST", "h_core": "DONE", "h_leet": "DONE", "h_proj": "DONE", "h_gread": "DONE", "h_gwords": "DONE", "h_eng": "DONE"}, "focusMin": 60, "phoneMin": 0, "breach": false, "type": "NORMAL", "importedColour": "GREEN", "note": ""}, {"date": "2026-11-05", "marks": {"h_wake": "DONE", "h_sport": "DONE", "h_core": "MISSED", "h_leet": "MISSED", "h_proj": "MISSED", "h_gread": "MISSED", "h_gwords": "MISSED", "h_eng": "MISSED"}, "focusMin": 0, "phoneMin": 0, "breach": false, "type": "NORMAL", "importedColour": "BLUE", "note": ""}, {"date": "2026-11-06", "marks": {"h_wake": "MISSED", "h_sport": "REST", "h_core": "MISSED", "h_leet": "MISSED", "h_proj": "MISSED", "h_gread": "MISSED", "h_gwords": "MISSED", "h_eng": "MISSED"}, "focusMin": 30, "phoneMin": 0, "breach": false, "type": "NORMAL", "importedColour": "RED", "note": ""}, {"date": "2026-11-07", "marks": {"h_wake": "DONE", "h_sport": "DONE", "h_core": "DONE", "h_leet": "MISSED", "h_proj": "MISSED", "h_gread": "MISSED", "h_gwords": "MISSED", "h_eng": "MISSED"}, "focusMin": 60, "phoneMin": 0, "breach": false, "type": "NORMAL", "importedColour": "BLUE", "note": ""}, {"date": "2026-11-08", "marks": {"h_wake": "DONE", "h_sport": "REST", "h_core": "DONE", "h_leet": "DONE", "h_proj": "DONE", "h_gread": "DONE", "h_gwords": "DONE", "h_eng": "DONE"}, "focusMin": 120, "phoneMin": 0, "breach": false, "type": "NORMAL", "importedColour": "GREEN", "note": ""}, {"date": "2026-11-09", "marks": {"h_wake": "DONE", "h_sport": "DONE", "h_core": "DONE", "h_leet": "DONE", "h_proj": "DONE", "h_gread": "DONE", "h_gwords": "DONE", "h_eng": "DONE"}, "focusMin": 120, "phoneMin": 40, "breach": false, "type": "NORMAL", "importedColour": "RED", "note": ""}, {"date": "2026-11-10", "marks": {"h_wake": "DONE", "h_sport": "REST", "h_core": "DONE", "h_leet": "DONE", "h_proj": "DONE", "h_gread": "DONE", "h_gwords": "DONE", "h_eng": "DONE"}, "focusMin": 120, "phoneMin": 0, "breach": false, "type": "NORMAL", "importedColour": "GREEN", "note": ""}, {"date": "2026-11-11", "marks": {"h_wake": "DONE", "h_sport": "DONE", "h_core": "DONE", "h_leet": "DONE", "h_proj": "DONE", "h_gread": "DONE", "h_gwords": "DONE", "h_eng": "DONE"}, "focusMin": 120, "phoneMin": 0, "breach": false, "type": "NORMAL", "importedColour": "GREEN", "note": ""}, {"date": "2026-11-12", "marks": {"h_wake": "DONE", "h_sport": "REST", "h_core": "DONE", "h_leet": "DONE", "h_proj": "DONE", "h_gread": "DONE", "h_gwords": "DONE", "h_eng": "DONE"}, "focusMin": 120, "phoneMin": 0, "breach": false, "type": "NORMAL", "importedColour": "GREEN", "note": ""}, {"date": "2026-11-13", "marks": {"h_wake": "DONE", "h_sport": "REST", "h_core": "DONE", "h_leet": "DONE", "h_proj": "DONE", "h_gread": "DONE", "h_gwords": "MISSED", "h_eng": "MISSED"}, "focusMin": 120, "phoneMin": 0, "breach": false, "type": "NORMAL", "importedColour": "BLUE", "note": ""}, {"date": "2026-11-14", "marks": {"h_wake": "DONE", "h_sport": "REST", "h_core": "DONE", "h_leet": "MISSED", "h_proj": "MISSED", "h_gread": "MISSED", "h_gwords": "MISSED", "h_eng": "DONE"}, "focusMin": 0, "phoneMin": 0, "breach": true, "type": "NORMAL", "importedColour": "RED", "note": ""}, {"date": "2026-11-15", "marks": {"h_wake": "DONE", "h_sport": "REST", "h_core": "DONE", "h_leet": "DONE", "h_proj": "DONE", "h_gread": "MISSED", "h_gwords": "MISSED", "h_eng": "DONE"}, "focusMin": 120, "phoneMin": 0, "breach": false, "type": "NORMAL", "importedColour": "BLUE", "note": ""}, {"date": "2026-11-16", "marks": {"h_wake": "DONE", "h_sport": "REST", "h_core": "DONE", "h_leet": "DONE", "h_proj": "MISSED", "h_gread": "DONE", "h_gwords": "MISSED", "h_eng": "DONE"}, "focusMin": 60, "phoneMin": 0, "breach": false, "type": "NORMAL", "importedColour": "BLUE", "note": ""}, {"date": "2026-11-17", "marks": {"h_wake": "DONE", "h_sport": "REST", "h_core": "DONE", "h_leet": "DONE", "h_proj": "MISSED", "h_gread": "DONE", "h_gwords": "MISSED", "h_eng": "DONE"}, "focusMin": 60, "phoneMin": 0, "breach": true, "type": "NORMAL", "importedColour": "RED", "note": ""}, {"date": "2026-11-18", "marks": {"h_wake": "DONE", "h_sport": "REST", "h_core": "MISSED", "h_leet": "MISSED", "h_proj": "MISSED", "h_gread": "MISSED", "h_gwords": "MISSED", "h_eng": "MISSED"}, "focusMin": 0, "phoneMin": 0, "breach": false, "type": "NORMAL", "importedColour": "BLUE", "note": ""}, {"date": "2026-11-19", "marks": {"h_wake": "DONE", "h_sport": "DONE", "h_core": "DONE", "h_leet": "DONE", "h_proj": "MISSED", "h_gread": "MISSED", "h_gwords": "MISSED", "h_eng": "MISSED"}, "focusMin": 60, "phoneMin": 0, "breach": false, "type": "NORMAL", "importedColour": "BLUE", "note": ""}, {"date": "2026-11-20", "marks": {"h_wake": "DONE", "h_sport": "REST", "h_core": "DONE", "h_leet": "DONE", "h_proj": "MISSED", "h_gread": "DONE", "h_gwords": "MISSED", "h_eng": "MISSED"}, "focusMin": 60, "phoneMin": 0, "breach": false, "type": "NORMAL", "importedColour": "BLUE", "note": ""}, {"date": "2026-11-21", "marks": {"h_wake": "DONE", "h_sport": "DONE", "h_core": "DONE", "h_leet": "DONE", "h_proj": "MISSED", "h_gread": "DONE", "h_gwords": "MISSED", "h_eng": "MISSED"}, "focusMin": 60, "phoneMin": 0, "breach": false, "type": "NORMAL", "importedColour": "BLUE", "note": ""}, {"date": "2026-11-22", "marks": {"h_wake": "MISSED", "h_sport": "REST", "h_core": "MISSED", "h_leet": "MISSED", "h_proj": "MISSED", "h_gread": "MISSED", "h_gwords": "MISSED", "h_eng": "MISSED"}, "focusMin": 30, "phoneMin": 0, "breach": false, "type": "NORMAL", "importedColour": "RED", "note": ""}, {"date": "2026-11-23", "marks": {"h_wake": "MISSED", "h_sport": "MISSED", "h_core": "MISSED", "h_leet": "MISSED", "h_proj": "MISSED", "h_gread": "MISSED", "h_gwords": "MISSED", "h_eng": "MISSED"}, "focusMin": 0, "phoneMin": 0, "breach": false, "type": "NORMAL", "importedColour": "RED", "note": ""}, {"date": "2026-11-24", "marks": {"h_wake": "MISSED", "h_sport": "MISSED", "h_core": "MISSED", "h_leet": "MISSED", "h_proj": "MISSED", "h_gread": "MISSED", "h_gwords": "MISSED", "h_eng": "MISSED"}, "focusMin": 0, "phoneMin": 0, "breach": false, "type": "NORMAL", "importedColour": "RED", "note": ""}, {"date": "2026-11-25", "marks": {"h_wake": "MISSED", "h_sport": "MISSED", "h_core": "MISSED", "h_leet": "MISSED", "h_proj": "MISSED", "h_gread": "MISSED", "h_gwords": "MISSED", "h_eng": "MISSED"}, "focusMin": 0, "phoneMin": 0, "breach": false, "type": "NORMAL", "importedColour": "RED", "note": ""}, {"date": "2026-11-26", "marks": {"h_wake": "DONE", "h_sport": "DONE", "h_core": "DONE", "h_leet": "MISSED", "h_proj": "MISSED", "h_gread": "MISSED", "h_gwords": "MISSED", "h_eng": "MISSED"}, "focusMin": 65, "phoneMin": 0, "breach": false, "type": "NORMAL", "importedColour": "BLUE", "note": ""}, {"date": "2026-11-27", "marks": {"h_wake": "DONE", "h_sport": "REST", "h_core": "DONE", "h_leet": "DONE", "h_proj": "MISSED", "h_gread": "DONE", "h_gwords": "MISSED", "h_eng": "MISSED"}, "focusMin": 80, "phoneMin": 0, "breach": false, "type": "NORMAL", "importedColour": "BLUE", "note": ""}, {"date": "2026-11-28", "marks": {"h_wake": "DONE", "h_sport": "DONE", "h_core": "DONE", "h_leet": "DONE", "h_proj": "MISSED", "h_gread": "MISSED", "h_gwords": "MISSED", "h_eng": "MISSED"}, "focusMin": 120, "phoneMin": 0, "breach": false, "type": "NORMAL", "importedColour": "BLUE", "note": ""}, {"date": "2026-11-29", "marks": {"h_wake": "DONE", "h_sport": "REST", "h_core": "DONE", "h_leet": "DONE", "h_proj": "DONE", "h_gread": "DONE", "h_gwords": "DONE", "h_eng": "DONE"}, "focusMin": 120, "phoneMin": 0, "breach": false, "type": "NORMAL", "importedColour": "GREEN", "note": ""}, {"date": "2026-11-30", "marks": {"h_wake": "DONE", "h_sport": "REST", "h_core": "DONE", "h_leet": "DONE", "h_proj": "MISSED", "h_gread": "MISSED", "h_gwords": "MISSED", "h_eng": "MISSED"}, "focusMin": 80, "phoneMin": 0, "breach": false, "type": "NORMAL", "importedColour": "BLUE", "note": ""}, {"date": "2026-12-01", "marks": {"h_wake": "DONE", "h_sport": "REST", "h_core": "DONE", "h_leet": "DONE", "h_proj": "DONE", "h_gread": "MISSED", "h_gwords": "MISSED", "h_eng": "MISSED"}, "focusMin": 140, "phoneMin": 0, "breach": true, "type": "NORMAL", "importedColour": "RED", "note": ""}, {"date": "2026-12-02", "marks": {}, "focusMin": 0, "phoneMin": 0, "breach": false, "type": "NEUTRAL", "importedColour": "NEUTRAL", "note": ""}, {"date": "2026-12-03", "marks": {"h_wake": "MISSED", "h_sport": "MISSED", "h_core": "MISSED", "h_leet": "MISSED", "h_proj": "MISSED", "h_gread": "MISSED", "h_gwords": "MISSED", "h_eng": "MISSED"}, "focusMin": 0, "phoneMin": 0, "breach": false, "type": "NORMAL", "importedColour": "RED", "note": ""}, {"date": "2026-12-04", "marks": {"h_wake": "DONE", "h_sport": "SICK", "h_core": "DONE", "h_leet": "DONE", "h_proj": "MISSED", "h_gread": "MISSED", "h_gwords": "MISSED", "h_eng": "DONE"}, "focusMin": 60, "phoneMin": 0, "breach": false, "type": "NORMAL", "importedColour": "BLUE", "note": ""}, {"date": "2026-12-05", "marks": {"h_wake": "DONE", "h_sport": "SICK", "h_core": "DONE", "h_leet": "DONE", "h_proj": "MISSED", "h_gread": "MISSED", "h_gwords": "MISSED", "h_eng": "MISSED"}, "focusMin": 60, "phoneMin": 0, "breach": false, "type": "NORMAL", "importedColour": "BLUE", "note": ""}, {"date": "2026-12-06", "marks": {"h_wake": "DONE", "h_sport": "DONE", "h_core": "DONE", "h_leet": "DONE", "h_proj": "DONE", "h_gread": "DONE", "h_gwords": "DONE", "h_eng": "DONE"}, "focusMin": 120, "phoneMin": 0, "breach": false, "type": "NORMAL", "importedColour": "GREEN", "note": ""}, {"date": "2026-12-07", "marks": {"h_wake": "DONE", "h_sport": "REST", "h_core": "DONE", "h_leet": "DONE", "h_proj": "MISSED", "h_gread": "DONE", "h_gwords": "MISSED", "h_eng": "MISSED"}, "focusMin": 60, "phoneMin": 0, "breach": false, "type": "NORMAL", "importedColour": "BLUE", "note": ""}, {"date": "2026-12-08", "marks": {"h_wake": "DONE", "h_sport": "DONE", "h_core": "DONE", "h_leet": "DONE", "h_proj": "MISSED", "h_gread": "DONE", "h_gwords": "MISSED", "h_eng": "MISSED"}, "focusMin": 60, "phoneMin": 0, "breach": false, "type": "NORMAL", "importedColour": "BLUE", "note": ""}, {"date": "2026-12-09", "marks": {"h_wake": "DONE", "h_sport": "REST", "h_core": "MISSED", "h_leet": "MISSED", "h_proj": "MISSED", "h_gread": "MISSED", "h_gwords": "MISSED", "h_eng": "MISSED"}, "focusMin": 0, "phoneMin": 0, "breach": true, "type": "NORMAL", "importedColour": "RED", "note": ""}, {"date": "2026-12-10", "marks": {"h_wake": "DONE", "h_sport": "DONE", "h_core": "MISSED", "h_leet": "MISSED", "h_proj": "MISSED", "h_gread": "MISSED", "h_gwords": "MISSED", "h_eng": "DONE"}, "focusMin": 0, "phoneMin": 0, "breach": false, "type": "NORMAL", "importedColour": "RED", "note": ""}, {"date": "2026-12-11", "marks": {"h_wake": "DONE", "h_sport": "REST", "h_core": "DONE", "h_leet": "DONE", "h_proj": "MISSED", "h_gread": "DONE", "h_gwords": "MISSED", "h_eng": "MISSED"}, "focusMin": 60, "phoneMin": 0, "breach": false, "type": "NORMAL", "importedColour": "BLUE", "note": ""}, {"date": "2026-12-12", "marks": {"h_wake": "MISSED", "h_sport": "SICK", "h_core": "DONE", "h_leet": "MISSED", "h_proj": "MISSED", "h_gread": "MISSED", "h_gwords": "MISSED", "h_eng": "MISSED"}, "focusMin": 60, "phoneMin": 0, "breach": false, "type": "NORMAL", "importedColour": "RED", "note": ""}, {"date": "2026-12-13", "marks": {"h_wake": "DONE", "h_sport": "DONE", "h_core": "DONE", "h_leet": "DONE", "h_proj": "DONE", "h_gread": "DONE", "h_gwords": "MISSED", "h_eng": "MISSED"}, "focusMin": 120, "phoneMin": 0, "breach": false, "type": "NORMAL", "importedColour": "BLUE", "note": ""}, {"date": "2026-12-14", "marks": {"h_wake": "DONE", "h_sport": "REST", "h_core": "DONE", "h_leet": "DONE", "h_proj": "DONE", "h_gread": "DONE", "h_gwords": "MISSED", "h_eng": "MISSED"}, "focusMin": 120, "phoneMin": 0, "breach": false, "type": "NORMAL", "importedColour": "BLUE", "note": ""}, {"date": "2026-12-15", "marks": {"h_wake": "DONE", "h_sport": "SICK", "h_core": "DONE", "h_leet": "DONE", "h_proj": "DONE", "h_gread": "DONE", "h_gwords": "MISSED", "h_eng": "MISSED"}, "focusMin": 60, "phoneMin": 0, "breach": false, "type": "NORMAL", "importedColour": "BLUE", "note": ""}, {"date": "2026-12-16", "marks": {"h_wake": "DONE", "h_sport": "DONE", "h_core": "DONE", "h_leet": "DONE"}, "focusMin": 60, "phoneMin": 0, "breach": false, "type": "NORMAL", "importedColour": "RED", "note": ""}], "missions": [{"id": "op9", "name": "Operation Dawn", "start": "2026-11-04", "end": "2026-11-11"}, {"id": "op10", "name": "Operation Mist", "start": "2026-11-11", "end": "2026-11-18"}, {"id": "op11", "name": "Operation Recoil", "start": "2026-11-18", "end": "2026-11-25"}, {"id": "op12", "name": "Operation Reinstate", "start": "2026-11-25", "end": "2026-12-02"}, {"id": "op13", "name": "Operation Rise", "start": "2026-12-03", "end": "2026-12-10"}, {"id": "mist-v2-20261210", "name": "Operation Mist V2", "start": "2026-12-10", "end": "2026-12-17"}], "habits": [{"id": "h_wake", "name": "Wake 5:00–5:35", "type": "ANCHOR", "allowRest": false, "lightOk": false, "archived": false, "minutes": 0, "countsFocus": false}, {"id": "h_sport", "name": "Sport 15 min", "type": "ANCHOR", "allowRest": true, "lightOk": false, "archived": false, "minutes": 15, "countsFocus": false}, {"id": "h_core", "name": "Code core 30 min", "type": "CORE", "allowRest": false, "lightOk": false, "archived": false, "minutes": 30, "countsFocus": true}, {"id": "h_leet", "name": "LeetCode 30 min", "type": "CORE", "allowRest": false, "lightOk": false, "archived": false, "minutes": 30, "countsFocus": true}, {"id": "h_proj", "name": "Project 1 h", "type": "CORE", "allowRest": false, "lightOk": false, "archived": false, "minutes": 60, "countsFocus": true}, {"id": "h_gread", "name": "German reading 20 min", "type": "CORE", "allowRest": false, "lightOk": true, "archived": false, "minutes": 20, "countsFocus": false}, {"id": "h_gwords", "name": "German words 10 min", "type": "CORE", "allowRest": false, "lightOk": true, "archived": false, "minutes": 10, "countsFocus": false}, {"id": "h_eng", "name": "English reading 15 min", "type": "CORE", "allowRest": false, "lightOk": true, "archived": false, "minutes": 15, "countsFocus": false}], "tracker": {"focusName": "Coding", "focusPlanMin": 120, "phoneLimit": 10, "breachMode": "RED", "daysThreshold": 0.7142857142857143, "objectivesThreshold": 0.7, "restCap": 3, "restCapFrom": "2026-12-03", "debtWindow": 7, "streakGoal": 40, "trackStart": "2026-11-04", "freeLabel": "", "freeSince": "2026-10-24", "timerStart": null}, "records": [], "places": []};
+// Local neighbourhood is computed after type filters, before rendering.
+Object.assign(G, {depth:0, root:null, labels:false, pause:false, gap:90, pins:new Set(),trail:[]});
+function neighbourhood(ns,es){
+  const adj=new Map(ns.map(n=>[n.id,[]]));
+  for(const [a,b] of es){adj.get(a).push(b);adj.get(b).push(a)}
+  if(!adj.has(G.root)){G.depth=0;G.root=null}
+  if(!adj.has(G.sel)) G.sel=null;
+  if(!G.depth) return [ns,es];
+  const distance=new Map([[G.root,0]]), queue=[G.root];
+  for(const a of queue){
+    if(distance.get(a)>=G.depth) continue;
+    for(const b of adj.get(a)) if(!distance.has(b)){distance.set(b,distance.get(a)+1);queue.push(b)}
+  }
+  return [ns.filter(n=>distance.has(n.id)),es.filter(([a,b])=>distance.has(a)&&distance.has(b))];
+}
+function scopeGraph(depth){
+  if(depth&&!G.sel)return;
+  G.root=depth?G.sel:null; G.depth=depth; G.hover=null; G.fitted=true;
+  render(); gFit(); drawGraph();
+}
+function graphTools(){
+ const b=(name,action,on=false)=>'<button class="btn sm '+(on?'':'ghost')+'" onclick="'+action+'">'+name+'</button>';
+ return '<div class="gfil" style="margin:6px 0 12px">'+b(EN?'All':'Все','scopeGraph(0)',!G.depth)+
+ (G.sel?[1,2,3,4].map(d=>b((EN?'Depth ':'Глубина ')+d,'scopeGraph('+d+')',G.depth===d)).join(''):'<small>'+(EN?'Select a node for local depth':'Выберите узел для настройки глубины')+'</small>')+
+ b(EN?'Labels':'Подписи','G.labels=!G.labels;render()',G.labels)+
+ b(G.pause?(EN?'Resume':'Пуск'):(EN?'Pause':'Пауза'),'G.pause=!G.pause;render()',G.pause)+
+ (G.sel?b(G.pins.has(G.sel)?(EN?'Unpin':'Открепить'):(EN?'Pin':'Закрепить'),'togglePin()',G.pins.has(G.sel)):'')+
+ '<label style="display:flex;align-items:center;gap:8px">'+(EN?'Spacing':'Интервал')+'<input style="width:92px" type="range" min="45" max="200" value="'+G.gap+'" oninput="G.gap=+this.value;G.alpha=.85;G.fitted=false;wakeGraph()"></label>'+
+ b('PNG','exportMap()')+'<small style="margin-left:auto">'+G.nodes.length+(EN?' nodes · ':' узлов · ')+G.edges.length+(EN?' links':' связей')+'</small></div>';
+}
+function togglePin(){if(G.pins.has(G.sel))G.pins.delete(G.sel);else G.pins.add(G.sel);render()}
+function exportMap(){
+ const out=document.createElement('canvas'), ctx=out.getContext('2d');
+ out.width=G.cv.width;out.height=G.cv.height;
+ ctx.fillStyle=getComputedStyle($('gcan')).backgroundColor;ctx.fillRect(0,0,out.width,out.height);ctx.drawImage(G.cv,0,0);
+ const a=document.createElement('a');a.download='Sobran-graph.png';a.href=out.toDataURL();a.click()
+}
+function journey(){
+ const data=JOURNAL;window.beforeJourney={tab,EN,THEME,S,C};
+ S=data; C={today:'2026-12-16',streak:4,best:13,balance7:-360,focusTotalMin:2765,alerts:[],pro:true,
+ days:S.days.map(d=>({date:d.date,colour:d.importedColour,label:d.importedColour,why:d.breach?'Rule breach':'',mission:S.missions.find(m=>m.start<=d.date&&m.end>d.date)?.name||''}))};
+ EN=true; THEME='dark'; $('login').classList.add('hidden');$('app').classList.remove('hidden');
+ document.querySelector('.conn').style.display='none'; document.querySelector('header').insertAdjacentHTML('beforeend','<button class="btn sm" id="backPhone" onclick="leaveJourney()">Connect phone</button>');
+ window.snapshotMode=true;tab='graph';renderTabs();render();
+}
+
+function leaveJourney(){
+ stopGraph();window.snapshotMode=false;
+ ({tab,EN,THEME,S,C}=window.beforeJourney);
+ G.sel=null;G.root=null;G.depth=0;G.q='';G.hover=null;
+ $('backPhone').remove();document.querySelector('.conn').style.display='';
+ applyTheme();showLogin();
+}
+
+function graphData(){
+  const nodes = new Map(), edges = [], seen = new Set();
+  const add = (id, type, label, ref) => { if (!nodes.has(id)) nodes.set(id, {id, type, label: label || '—', ref, deg: 0}); return id; };
+  const link = (a, b) => { if (!a || !b || a === b) return; const k = a < b ? a + '|' + b : b + '|' + a; if (seen.has(k)) return; seen.add(k); edges.push([a, b]); };
+  const texts = [];
+  for (const m of S.missions) {
+    add('m:' + m.id, 'mission', m.name, {kind: 'mission', m});
+    texts.push(['m:' + m.id, (m.notes || '') + ' ' + (m.motto || '')]);
+    for (const o of (m.objectives || [])) { add('o:' + m.id + ':' + o.id, 'objective', o.text, {kind: 'objective', m, o}); link('o:' + m.id + ':' + o.id, 'm:' + m.id); texts.push(['o:' + m.id + ':' + o.id, o.text]); }
+  }
+  for (const p of S.places) { add('p:' + p.id, 'place', (p.name || PKIND[p.kind]) + (p.code && !(p.name || '').includes(p.code) ? ' №' + p.code : ''), {kind: 'place', p}); texts.push(['p:' + p.id, p.notes || '']); }
+  for (const p of S.places) if (p.parentId) link('p:' + p.id, 'p:' + p.parentId);
+  for (const r of S.records) {
+    if (r.archived) continue;
+    add('r:' + r.id, r.kind === 'PAYMENT' ? 'payment' : 'item', title(r), {kind: 'rec', r});
+    if (r.placeId) link('r:' + r.id, 'p:' + r.placeId);
+    texts.push(['r:' + r.id, (r.title || '') + ' ' + (r.notes || '')]);
+  }
+  for (const r of S.records) for (const x of r.links) if (nodes.has('r:' + x)) link('r:' + r.id, 'r:' + x);
+  // #tags and [[links]] written in titles and notes
+  const byName = new Map(); for (const n of nodes.values()) byName.set(String(n.label).toLowerCase(), n.id);
+  for (const [id, t] of texts) {
+    for (const m of t.matchAll(/(^|\s)#([\p{L}\p{N}_-]{2,})/gu)) { const tg = m[2].toLowerCase(); add('t:' + tg, 'tag', '#' + tg, {kind: 'tag', tag: tg}); link(id, 't:' + tg); }
+    for (const m of t.matchAll(/\[\[([^\]]+)\]\]/g)) { const to = byName.get(m[1].trim().toLowerCase()); if (to) link(id, to); }
+  }
+  const history=Object.keys(S.habitHistory||{}).sort();
+  for(const d of S.days){
+    const did=add('d:'+d.date,'day',d.date,{kind:'day',d});
+    const mission=S.missions.find(m=>m.start<=d.date&&d.date<m.end);
+    if(mission)link(did,'m:'+mission.id);
+    const rules=S.habitHistory?.[history.find(k=>k>d.date)]||S.habits;
+    for(const h of rules){
+      if(h.archived)continue;
+      const due=(h.subtasks||[]).filter(t=>!t.date||t.date===d.date);
+      if(h.subtasks ? !due.length||!due.every(t=>d.marks[t.id]==='DONE') : d.marks[h.id]!=='DONE')continue;
+      link(did,add('h:'+h.id,'habit',h.name,{kind:'habit',h}));
+    }
+  }
+  let ns = [...nodes.values()].filter(n => G.show[n.type]);
+  const ok = new Set(ns.map(n => n.id));
+  let es = edges.filter(([a, b]) => ok.has(a) && ok.has(b));
+  for (const [a, b] of es) { nodes.get(a).deg++; nodes.get(b).deg++; }
+  if (G.lonely) ns = ns.filter(n => n.deg > 0);
+  [ns,es]=neighbourhood(ns,es);return {nodes: ns, edges: es, all: nodes};
+}
+function proLock(what){
+  return `<div class="panel" style="position:static;max-width:560px;margin:40px auto;text-align:center"><div style="font-size:40px">🔒</div>
+    <h3>${esc(tr(what))}</h3><p class="muted">${esc(tr('Доступно в Собран Ultra. Ключ вводится на телефоне: Ещё → Собран Ultra.'))}</p></div>`;
+}
+function graph(){
+  if (C && C.pro === false) return proLock('Граф связей');
+  const d = graphData(); G.nodes = d.nodes; G.edges = d.edges; G.all = d.all;
+  const counts = Object.fromEntries(GTYPES.map(t => [t[0], d.nodes.filter(n => n.type === t[0]).length]));
+  return `<div class="gfil">${GTYPES.map(([k, v, c]) => `<span class="gchip ${G.show[k] ? '' : 'off'}" onclick="G.show.${k}=!G.show.${k};saveG();render()"><i style="background:${c}"></i>${v} ${counts[k] || ''}</span>`).join('')}
+      <label class="gchip"><input type="checkbox" ${G.lonely ? 'checked' : ''} onchange="G.lonely=this.checked;saveG();render()" style="margin:0"> Скрыть несвязанные</label>
+      <input id="gq" placeholder="Найти на графе…" value="${esc(G.q)}" oninput="G.q=this.value;drawGraph()" style="width:200px;border:1px solid var(--line)">
+      <button class="btn ghost sm" onclick="gFit();drawGraph()">Центр</button></div>
+    <div id="gtools">${graphTools()}</div><div class="gwrap"><div class="gcan" id="gcan"><canvas id="gc"></canvas><div class="gtip hidden" id="gtip"></div></div>
+      <div class="panel gside" id="gside" style="position:static">${gSide()}</div></div>
+    <p class="muted" style="font-size:12px">Колёсико — масштаб, перетаскивание фона — сдвиг, точку можно тянуть. Связи: вещь ↔ место, документ ↔ платёж, цель ↔ миссия, а также #теги и [[ссылки]] в заметках.${d.nodes.length ? '' : ' Пока нечего показать: свяжите записи между собой или с местами.'}</p>`;
+}
+function saveG(){ try { localStorage.setItem('sobran_graph', JSON.stringify({show: G.show, lonely: G.lonely})); } catch (e) {} }
+function gSide(){
+  const n = G.sel && G.all && G.all.get(G.sel);
+  if(!n) return `<h3 style="margin-top:0">${EN?'Explore connections':'Исследуйте связи'}</h3>
+  <p class="muted">${EN?'Pick a node, then choose a depth to follow its connections. Double-click to open.':'Выберите узел и глубину связей. Двойной щелчок открывает запись.'}</p>
+  <h4>${EN?'Most connected':'Больше всего связей'}</h4>
+  ${G.nodes.slice().sort((a,b)=>b.deg-a.deg).slice(0,8).map(x=>`<button class="btn ghost sm" style="display:block;margin:8px 0" onclick="gPick(this.dataset.id)" data-id="${esc(x.id)}">${esc(x.label)} · ${x.deg}</button>`).join('')}`;
+  const nb = (G.edges || []).filter(e => e[0] === n.id || e[1] === n.id).map(e => G.all.get(e[0] === n.id ? e[1] : e[0])).filter(Boolean);
+  const tname = (GTYPES.find(t => t[0] === n.type) || [])[1] || '';
+  let body = '', thumb = '';
+  const R = n.ref || {};
+  if(R.kind==='day')body=esc((R.d.focusMin||0)+' min · '+(C.days.find(x=>x.date===R.d.date)?.label||''));
+  else if(R.kind==='habit')body=esc(R.h.type+' · '+nb.length+(EN?' days':' дн.'));
+  else if (R.kind === 'rec') {
+    const r = R.r;
+    body = [KIND[r.kind], r.category, r.placeId ? '📍 ' + placePath(r.placeId) : '', r.amountKop != null ? rub(r.amountKop) : '', r.dueDate ? 'до ' + fmtD(r.dueDate) : '', r.counterparty, r.number ? '№ ' + r.number : ''].filter(Boolean).map(esc).join('<br>');
+    const img = r.files.find(f => /^image\//.test(f.mime)), pdf = r.files.find(f => f.mime === 'application/pdf');
+    if (img) thumb = `<img class="thumb" id="gthumb" data-path="${esc(img.path)}" alt="">`;
+    else if (pdf) thumb = `<div class="thumb" style="padding:24px;text-align:center">📄 ${esc(pdf.name)}</div>`;
+  } else if (R.kind === 'place') body = esc(placePath(R.p.id));
+  else if (R.kind === 'mission') body = esc((R.m.start || '') + ' — ' + (R.m.end || '')) + (R.m.motto ? '<br>«' + esc(R.m.motto) + '»' : '') + '<br>' + esc((R.m.objectives || []).filter(o => o.done).length + ' / ' + (R.m.objectives || []).length) + ' целей';
+  else if (R.kind === 'objective') body = (R.o.done ? '✓ выполнена' : 'не выполнена') + '<br>' + esc(R.m.name);
+  return `<div class="muted" style="font-size:12px"><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${GCOL[n.type]}"></i> ${esc(tname)}</div>
+    <h3 style="margin:6px 0">${esc(n.label)}</h3>${thumb}<div class="muted" style="font-size:13px">${body}</div>
+    <div class="bar" style="margin-top:10px">${n.type !== 'tag' && n.type!=='habit' ? `<button class="btn sm" onclick="gOpen('${esc(n.id)}')">Открыть</button>` : ''}<button class="btn ghost sm" onclick="G.sel=null;scopeGraph(0)">Закрыть</button></div>
+    <p class="muted" style="margin:12px 0 4px">Связи: ${nb.length}</p>${nb.map(x => `<span class="lk" onclick="gPick('${esc(x.id)}')"><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${GCOL[x.type]}"></i> ${esc(x.label)}</span>`).join('')}`;
+}
+async function gThumb(){
+  const el = $('gthumb'); if (!el) return;
+  const path = el.dataset.path, f = S.records.flatMap(r => r.files).find(x => x.path === path); if (!f) return;
+  let blob = null;
+  if (LOCAL) blob = path.startsWith('local/') ? await idbGet('blobs', path.slice(6)).catch(() => null) : await idbGet('files', path).catch(() => null);
+  el.src = blob ? URL.createObjectURL(blob) : fileUrl(f);
+}
+function gPick(id){ G.sel=id;G.hover=null;$('gside').innerHTML=gSide();translateDom($('gside'));gThumb();$('gtools').innerHTML=graphTools(); const p = G.pos[id]; if (p) { G.px = -p.x * G.zoom; G.py = -p.y * G.zoom; } drawGraph(); }
+function gOpen(id){
+  const n = G.all.get(id); if (!n) return; const R = n.ref;
+  if(R.kind==='day'||R.kind==='habit'||window.snapshotMode){
+    filt.month=R.d?.date.slice(0,7)||'';filt.mission=R.m?.id||'';go('journal');
+    const row=R.d&&document.querySelector('[data-k="f'+R.d.date+'"]')?.closest('tr');
+    if(row){row.style.outline='2px solid var(--lime)';row.scrollIntoView({block:'center'})}
+    return;
+  }
+  if (R.kind === 'rec') { sel.rec = R.r.id; filt.q = ''; filt.kind = ''; filt.cat = ''; go(R.r.kind === 'PAYMENT' ? 'payments' : 'archive'); }
+  else if (R.kind === 'place') { sel.place = R.p.id; go('places'); }
+  else if (R.kind === 'mission' || R.kind === 'objective') { sel.mission = R.m.id; go('missions'); }
+}
+function stopGraph(){ if (G.raf) cancelAnimationFrame(G.raf); G.raf = 0; G.hover=null; G.drag=null; }
+function initGraph(){
+  stopGraph();
+  const cv = $('gc'), box = $('gcan'); if (!cv) return;
+  const W = box.clientWidth, H = Math.max(380, window.innerHeight - 280), dpr = window.devicePixelRatio || 1;
+  cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  G.cv = cv; G.W = W; G.H = H; G.dpr = dpr;
+  // positions survive re-renders; new nodes start next to a neighbour
+  const nbr = {}; for (const [a, b] of G.edges) { (nbr[a] = nbr[a] || []).push(b); (nbr[b] = nbr[b] || []).push(a); }
+  G.nbr = nbr;
+  let fresh = 0;
+  for (const n of G.nodes) if (!G.pos[n.id]) {
+    const near = (nbr[n.id] || []).map(x => G.pos[x]).find(Boolean);
+    G.pos[n.id] = near ? {x: near.x + (Math.random() - .5) * 40, y: near.y + (Math.random() - .5) * 40, vx: 0, vy: 0} : {x: (Math.random() - .5) * 400, y: (Math.random() - .5) * 400, vx: 0, vy: 0};
+    fresh++;
+  }
+  if (fresh) { G.alpha = 1; G.fitted = false; }
+  gThumb();
+  if (!cv.dataset.bound) bindGraph(cv);
+  $('gq').onkeydown=e=>{if(e.key==='Enter'){const n=G.nodes.find(n=>n.label.toLowerCase().includes(G.q.toLowerCase()));if(n)gPick(n.id)}};
+  if(G.pause&&fresh)gFit();
+  wakeGraph();
+}
+function wakeGraph(){
+  if(!G.raf && G.cv?.isConnected && !document.hidden) G.raf=requestAnimationFrame(stepGraph);
+}
+function stepGraph(){
+  G.raf=0;
+  if(!G.cv?.isConnected || document.hidden)return;
+  if(!G.pause && G.alpha>.005){tickGraph();G.alpha*=.955;}
+  if(!G.fitted && G.alpha<.08){G.fitted=true;gFit();}
+  drawGraph();
+  if(!G.pause && G.alpha>.005)wakeGraph();
+}
+document.addEventListener('visibilitychange',wakeGraph);
+let graphResize;
+window.addEventListener('resize',()=>{
+  clearTimeout(graphResize);
+  graphResize=setTimeout(()=>{if(G.cv?.isConnected){initGraph();gFit();}},90);
+});
+function tickGraph(){
+  const ns = G.nodes, P = G.pos, a = G.alpha;
+  for (let i = 0; i < ns.length; i++) {
+    const p = P[ns[i].id];
+    // Bound pair work on large archives and rotate samples each frame.
+    const stride = Math.max(1, Math.ceil(ns.length / 360));
+    for (let j = i + 1 + (stride>1 ? Math.floor(Math.random()*stride) : 0); j < ns.length; j+=stride) {
+      const q = P[ns[j].id]; let dx = p.x - q.x, dy = p.y - q.y, d2 = dx * dx + dy * dy;
+      if (d2 > 160000) continue;
+      if (d2 < 1) { dx = Math.random(); dy = Math.random(); d2 = 1; }
+      const f = 2800 * stride * a * (1+0.12*(ns[i].deg+ns[j].deg)) / d2, d = Math.sqrt(d2);
+      p.vx += dx / d * f; p.vy += dy / d * f; q.vx -= dx / d * f; q.vy -= dy / d * f;
+    }
+  }
+  for (const [x, y] of G.edges) {
+    const p = P[x], q = P[y]; if (!p || !q) continue;
+    const dx = q.x - p.x, dy = q.y - p.y, d = Math.sqrt(dx * dx + dy * dy) || 1, f = (d - G.gap) * 0.04 * a;
+    p.vx += dx / d * f; p.vy += dy / d * f; q.vx -= dx / d * f; q.vy -= dy / d * f;
+  }
+  for (const n of ns) {
+    const p = P[n.id];
+    p.vx -= p.x * 0.006 * a; p.vy -= p.y * 0.006 * a;
+    if (G.pins.has(n.id)||n.id === G.drag) { p.vx = 0; p.vy = 0; continue; }
+    p.vx *= 0.6; p.vy *= 0.6; p.x += p.vx; p.y += p.vy;
+  }
+}
+const gR = n => 3 + Math.min(7, Math.sqrt(n.deg) * 1.65);
+/** Zooms so the whole graph fills the view. */
+function gFit(){
+  const ps = G.nodes.map(n => G.pos[n.id]).filter(Boolean); if (!ps.length || !G.W) return;
+  const xs = ps.map(p => p.x), ys = ps.map(p => p.y);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  G.zoom = Math.max(0.2, Math.min(2.2, Math.min(G.W / (x1 - x0 + 160), G.H / (y1 - y0 + 120))));
+  G.px = -(x0 + x1) / 2 * G.zoom; G.py = -(y0 + y1) / 2 * G.zoom;
+}
+function gScreen(p){ return [G.W / 2 + G.px + p.x * G.zoom, G.H / 2 + G.py + p.y * G.zoom]; }
+function gWorld(x, y){ return [(x - G.W / 2 - G.px) / G.zoom, (y - G.H / 2 - G.py) / G.zoom]; }
+function gHit(x, y){
+  const [wx, wy] = gWorld(x, y); let best = null, bd = 1e9;
+  for (const n of G.nodes) { const p = G.pos[n.id]; const d = (p.x - wx) ** 2 + (p.y - wy) ** 2, r = (gR(n) + 4) / G.zoom; if (d < r * r && d < bd) { bd = d; best = n; } }
+  return best;
+}
+function drawGraph(){
+  const cv=G.cv;
+  if (!cv?.isConnected || document.hidden) return;
+  const c=cv.getContext('2d'), focus=G.hover || G.sel, query=G.q.trim().toLowerCase();
+  const near=focus ? new Set([focus]) : null;
+  let frontier=[focus];
+  for(let i=0;focus && i<(G.depth||1);i++){
+    const next=[];
+    for(const id of frontier) for(const key of G.nbr[id]||[]) if(!near.has(key)){near.add(key);next.push(key);}
+    frontier=next;
+  }
+  c.setTransform(G.dpr,0,0,G.dpr,0,0);
+  c.clearRect(0,0,G.W,G.H);
+  const pts=new Map(G.nodes.map(n=>[n.id,gScreen(G.pos[n.id])]));
+  for(const hot of (focus?[false,true]:[false])){
+    c.beginPath();
+    for(const [a,b] of G.edges){
+      if(!!(near && near.has(a)&&near.has(b))!==hot) continue;
+      const p=pts.get(a),q=pts.get(b); if(!p||!q) continue;
+      c.moveTo(...p);c.lineTo(...q);
+    }
+    c.lineWidth=hot?1.9:1.15;
+    c.strokeStyle=hot?'#68e3ce':focus?'#233245':'#40566d';c.stroke();
+  }
+  c.font='500 12px "Segoe UI",system-ui,sans-serif'; c.textAlign='center'; c.textBaseline='middle';
+  const labels=[];
+  for(const n of G.nodes){
+    const [x,y]=pts.get(n.id),sel=n.id===focus,hit=query&&String(n.label).toLowerCase().includes(query);
+    const r=gR(n)*Math.max(.78,Math.min(1.38,G.zoom))+(sel?2:0);
+    if(x<-28||x>G.W+28||y<-28||y>G.H+28)continue;
+    const dim=(near&&!near.has(n.id)&&!hit)||(query&&!hit&&!sel),color=GCOL[n.type];
+    c.globalAlpha=dim ? .24 : 1;
+    c.fillStyle=color;
+    if(!dim){
+      c.beginPath();c.arc(x,y,r+(sel?10:4),0,Math.PI*2);c.fillStyle=color+'24';c.fill();
+      if(sel||hit){c.strokeStyle=color;c.lineWidth=1.5;c.stroke();}
+    }
+    c.beginPath();
+    if(n.type==='place')c.roundRect(x-r,y-r,2*r,2*r,3);else c.arc(x,y,r,0,Math.PI*2);
+    c.fillStyle=color;c.fill();c.strokeStyle='#101e2d';c.lineWidth=1.5;c.stroke();
+    if(G.pins.has(n.id)){c.strokeStyle="#fff";c.stroke();}
+    if(sel){c.beginPath();c.arc(x,y,r*.4,0,Math.PI*2);c.fillStyle='#102234';c.fill();}
+    if(!dim&&(G.labels||near||hit||G.zoom>1.25||n.deg>=2||G.nodes.length<26))
+      labels.push({n,x,y,r,priority:sel?1e6:hit?1e5:n.deg});
+  }
+  c.globalAlpha=1;
+  const occupied=[];
+  for(const {n,x,y,r,priority} of labels.sort((a,b)=>b.priority-a.priority)){
+    if(occupied.length>=Math.min(90,G.W*G.H/8300))break;
+    const t=String(n.label),s=t.length>26?t.slice(0,25)+'…':t,w=c.measureText(s).width+16;
+    const a=Math.max(3,Math.min(G.W-w-3,x-w/2));
+    for(const b of [y+r+6,y-r-28]){
+      if(b<2||b+22>G.H||occupied.some(([l,u,v])=>a<l+v+3&&a+w+3>l&&Math.abs(b-u)<25))continue;
+      occupied.push([a,b,w]);c.beginPath();c.roundRect(a,b,w,22,6);
+      c.fillStyle=priority>=1e5?'#214858':'#0d1b2cec';c.fill();
+      c.fillStyle=priority>=1e5?'#a1fff1':'#e0ebf9';c.fillText(s,a+w/2,b+10);break;
+    }
+  }
+}
+function bindGraph(cv){
+  cv.dataset.bound = '1';
+  let down = null, moved = false;
+  const xy = e => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+  cv.addEventListener('mousedown', e => { const [x, y] = xy(e); const n = gHit(x, y); down = {x, y, px: G.px, py: G.py, n}; moved = false; if (n) { G.drag = n.id; G.alpha = Math.max(G.alpha, 0.3); } cv.style.cursor = 'grabbing'; });
+  cv.addEventListener('mouseup', () => {
+    if (!down) return;
+    if (!moved && down.n) gPick(down.n.id);
+    else if (!moved && !down.n && G.sel) { G.sel=null;scopeGraph(0); }
+    down = null; G.drag = null; cv.style.cursor = 'grab'; wakeGraph();
+  });
+  cv.addEventListener('mousemove', e => {
+    const [x, y] = xy(e);
+    if (down) {
+      if (Math.abs(x - down.x) + Math.abs(y - down.y) > 3) moved = true;
+      if (down.n) { const [wx, wy] = gWorld(x, y); const p = G.pos[down.n.id]; p.x = wx; p.y = wy; G.alpha = Math.max(G.alpha, 0.2); wakeGraph(); }
+      else { G.px = down.px + x - down.x; G.py = down.py + y - down.y; }
+      drawGraph(); return;
+    }
+    const n = gHit(x, y), tip = $('gtip');
+    G.hover = n ? n.id : null; cv.style.cursor = n ? 'pointer' : 'grab';
+    if (n && tip) {
+      const tname = (GTYPES.find(t => t[0] === n.type) || [])[1];
+      tip.innerHTML = '<b>' + esc(n.label) + '</b><br><span class="muted">' + esc(tr(tname)) + ' · ' + esc(tr('связей: ')) + n.deg + '</span>';
+      tip.style.left = Math.min(x + 14, G.W - 270) + 'px'; tip.style.top = (y + 14) + 'px'; tip.classList.remove('hidden');
+    } else if (tip) tip.classList.add('hidden');
+    drawGraph();
+  });
+  cv.addEventListener('mouseleave', () => { down=null;G.drag=null;G.hover = null; const t = $('gtip'); if (t) t.classList.add('hidden'); drawGraph(); });
+  cv.addEventListener('dblclick', e => { const [x, y] = xy(e); const n = gHit(x, y); if (n && n.type !== 'tag') gOpen(n.id); });
+  cv.addEventListener('wheel', e => {
+    e.preventDefault();
+    const [x, y] = xy(e), [wx, wy] = gWorld(x, y);
+    G.zoom = Math.max(0.2, Math.min(4, G.zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12)));
+    G.px = x - G.W / 2 - wx * G.zoom; G.py = y - G.H / 2 - wy * G.zoom; drawGraph();
+  }, {passive: false});
+}
+
+// ---------- helpers on data ----------
+const habits = () => S.habits.filter(h => !h.archived);
+const dayOf = d => S.days.find(x => x.date === d) || {date:d, type:'NORMAL', marks:{}, focusMin:0, phoneMin:0, breach:false, note:''};
+function saveDay(d, patch){ const x = Object.assign({}, dayOf(d), patch); op({op:'saveDay', value:x}); }
+function setMark(d, hid, m){ const x = dayOf(d); const marks = Object.assign({}, x.marks); if (m) marks[hid] = m; else delete marks[hid]; saveDay(d, {marks}); }
+const rec = id => S.records.find(r => r.id === id);
+function saveRec(id, patch){ const r = rec(id); if (!r) return; op({op:'saveRec', value: Object.assign({}, r, patch)}); }
+const placePath = id => id ? (C.paths[id] || '') : '';
+const title = r => r.title || (KIND[r.kind] + ' без названия');
+
+// ---------- Дневник ----------
+function journal(){
+  const hs = habits(), t = S.tracker, ms = S.missions;
+  let days = C.days.slice().reverse().filter(d => d.colour !== 'OPEN' || d.date === C.today);
+  if (filt.mission) { const m = ms.find(x => x.id === filt.mission); if (m) days = days.filter(d => d.date >= m.start && d.date < m.end); }
+  if (filt.month) days = days.filter(d => d.date.startsWith(filt.month));
+  const months = [...new Set(C.days.map(d => d.date.slice(0,7)))].reverse();
+  const head = `<tr><th class="sticky">Дата</th><th>Миссия</th><th>Тип дня</th>` +
+    hs.map(h => `<th title="${h.type==='ANCHOR'?'Якорь':'Задача'}" style="color:${h.type==='ANCHOR'?'var(--lime)':'var(--violet)'}">${esc(h.name)}</th>`).join('') +
+    `<th>${esc(t.focusName)}, мин</th>` + (t.phoneLimit > 0 ? `<th>Телефон</th>` : '') + `<th>Нарушение</th><th>Статус</th><th>Почему</th><th>Заметка</th></tr>`;
+  const rows = days.map(cd => {
+    const d = dayOf(cd.date), dt = new Date(cd.date + 'T00:00:00');
+    const cells = hs.map(h => {
+      if(h.subtasks){
+        const rules=S.habitHistory?.[Object.keys(S.habitHistory||{}).sort().find(k=>k>cd.date)]||S.habits;
+        const tasks=(rules.find(x=>x.id===h.id)?.subtasks||[]).filter(t=>!t.date||t.date===cd.date);
+        return `<td>${tasks.map(t=>`<label style="display:block"><input type="checkbox" ${d.marks[t.id]==='DONE'?'checked':''} data-task="${esc(t.id)}" onchange="setMark('${cd.date}',this.dataset.task,this.checked?'DONE':'')">${esc(t.name)}</label>`).join('')}</td>`;
+      }
+      const m = d.marks[h.id] || '';
+      if (h.type === 'ANCHOR') {
+        const allowed = Object.fromEntries(Object.entries(MARK).filter(([k]) => k !== 'REST' || h.allowRest));
+        return `<td><select onchange="setMark('${cd.date}','${h.id}',this.value)">${opts(allowed, m, '—')}</select></td>`;
+      }
+      return `<td style="text-align:center"><input type="checkbox" ${m==='DONE'?'checked':''} onchange="setMark('${cd.date}','${h.id}',this.checked?'DONE':'')"></td>`;
+    }).join('');
+    return `<tr><td class="sticky"><b>${fmtD(cd.date)}</b> <span class="muted">${WD[dt.getDay()]}</span></td>
+      <td class="muted">${esc(cd.mission)}</td>
+      <td><select onchange="saveDay('${cd.date}',{type:this.value})">${opts(DTYPE, d.type)}</select></td>${cells}
+      <td class="num"><input type="number" min="0" data-k="f${cd.date}" value="${d.focusMin||''}" onchange="saveDay('${cd.date}',{focusMin:+this.value||0})"></td>
+      ${t.phoneLimit > 0 ? `<td class="num"><input type="number" min="0" data-k="p${cd.date}" value="${d.phoneMin||''}" onchange="saveDay('${cd.date}',{phoneMin:+this.value||0})"></td>` : ''}
+      <td style="text-align:center"><input type="checkbox" ${d.breach?'checked':''} onchange="saveDay('${cd.date}',{breach:this.checked})"></td>
+      <td class="status" style="background:${COL[cd.colour]};${cd.colour==='OPEN'?'color:var(--muted)':''}">${esc(cd.colour==='OPEN'?'—':cd.label)}</td>
+      <td class="why" title="${esc(cd.why)}">${esc(cd.why)}</td>
+      <td><input data-k="n${cd.date}" value="${esc(d.note)}" style="width:220px" onchange="saveDay('${cd.date}',{note:this.value})"></td></tr>`;
+  }).join('');
+  const logged = days.filter(cd => !['OPEN','MISSING'].includes(cd.colour));
+  const foot = `<tr><td class="sticky">Итого (${logged.length} дн.)</td><td></td><td></td>` +
+    hs.map(h => { const n = logged.filter(cd => (dayOf(cd.date).marks[h.id]||'') === 'DONE').length; return `<td class="num">${n} · ${logged.length?Math.round(n*100/logged.length):0}%</td>`; }).join('') +
+    `<td class="num">${days.reduce((a,cd)=>a+(dayOf(cd.date).focusMin||0),0)}</td>` + (t.phoneLimit>0?'<td></td>':'') +
+    `<td></td><td>${['GREEN','BLUE','RED'].map(c => `<span class="pill" style="background:${COL[c]}">${logged.filter(cd=>cd.colour===c||(c==='GREEN'&&cd.colour==='GREEN_R')).length}</span>`).join(' ')}</td><td></td><td></td></tr>`;
+  return tiles() + `<div class="bar">
+      <select onchange="filt.mission=this.value;render()"><option value="">Все миссии</option>${ms.slice().reverse().map(m=>`<option value="${m.id}"${m.id===filt.mission?' selected':''}>${esc(m.name)}</option>`).join('')}</select>
+      <select onchange="filt.month=this.value;render()"><option value="">Все месяцы</option>${months.map(m=>`<option${m===filt.month?' selected':''}>${m}</option>`).join('')}</select>
+      <button class="btn ghost sm" onclick="csvJournal()">Скачать CSV (Excel)</button>
+      <span class="muted">Изменения сразу появляются на телефоне.</span></div>
+    <div class="wrap"><table><thead>${head}</thead><tbody>${rows}</tbody><tfoot>${foot}</tfoot></table></div>`;
+}
+function tiles(){
+  const t = S.tracker;
+  const free = t.freeLabel && t.freeSince ? Math.floor((new Date(C.today) - new Date(t.freeSince)) / 864e5) : null;
+  return `<div class="tiles">
+    <div class="tile"><span>Серия</span><b style="color:var(--lime)">${C.streak}</b><span>рекорд ${C.best} · цель ${t.streakGoal}</span></div>
+    <div class="tile"><span>${esc(t.focusName)} за 7 дней</span><b style="color:var(--violet)">${C.balance7==null?'—':(C.balance7>0?'+':'')+C.balance7}</b><span>мин к плану</span></div>
+    <div class="tile"><span>${esc(t.focusName)} всего</span><b>${Math.floor(C.focusTotalMin/60)} ч</b><span>${C.focusTotalMin%60} мин</span></div>
+    ${free!=null?`<div class="tile"><span>${esc(t.freeLabel)}</span><b style="color:var(--pink)">${free}</b><span>дней</span></div>`:''}
+    <div class="tile"><span>Требует внимания</span><b style="color:${C.alerts.length?'var(--orange)':'var(--green)'}">${C.alerts.length}</b><span>${esc(C.alerts[0]?C.alerts[0].title+' — '+C.alerts[0].text:'всё в порядке')}</span></div>
+  </div>`;
+}
+function csvJournal(){
+  const hs = habits();
+  const rows = [['Дата','Миссия','Тип дня',...hs.map(h=>h.name),S.tracker.focusName+', мин','Нарушение','Статус','Почему','Заметка']];
+  C.days.forEach(cd => { const d = dayOf(cd.date); if (cd.colour==='OPEN') return;
+    rows.push([fmtD(cd.date), cd.mission, DTYPE[d.type], ...hs.map(h => MARK[d.marks[h.id]]||''), d.focusMin||0, d.breach?'да':'', cd.label, cd.why, d.note]); });
+  download('dnevnik.csv', rows);
+}
+function download(name, rows){
+  const csv = '﻿' + rows.map(r => r.map(v => '"' + String(v ?? '').replace(/"/g,'""') + '"').join(';')).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv'})); a.download = name; a.click();
+}
+
+// ---------- Миссии ----------
+function missions(){
+  const ms = S.missions.slice().reverse();
+  const cards = ms.map(m => { const st = C.missions.find(x => x.id === m.id) || {};
+    let bars = ''; for (let d = new Date(m.start); d < new Date(m.end); d.setDate(d.getDate()+1)) { const iso = d.toISOString().slice(0,10); const cd = C.days.find(x => x.date === iso); bars += `<i style="background:${COL[cd?cd.colour:'OPEN']}"></i>`; }
+    return `<div class="card" onclick="sel.mission='${m.id}';render()" style="${sel.mission===m.id?'border-color:var(--violet)':''}">
+      <div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:16px">${esc(m.name)}</b><span class="pill" style="background:${RESCOL[st.resultKey]||'#8a8f9c'}">${esc(st.result||'')}</span></div>
+      ${m.motto?`<div class="muted">«${esc(m.motto)}»</div>`:''}<div class="muted">${fmtD(m.start)} – ${fmtD(st.last||m.end)}</div>
+      <div class="days7">${bars}</div><div>Цели ${st.done??0}/${st.total??0} · З ${st.green??0} · С ${st.blue??0} · К ${st.red??0} · ${Math.floor((st.focusMin||0)/60)} ч</div></div>`; }).join('');
+  const m = S.missions.find(x => x.id === sel.mission);
+  const panel = m ? `<div class="panel">
+      <div class="field"><label>Название</label><input data-k="mn" value="${esc(m.name)}" onchange="saveMission('${m.id}',{name:this.value})"></div>
+      <div class="field"><label>Девиз</label><input data-k="mm" value="${esc(m.motto)}" onchange="saveMission('${m.id}',{motto:this.value})"></div>
+      <div class="bar"><div class="field"><label>Первый день</label><input type="date" value="${m.start}" onchange="saveMission('${m.id}',{start:this.value})"></div>
+      <div class="field"><label>Последний день</label><input type="date" value="${addDays(m.end,-1)}" onchange="saveMission('${m.id}',{end:addDays(this.value,1)})"></div></div>
+      <b>Цели</b>${m.objectives.map(o => `<div style="display:flex;gap:6px;align-items:center;margin:6px 0">
+        <input type="checkbox" ${o.done?'checked':''} onchange="setObj('${m.id}','${o.id}',{done:this.checked,doneDate:this.checked?C.today:null})">
+        <input data-k="o${o.id}" value="${esc(o.text)}" style="flex:1;border-color:var(--line)" onchange="setObj('${m.id}','${o.id}',{text:this.value})">
+        <button class="btn danger sm" onclick="delObj('${m.id}','${o.id}')">✕</button></div>`).join('')}
+      <button class="btn ghost sm" onclick="addObj('${m.id}')">+ цель</button>
+      <div class="field" style="margin-top:12px"><label>Заметки</label><textarea data-k="mt" rows="4" onchange="saveMission('${m.id}',{notes:this.value})">${esc(m.notes)}</textarea></div>
+      <button class="btn danger sm" onclick="if(ask('Удалить миссию?')){op({op:'deleteMission',id:'${m.id}'});sel.mission=null}">Удалить миссию</button></div>` : `<div class="panel muted">Выберите миссию, чтобы изменить цели.</div>`;
+  return `<div class="bar"><button class="btn" onclick="newMission()">+ Новая миссия</button>
+    <span class="muted">Победа: ${Math.round(S.tracker.daysThreshold*7)} из 7 дней не красные и ${pct(S.tracker.objectivesThreshold)} целей.</span></div>
+    <div class="split"><div class="cards">${cards || '<div class="muted">Миссий пока нет.</div>'}</div>${panel}</div>`;
+}
+const addDays = (iso, n) => { const d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0,10); };
+function saveMission(id, patch){ const m = S.missions.find(x => x.id === id); op({op:'saveMission', value: Object.assign({}, m, patch)}); }
+function setObj(mid, oid, patch){ const m = S.missions.find(x => x.id === mid); saveMission(mid, {objectives: m.objectives.map(o => o.id === oid ? Object.assign({}, o, patch) : o)}); }
+function delObj(mid, oid){ const m = S.missions.find(x => x.id === mid); saveMission(mid, {objectives: m.objectives.filter(o => o.id !== oid)}); }
+function addObj(mid){ const m = S.missions.find(x => x.id === mid); saveMission(mid, {objectives: m.objectives.concat([{id: uid(), text:'', done:false, doneDate:null}])}); }
+async function newMission(){ const j = await op({op:'newMission'}); sel.mission = j.id; }
+
+// ---------- Архив ----------
+function archive(){
+  const q = filt.q.toLowerCase();
+  const list = S.records.filter(r => (!filt.kind || r.kind === filt.kind) && (!filt.cat || r.category === filt.cat) &&
+    (!q || [title(r), r.counterparty, r.number, r.notes, r.category, placePath(r.placeId), ...r.files.map(f=>f.name)].join(' ').toLowerCase().includes(q)))
+    .sort((a,b) => (b.updated||'').localeCompare(a.updated||''));
+  const alerts = C.alerts.length ? `<div class="hero"><b>Требует внимания: ${C.alerts.length}</b><br>${C.alerts.slice(0,5).map(a=>`<a style="color:#fff" href="#" onclick="sel.rec='${a.id}';render();return false">${esc(a.title)}</a> — ${esc(a.text)}`).join('<br>')}</div>` : '';
+  const rows = list.map(r => `<tr onclick="sel.rec='${r.id}';render()" style="cursor:pointer;${sel.rec===r.id?'outline:1px solid var(--violet)':''}">
+      <td class="sticky"><b>${esc(title(r))}</b></td><td>${KIND[r.kind]}</td><td>${esc(r.category)}</td><td class="muted">${esc(placePath(r.placeId))}</td>
+      <td>${fmtD(r.date)}</td><td class="num">${rub(r.amountKop)}</td><td>${esc(r.counterparty)}</td><td>${esc(r.number)}</td>
+      <td>${fmtD(r.dueDate)}</td><td>${r.kind==='PAYMENT'?(r.paid?'оплачено':'<span style="color:var(--orange)">к оплате</span>'):''}</td>
+      <td>${r.files.map(f=>`<a href="${fileUrl(f)}" data-path="${esc(f.path)}" target="_blank" onclick="event.stopPropagation()">${f.mime==='application/pdf'?'PDF':'файл'}</a>`).join(' ')}</td><td class="num">${r.links.length||''}</td></tr>`).join('');
+  const cats = Object.fromEntries(S.categories.map(c => [c,c]));
+  return alerts + `<div class="bar">
+      <input data-k="q" placeholder="Поиск…" value="${esc(filt.q)}" style="border-color:var(--line);width:240px" oninput="filt.q=this.value;clearTimeout(window.qh);window.qh=setTimeout(render,250)">
+      <select onchange="filt.kind=this.value;render()">${opts(KIND, filt.kind, 'Все типы')}</select>
+      <select onchange="filt.cat=this.value;render()">${opts(cats, filt.cat, 'Все разделы')}</select>
+      <button class="btn" onclick="newRec()">+ Новая запись</button>
+      <button class="btn ghost sm" onclick="csvArchive()">CSV</button>
+      <button class="btn ghost sm" onclick="window.print()">Печать</button>
+      <a class="btn ghost sm" href="${U('/api/backup')}?t=${token}">Резервная копия (zip)</a>
+      <span class="muted" style="font-size:12px">Перетащите файлы на список — получатся новые документы</span></div>
+    <div class="split"><div class="wrap" ondragover="event.preventDefault();this.classList.add('drop')" ondragleave="this.classList.remove('drop')" ondrop="event.preventDefault();this.classList.remove('drop');dropNew(event.dataTransfer.files)"><table><thead><tr><th class="sticky">Название</th><th>Тип</th><th>Раздел</th><th>Где лежит</th><th>Дата</th><th>Сумма</th><th>Контрагент</th><th>Номер</th><th>Срок</th><th>Оплата</th><th>Файлы</th><th>Связи</th></tr></thead>
+    <tbody>${rows || '<tr><td colspan="12" class="muted">Записей нет. Сканируйте документы на телефоне или нажмите «Новая запись».</td></tr>'}</tbody></table></div>${recPanel()}</div>`;
+}
+const fileUrl = f => U('/files/') + encodeURI(f.path) + '?t=' + token;
+function recPanel(){
+  const r = rec(sel.rec);
+  if (!r) return `<div class="panel muted">Выберите запись слева.</div>`;
+  const cats = Object.fromEntries(S.categories.map(c => [c,c]));
+  const places = Object.fromEntries(Object.entries(C.paths).sort((a,b)=>a[1].localeCompare(b[1])));
+  const linked = r.links.map(rec).filter(Boolean);
+  const others = S.records.filter(o => o.id !== r.id && !r.links.includes(o.id));
+  const f = (label, key, type='text') => `<div class="field"><label>${label}</label><input type="${type}" data-k="r${key}" value="${esc(r[key]??'')}" onchange="saveRec('${r.id}',{${key}:this.value||${type==='date'?'null':"''"}})"></div>`;
+  return `<div class="panel" ondragover="event.preventDefault();this.classList.add('drop')" ondragleave="this.classList.remove('drop')" ondrop="event.preventDefault();this.classList.remove('drop');upload('${r.id}',event.dataTransfer.files)">
+    <div class="field"><label>Тип</label><select onchange="saveRec('${r.id}',{kind:this.value})">${opts(KIND, r.kind)}</select></div>
+    ${f('Название','title')}
+    <div class="field"><label>Раздел</label><select onchange="saveRec('${r.id}',{category:this.value})">${opts(cats, r.category, '—')}</select></div>
+    <div class="field"><label>Где лежит</label><select onchange="op({op:'setPlace',rec:'${r.id}',placeId:this.value||null})">${opts(places, r.placeId||'', 'Не указано')}</select></div>
+    ${f('Контрагент / кем выдан','counterparty')}${f('Номер / лицевой счёт','number')}
+    <div class="bar">${f('Дата','date','date')}${f('Срок / следующий платёж','dueDate','date')}</div>
+    <div class="field"><label>Сумма, ₽</label><input data-k="ramt" value="${r.amountKop==null?'':(r.amountKop/100)}" onchange="saveRec('${r.id}',{amountKop:this.value===''?null:Math.round(parseFloat(this.value.replace(',','.').replace(/\\s/g,''))*100)})"></div>
+    ${r.kind==='PAYMENT'?`${f('За период','period')}<label><input type="checkbox" ${r.paid?'checked':''} onchange="saveRec('${r.id}',{paid:this.checked})"> Оплачено</label>`:''}
+    ${r.kind==='CONTRACT'?`<div class="field"><label>Как часто платить</label><select onchange="saveRec('${r.id}',{repeat:this.value})">${opts(REPEAT, r.repeat)}</select></div>
+      <button class="btn lime sm" onclick="recordPayment('${r.id}')">Записать оплату</button>`:''}
+    <div class="field" style="margin-top:10px"><label>Файлы</label>${r.files.map(x=>`<div><a href="${fileUrl(x)}" data-path="${esc(x.path)}" target="_blank">${esc(x.name)}</a> <span class="muted">${fmtD(x.added)}</span></div>`).join('') || '<span class="muted">нет</span>'}
+      <input type="file" multiple onchange="upload('${r.id}',this.files)"><span class="muted" style="font-size:12px">или перетащите файлы сюда</span></div>
+    <div class="field"><label>Связанные записи</label>${linked.map(o=>`<div><a href="#" onclick="sel.rec='${o.id}';render();return false">${esc(title(o))}</a> <span class="muted">${KIND[o.kind]}</span> <button class="btn danger sm" onclick="op({op:'unlink',a:'${r.id}',b:'${o.id}'})">✕</button></div>`).join('') || '<span class="muted">нет</span>'}
+      <select onchange="if(this.value)op({op:'link',a:'${r.id}',b:this.value})"><option value="">+ связать с…</option>${others.map(o=>`<option value="${o.id}">${esc(KIND[o.kind]+': '+title(o))}</option>`).join('')}</select></div>
+    <div class="field"><label>Заметки</label><textarea data-k="rnotes" rows="4" onchange="saveRec('${r.id}',{notes:this.value})">${esc(r.notes)}</textarea></div>
+    <button class="btn danger sm" onclick="if(ask('Удалить запись и её файлы?')){op({op:'deleteRec',id:'${r.id}'});sel.rec=null}">Удалить запись</button></div>`;
+}
+async function newRec(){ const j = await op({op:'newRec', kind: filt.kind || 'DOCUMENT', category: filt.cat}); sel.rec = j.id; }
+async function recordPayment(id){ const j = await op({op:'recordPayment', id}); if (j.id) { sel.rec = j.id; toast('Платёж записан'); } }
+// files dropped on the archive list become new records, one per file
+async function dropNew(files){
+  const list = [...files]; if (!list.length) return;
+  if (document.body.classList.contains('off')) { toast('Телефон не на связи'); return; }
+  if (LOCAL) {
+    for (const f of list) { const j = await op({op:'newRec', kind: filt.kind || 'DOCUMENT', category: filt.cat, title: f.name.replace(/\.[^.]+$/, '')}); await uploadFile(j.id, f); sel.rec = j.id; }
+    render(); syncNow();
+    toast(list.length === 1 ? 'Документ создан' : 'Документов создано: ' + list.length); return;
+  }
+  for (const f of list) {
+    const j = await op({op:'newRec', kind: filt.kind || 'DOCUMENT', category: filt.cat, title: f.name.replace(/\.[^.]+$/, '')});
+    if (!j.id) continue;
+    await api('/api/upload?rec=' + j.id + '&name=' + encodeURIComponent(f.name), {method:'POST', headers:{'Content-Type': f.type || 'application/octet-stream'}, body: f});
+    sel.rec = j.id;
+  }
+  toast(list.length === 1 ? 'Документ создан' : 'Документов создано: ' + list.length);
+}
+async function upload(id, files){
+  if (LOCAL) { for (const f of files) await uploadFile(id, f); render(); syncNow(); toast(CONN.ok ? 'Файлы отправляются на телефон' : 'Файлы сохранены на компьютере и отправятся на телефон'); return; }
+  for (const f of files) {
+    await api('/api/upload?rec=' + id + '&name=' + encodeURIComponent(f.name), {method:'POST', headers:{'Content-Type': f.type || 'application/octet-stream'}, body: f});
+  }
+  toast('Файлы загружены на телефон');
+}
+function csvArchive(){
+  const rows = [['Тип','Название','Раздел','Где лежит','Дата','Сумма','Контрагент','Номер','Срок','Файлов']];
+  S.records.forEach(r => rows.push([KIND[r.kind], title(r), r.category, placePath(r.placeId), fmtD(r.date), r.amountKop==null?'':r.amountKop/100, r.counterparty, r.number, fmtD(r.dueDate), r.files.length]));
+  download('arhiv.csv', rows);
+}
+
+// ---------- Места ----------
+function places(){
+  const kids = pid => S.places.filter(p => (p.parentId||null) === pid);
+  const label = p => (p.name || PKIND[p.kind]) + (p.code && !(p.name||'').includes(p.code) ? ' №' + p.code : '');
+  const tree = (pid, depth) => kids(pid).map(p => `<div class="${sel.place===p.id?'on':''}" style="padding-left:${8+depth*18}px" onclick="sel.place='${p.id}';render()">${esc(label(p))} <span class="muted">${PKIND[p.kind]} · ${S.records.filter(r=>r.placeId===p.id).length}</span></div>` + tree(p.id, depth+1)).join('');
+  const p = S.places.find(x => x.id === sel.place);
+  let panel = '<div class="panel muted">Выберите место.</div>';
+  if (p) {
+    const inside = S.records.filter(r => r.placeId === p.id);
+    panel = `<div class="panel"><div class="muted">${esc(C.paths[p.id]||'')}</div>
+      <div class="field"><label>Название</label><input data-k="pn" value="${esc(p.name)}" onchange="savePlace('${p.id}',{name:this.value})"></div>
+      <div class="bar"><div class="field"><label>Номер на стикере</label><input data-k="pc" value="${esc(p.code)}" onchange="savePlace('${p.id}',{code:this.value})"></div>
+      <div class="field"><label>Что это</label><select onchange="savePlace('${p.id}',{kind:this.value})">${opts(PKIND,p.kind)}</select></div></div>
+      <div class="bar"><select id="addKind">${opts(PKIND,'DRAWER')}</select><button class="btn sm" onclick="addPlace('${p.id}')">+ внутрь</button></div>
+      <b>Содержимое (${inside.length})</b>${inside.map(r=>`<div><a href="#" onclick="tab='archive';sel.rec='${r.id}';renderTabs();render();return false">${esc(title(r))}</a> <span class="muted">${KIND[r.kind]}${r.decision?' · '+esc(r.decision):''}</span></div>`).join('') || '<div class="muted">пусто</div>'}
+      <div class="field" style="margin-top:10px"><label>Заметки</label><textarea data-k="pt" rows="3" onchange="savePlace('${p.id}',{notes:this.value})">${esc(p.notes)}</textarea></div>
+      <button class="btn danger sm" onclick="if(ask('Удалить место? Содержимое переместится уровнем выше.')){op({op:'deletePlace',id:'${p.id}'});sel.place=null}">Удалить место</button></div>`;
+  }
+  return `<div class="bar"><select id="addTopKind">${opts(PKIND,'ROOM')}</select><button class="btn" onclick="addPlace(null)">+ Новое место</button>
+    <span class="muted">Номер места пишите на стикере — поиск подскажет, где что лежит.</span></div>
+    <div class="split"><div class="panel tree" style="position:static;max-height:none">${tree(null,0) || '<span class="muted">Мест пока нет.</span>'}</div>${panel}</div>`;
+}
+function savePlace(id, patch){ const p = S.places.find(x => x.id === id); op({op:'savePlace', value: Object.assign({}, p, patch)}); }
+async function addPlace(parentId){ const k = (parentId ? $('addKind') : $('addTopKind')).value; const j = await op({op:'addPlace', parentId, kind:k}); sel.place = j.id; }
+
+// ---------- Платежи ----------
+function payments(){
+  const pays = S.records.filter(r => r.kind === 'PAYMENT');
+  const year = C.today.slice(0,4);
+  const contracts = S.records.filter(r => r.kind === 'CONTRACT' && r.repeat !== 'NONE');
+  const unpaid = pays.filter(r => !r.paid);
+  const months = {};
+  pays.filter(r => r.paid).forEach(r => { const m = (r.date||'0000-00').slice(0,7); (months[m] = months[m] || []).push(r); });
+  const yearSum = pays.filter(r => r.paid && (r.date||'').startsWith(year)).reduce((a,r)=>a+(r.amountKop||0),0);
+  const byCat = {}; pays.filter(r => r.paid && (r.date||'').startsWith(year)).forEach(r => byCat[r.category||'Без раздела'] = (byCat[r.category||'Без раздела']||0) + (r.amountKop||0));
+  const row = r => `<tr onclick="tab='archive';sel.rec='${r.id}';renderTabs();render()" style="cursor:pointer"><td class="sticky">${esc(title(r))}</td><td>${esc(r.category)}</td><td>${esc(r.period)}</td><td>${fmtD(r.date)}</td><td>${fmtD(r.dueDate)}</td><td class="num">${rub(r.amountKop)}</td></tr>`;
+  return `<div class="tiles"><div class="tile"><span>Оплачено в ${year}</span><b>${rub(yearSum)||'0 ₽'}</b></div>
+      ${Object.entries(byCat).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([c,v])=>`<div class="tile"><span>${esc(c)}</span><b style="font-size:20px">${rub(v)}</b></div>`).join('')}</div>
+    ${contracts.length?`<h3>Регулярные платежи</h3><div class="wrap" style="max-height:none"><table><thead><tr><th class="sticky">Договор</th><th>Раздел</th><th>Как часто</th><th>Следующий</th><th>Сумма</th><th></th></tr></thead><tbody>
+      ${contracts.map(c=>`<tr><td class="sticky">${esc(title(c))}</td><td>${esc(c.category)}</td><td>${REPEAT[c.repeat]}</td><td>${fmtD(c.dueDate)}</td><td class="num">${rub(c.amountKop)}</td><td><button class="btn lime sm" onclick="recordPayment('${c.id}')">Записать оплату</button></td></tr>`).join('')}</tbody></table></div>`:''}
+    ${unpaid.length?`<h3 style="color:var(--orange)">К оплате</h3><div class="wrap" style="max-height:none"><table><tbody>${unpaid.map(row).join('')}</tbody></table></div>`:''}
+    <h3>По месяцам</h3>${Object.keys(months).sort().reverse().map(m=>`<h4>${m} — ${rub(months[m].reduce((a,r)=>a+(r.amountKop||0),0))}</h4>
+      <div class="wrap" style="max-height:none"><table><thead><tr><th class="sticky">Платёж</th><th>Раздел</th><th>Период</th><th>Оплачен</th><th>Срок</th><th>Сумма</th></tr></thead><tbody>${months[m].map(row).join('')}</tbody></table></div>`).join('') || '<p class="muted">Платежей пока нет.</p>'}`;
+}
+
+// ---------- Статистика ----------
+// ---------- trajectory: where things are heading ----------
+const GOOD = new Set(['GREEN', 'GREEN_R', 'BLUE']), COUNTED = new Set(['GREEN', 'GREEN_R', 'BLUE', 'RED', 'MISSING']);
+function svgLines(series, o){
+  const w = o.w || 640, h = o.h || 220, L = 44, R = 12, T = 12, B = 26, n = Math.max(...series.map(s => s.pts.length));
+  if (n < 2) return `<p class="muted">${esc(tr('Мало данных: нужно хотя бы несколько дней.'))}</p>`;
+  const ymax = o.ymax || Math.max(1, ...series.flatMap(s => s.pts.map(p => p == null ? 0 : p))) * 1.08;
+  const X = i => L + (w - L - R) * i / (n - 1), Y = v => T + (h - T - B) * (1 - v / ymax);
+  const grid = [0, .25, .5, .75, 1].map(f => { const v = ymax * f; return `<line x1="${L}" x2="${w - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${esc(o.fmt ? o.fmt(v) : Math.round(v))}</text>`; }).join('');
+  const xl = (o.labels || []).map((l, i) => l ? `<text x="${X(i)}" y="${h - 8}" text-anchor="middle" font-size="11" fill="var(--muted)">${esc(l)}</text>` : '').join('');
+  const lines = series.map(sr => {
+    let d = '', pen = false;
+    sr.pts.forEach((v, i) => { if (v == null) { pen = false; return; } d += (pen ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1) + ' '; pen = true; });
+    return `<path d="${d}" fill="none" stroke="${sr.color}" stroke-width="${sr.width || 2.2}" ${sr.dash ? 'stroke-dasharray="6 5"' : ''} stroke-linejoin="round"/>`;
+  }).join('');
+  const legend = series.map(sr => `<span style="display:inline-flex;align-items:center;gap:6px;margin-right:14px;font-size:12px"><i style="width:14px;height:3px;background:${sr.color};display:inline-block;border-radius:2px"></i>${esc(sr.name)}</span>`).join('');
+  return `<div>${legend}</div><svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto">${grid}${xl}${lines}</svg>`;
+}
+function trajectory(){
+  if (C && C.pro === false) return proLock('Траектория');
+  const days = (C.days || []).slice().sort((a, b) => a.date < b.date ? -1 : 1);
+  const tracked = days.filter(d => d.colour !== 'OPEN' || d.date === C.today);
+  const sday = Object.fromEntries(S.days.map(d => [d.date, d]));
+  const lbl = ds => ds.map((d, i) => (i % Math.max(1, Math.ceil(ds.length / 8)) === 0) ? fmtD(d.date).slice(0, 5) : '');
+  // (a) rolling consistency
+  const roll = (i, k) => { const win = tracked.slice(Math.max(0, i - k + 1), i + 1).filter(d => COUNTED.has(d.colour)); return win.length ? 100 * win.filter(d => GOOD.has(d.colour)).length / win.length : null; };
+  const r7 = tracked.map((_, i) => roll(i, 7)), r30 = tracked.map((_, i) => roll(i, 30));
+  const last7 = r7[r7.length - 1], last30 = r30[r30.length - 1];
+  // (b) cumulative focus vs the plan floor
+  let cf = 0, cp = 0; const cumF = [], cumP = [];
+  for (const d of tracked) { cf += (sday[d.date] || {}).focusMin || 0; cp += d.planned || 0; cumF.push(cf); cumP.push(cp); }
+  const wk = tracked.slice(-7), wkF = wk.reduce((a, d) => a + ((sday[d.date] || {}).focusMin || 0), 0), wkP = wk.reduce((a, d) => a + (d.planned || 0), 0);
+  // (c) which tasks were left undone on red / blue days
+  const hs = habits(), blame = hs.map(h => ({h, red: 0, blue: 0}));
+  for (const d of tracked) {
+    if (d.colour !== 'RED' && d.colour !== 'BLUE') continue;
+    const day = sday[d.date] || {}, marks = day.marks || {}, light = day.type === 'LIGHT';
+    for (const b of blame) { if (light && !b.h.lightOk) continue; const m = marks[b.h.id]; if (m !== 'DONE' && m !== 'REST') b[d.colour === 'RED' ? 'red' : 'blue']++; }
+  }
+  blame.sort((x, y) => (y.red * 2 + y.blue) - (x.red * 2 + x.blue));
+  const bmax = Math.max(1, ...blame.map(b => b.red + b.blue));
+  const blameHtml = blame.filter(b => b.red + b.blue > 0).slice(0, 8).map(b => `<div style="display:grid;grid-template-columns:180px 1fr 60px;gap:8px;align-items:center;margin:5px 0;font-size:13px">
+      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(b.h.name)}</span>
+      <div style="display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--panel2)"><i style="width:${100 * b.red / bmax}%;background:var(--red)"></i><i style="width:${100 * b.blue / bmax}%;background:var(--blue)"></i></div>
+      <span class="muted">${b.red} · ${b.blue}</span></div>`).join('') || `<p class="muted">${esc(tr('Красных и синих дней из-за задач не было.'))}</p>`;
+  // (d) mission velocity and pace
+  const ms = S.missions.slice().sort((a, b) => a.start < b.start ? -1 : 1);
+  const done = m => (m.objectives || []).filter(o => o.done).length, tot = m => (m.objectives || []).length;
+  const finished = ms.filter(m => m.end <= C.today && tot(m));
+  const avg = finished.length ? finished.reduce((a, m) => a + done(m), 0) / finished.length : null;
+  const avgPct = finished.length ? 100 * finished.reduce((a, m) => a + done(m) / tot(m), 0) / finished.length : null;
+  const cur = ms.find(m => m.start <= C.today && C.today < m.end);
+  let pace = '';
+  if (cur) {
+    const len = Math.max(1, (Date.parse(cur.end) - Date.parse(cur.start)) / 864e5), gone = Math.min(len, Math.max(1, (Date.parse(C.today) - Date.parse(cur.start)) / 864e5 + 1));
+    const proj = Math.min(tot(cur), done(cur) / gone * len), need = Math.ceil(tot(cur) * (S.tracker.objectivesThreshold || 0.7));
+    pace = `<p style="margin:8px 0 0">${esc(tr('Сейчас: '))}<b>${esc(cur.name)}</b> — ${done(cur)} / ${tot(cur)} ${esc(tr('целей за'))} ${Math.round(gone)} ${esc(tr('дн. из'))} ${Math.round(len)}. ${esc(tr('В этом темпе к концу:'))} <b style="color:${proj >= need ? 'var(--green)' : 'var(--orange)'}">≈ ${proj.toFixed(1)}</b> ${esc(tr('(для победы нужно'))} ${need}).</p>`;
+  }
+  const mbars = ms.slice(-10).map(m => { const t = Math.max(1, tot(m)); const st = (C.missions || []).find(x => x.id === m.id) || {};
+    return `<div style="display:grid;grid-template-columns:160px 1fr 70px;gap:8px;align-items:center;margin:5px 0;font-size:13px"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(m.name)}</span>
+      <div style="height:12px;border-radius:6px;background:var(--panel2);overflow:hidden"><i style="display:block;height:100%;width:${100 * done(m) / t}%;background:${RESCOL[st.resultKey] || 'var(--violet)'}"></i></div><span class="muted">${done(m)} / ${tot(m)}</span></div>`; }).join('');
+  const pct = v => v == null ? '—' : Math.round(v) + '%';
+  return `<h2 style="margin:22px 0 10px">${esc(tr('Траектория'))}</h2>
+  <div class="tiles" style="margin-bottom:12px">
+    <div class="tile"><span>${esc(tr('Стабильность, 7 дней'))}</span><b>${pct(last7)}</b></div>
+    <div class="tile"><span>${esc(tr('Стабильность, 30 дней'))}</span><b>${pct(last30)}</b></div>
+    <div class="tile"><span>${esc(S.tracker.focusName)} ${esc(tr('за 7 дней'))}</span><b>${Math.round(wkF / 60 * 10) / 10} ${esc(tr('ч'))}</b><span>${esc(tr('минимум'))} ${Math.round(wkP / 60 * 10) / 10} ${esc(tr('ч'))}</span></div>
+    <div class="tile"><span>${esc(tr('Целей за миссию, в среднем'))}</span><b>${avg == null ? '—' : avg.toFixed(1)}</b><span>${avgPct == null ? '' : pct(avgPct) + ' ' + esc(tr('от плана'))}</span></div>
+  </div>
+  <div class="split" style="grid-template-columns:1fr 1fr">
+    <div class="panel" style="position:static"><h3 style="margin-top:0">${esc(tr('Стабильность: доля зелёных и синих дней'))}</h3>
+      ${svgLines([{name: tr('7 дней'), color: 'var(--violet)', pts: r7}, {name: tr('30 дней'), color: 'var(--green)', pts: r30}], {ymax: 100, fmt: v => Math.round(v) + '%', labels: lbl(tracked)})}</div>
+    <div class="panel" style="position:static"><h3 style="margin-top:0">${esc(S.tracker.focusName)}: ${esc(tr('накопительно против минимума'))}</h3>
+      ${svgLines([{name: tr('сделано'), color: 'var(--violet)', pts: cumF.map(v => v / 60)}, {name: tr('минимум по плану'), color: 'var(--muted)', pts: cumP.map(v => v / 60), dash: true}], {fmt: v => Math.round(v) + ' ' + tr('ч'), labels: lbl(tracked)})}</div>
+    <div class="panel" style="position:static"><h3 style="margin-top:0">${esc(tr('Что тянет дни вниз'))}</h3>
+      <p class="muted" style="margin-top:-4px;font-size:12px">${esc(tr('Сколько раз задача не была сделана в красные · синие дни'))}</p>${blameHtml}</div>
+    <div class="panel" style="position:static"><h3 style="margin-top:0">${esc(tr('Скорость миссий'))}</h3>${mbars || `<p class="muted">${esc(tr('Миссий пока нет.'))}</p>`}${pace}</div>
+  </div>`;
+}
+function stats(){
+  return tiles() + trajectory() + `<h2 style="margin:22px 0 10px">${esc(tr('Подробно'))}</h2>` + `<div class="split" style="grid-template-columns:1fr 1fr">
+    <div class="panel" style="position:static"><h3 style="margin-top:0">Привычки: эта неделя · прошлая</h3>${C.rates.map(r=>{ const h=S.habits.find(x=>x.id===r.habitId)||{}; return `<div style="margin:10px 0"><div style="display:flex;justify-content:space-between"><span>${esc(r.name)}</span><b>${pct(r.last7)} · ${pct(r.prev7)}</b></div><div class="ratebar"><i style="width:${Math.round((r.last7||0)*100)}%;background:${h.type==='ANCHOR'?'var(--lime)':'var(--violet)'}"></i></div></div>`; }).join('')}
+      <h3>Дни</h3>${Object.entries(C.overall).map(([k,v])=>`<div style="display:flex;justify-content:space-between"><span>${esc(k)}</span><b>${v}</b></div>`).join('')}</div>
+    <div class="panel" style="position:static"><h3 style="margin-top:0">Миссии</h3>${S.missions.slice().reverse().map(m=>{const st=C.missions.find(x=>x.id===m.id)||{};return `<div style="display:flex;justify-content:space-between;margin:8px 0;gap:8px"><span>${esc(m.name)} <span class="muted">${st.green+st.blue} из ${7-(st.neutral||0)} · цели ${st.done}/${st.total}</span></span><span class="pill" style="background:${RESCOL[st.resultKey]||'#8a8f9c'}">${esc(st.result)}</span></div>`}).join('') || '<span class="muted">нет</span>'}</div></div>`;
+}
+
+// ---------- Настройки ----------
+function settings(){
+  const t = S.tracker;
+  const hrow = h => `<tr><td class="sticky"><input data-k="h${h.id}" value="${esc(h.name)}" style="width:260px" onchange="saveHabit('${h.id}',{name:this.value})"></td>
+    <td><select onchange="saveHabit('${h.id}',{type:this.value})">${opts({ANCHOR:'Якорь',CORE:'Задача'},h.type)}</select></td>
+    <td style="text-align:center"><input type="checkbox" ${h.allowRest?'checked':''} onchange="saveHabit('${h.id}',{allowRest:this.checked})"></td>
+    <td style="text-align:center"><input type="checkbox" ${h.lightOk?'checked':''} onchange="saveHabit('${h.id}',{lightOk:this.checked})"></td>
+    <td style="text-align:center"><input type="checkbox" ${h.archived?'checked':''} onchange="saveHabit('${h.id}',{archived:this.checked})"></td>
+    <td><button class="btn danger sm" onclick="if(ask('Удалить привычку?'))op({op:'deleteHabit',id:'${h.id}'})">✕</button></td></tr>`;
+  const num = (label, key, mul=1) => `<div class="field"><label>${label}</label><input type="number" data-k="t${key}" value="${Math.round((t[key]||0)*mul)}" onchange="setTracker({${key}:(+this.value||0)/${mul}})"></div>`;
+  return `<div class="split" style="grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)">
+    <div><h3 style="margin-top:0">Привычки</h3><div class="wrap" style="max-height:none"><table><thead><tr><th class="sticky">Название</th><th>Вид</th><th>Можно «Отдых»</th><th>В лёгкий день</th><th>На паузе</th><th></th></tr></thead>
+      <tbody>${S.habits.map(hrow).join('')}</tbody></table></div><button class="btn sm" style="margin-top:8px" onclick="op({op:'newHabit'})">+ привычка</button>
+      <h3>Правила</h3>${S.rules.map((r,i)=>`<div style="display:flex;gap:6px;margin:6px 0"><b style="color:var(--violet);width:22px">${i+1}.</b><textarea data-k="rule${i}" rows="2" style="flex:1;border-color:var(--line)" onchange="setRule(${i},this.value)">${esc(r)}</textarea><button class="btn danger sm" onclick="op({op:'setRules',value:S.rules.filter((_,j)=>j!==${i})})">✕</button></div>`).join('')}
+      <button class="btn ghost sm" onclick="op({op:'setRules',value:S.rules.concat([''])})">+ правило</button></div>
+    <div class="panel" style="position:static"><h3 style="margin-top:0">День и миссии</h3>
+      <div class="field"><label>Главное дело (фокус)</label><input data-k="tfn" value="${esc(t.focusName)}" onchange="setTracker({focusName:this.value})"></div>
+      ${num('План фокуса на обычный день, мин','focusPlanMin')}${num('Окно погашения недобора, дней','debtWindow')}${num('Отдых для якорей: не больше за 7 дней','restCap')}
+      ${num('Лимит телефона утром, мин (0 — не следить)','phoneLimit')}${num('Цель серии, дней','streakGoal')}
+      ${num('Не красных дней из 7 для победы','daysThreshold',7)}${num('Выполнить целей, %','objectivesThreshold',100)}
+      <div class="field"><label>Счётчик «без…»</label><input data-k="tfl" value="${esc(t.freeLabel)}" onchange="setTracker({freeLabel:this.value})"></div>
+      <div class="field"><label>С какого дня</label><input type="date" value="${t.freeSince||''}" onchange="setTracker({freeSince:this.value||null})"></div>
+      <a class="btn ghost sm" href="${U('/api/backup')}?t=${token}">Скачать резервную копию всего (zip)</a></div></div>
+    <div class="panel" style="position:static;margin-top:14px"><h3 style="margin-top:0">Тема оформления</h3>
+      <div class="bar">${THEMES.map(([k,v]) => `<button class="btn ${k===THEME?'':'ghost'}" onclick="setTheme('${k}')">${v}</button>`).join('')}</div></div>
+    <div id="deskSet"></div>`;
+}
+function saveHabit(id, patch){ const h = S.habits.find(x => x.id === id); op({op:'saveHabit', value: Object.assign({}, h, patch)}); }
+function setTracker(patch){ op({op:'setTracker', value: Object.assign({}, S.tracker, patch)}); }
+function setRule(i, v){ const r = S.rules.slice(); r[i] = v; op({op:'setRules', value:r}); }
+
+if (DESK) {
+  document.title = 'Sobran';
+  DESK.version().then(v => { APPV = v; }).catch(() => {});
+  DESK.onSync(() => syncNow(true));
+}
+if (token && (!DESK || BASE)) start(); else showLogin();
+</script>
+</body>
+</html>

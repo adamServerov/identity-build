@@ -1,0 +1,51 @@
+name: Personal Windows installer
+on:
+  push:
+    branches: [sobran-windows-refresh]
+    paths: ['desktop/personal/**','.github/workflows/windows-setup.yml']
+permissions:
+  contents: write
+jobs:
+  setup:
+    runs-on: windows-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: desktop
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - working-directory: desktop/personal
+        run: |
+          Copy-Item ../build build -Recurse
+          npm install --no-audit --no-fund
+          if ($LASTEXITCODE) {exit 1}
+          npm run dist
+          if ($LASTEXITCODE) {exit 1}
+          npm install --no-save playwright@1.55.1
+      - name: Install, open and exit
+        working-directory: desktop/personal
+        run: |
+          $dest = "$env:RUNNER_TEMP\SobranCheck"
+          $p = Start-Process ./dist/Sobran-Personal-Setup.exe -ArgumentList "/S /D=$dest" -Wait -PassThru
+          if ($p.ExitCode -ne 0) {throw "install failed"}
+          $env:EXE = (Resolve-Path "$dest\Sobran.exe").Path
+          node smoke.cjs
+      - name: Deliver private installer
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh auth setup-git
+          base=1a8c9ec536429815fdfd0368b68105be74beabc8
+          git fetch --depth=1 origin "$base"
+          export GIT_INDEX_FILE="$PWD/delivery-index"
+          git -c core.sparseCheckout=false read-tree "$base"
+          blob=$(git hash-object -w desktop/personal/dist/Sobran-Personal-Setup.exe)
+          git -c core.sparseCheckout=false update-index --add --cacheinfo 100644,$blob,download/Sobran-Personal-Setup.exe
+          tree=$(git write-tree)
+          commit=$(git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit-tree "$tree" -p "$base" -m 'Add tested personal installer [skip ci]')
+          git push origin "$commit:refs/heads/sobran-pc-installer"
