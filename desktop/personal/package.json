@@ -42,6 +42,11 @@
       "allowToChangeInstallationDirectory": true,
       "createStartMenuShortcut": true,
       "runAfterFinish": false
-    }
+    },
+    "electronLanguages": [
+      "en-US",
+      "ru"
+    ],
+    "compression": "maximum"
   }
 }
