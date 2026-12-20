@@ -66,27 +66,41 @@ object Ocr {
 private object Fine {
     private var api: TessBaseAPI? = null
 
-    private fun api(ctx: Context): TessBaseAPI? {
-        api?.let { return it }
+    private var quick: TessBaseAPI? = null
+    private fun api(ctx: Context, fast:Boolean=false): TessBaseAPI? {
+        (if(fast) quick else api)?.let { return it }
         val a = TessBaseAPI()
         // a separate folder, so phones that already have the fast models get the accurate ones
-        val dir = File(ctx.filesDir, "tess2").also { base ->
+        val dir = File(ctx.filesDir, if(fast) "quick1" else "tess2").also { base ->
             val td = File(base, "tessdata").apply { mkdirs() }
             for (lang in listOf("rus", "eng")) {
                 val f = File(td, "$lang.traineddata")
-                if (!f.exists() || f.length() == 0L) ctx.assets.open("tessdata/$lang.traineddata").use { i -> f.outputStream().use { i.copyTo(it) } }
+                if (!f.exists() || f.length() == 0L) ctx.assets.open((if(fast) "fast/" else "tessdata/")+"$lang.traineddata").use { i -> f.outputStream().use { i.copyTo(it) } }
             }
         }
         if (!a.init(dir.absolutePath, "rus+eng", TessBaseAPI.OEM_LSTM_ONLY)) { a.recycle(); return null }
-        api = a
+        if(fast) quick = a else api = a
         return a
     }
 
     @Synchronized
     fun read(ctx: Context, f: File, mime: String, maxPages: Int, passport: Boolean): String {
-        val a = try { api(ctx) } catch (e: Throwable) { null } ?: return ""
+        val fast = if (app.sobran.data.personalUltra && !passport) runCatching { api(ctx,true) }.getOrNull() else null
         val output = mutableListOf<String>()
         fun recognizePage(page: Bitmap) {
+            // Avoid orientation probes and full contrast processing for legible upright pages.
+            if (fast != null) {
+                val rows = runCatching { lines(fast,page) }.getOrDefault(emptyList())
+                val text = rows.joinToString("\n")
+                if (text.length >= 35 && fast.meanConfidence() >= 82 &&
+                    rows.count(app.sobran.data.DocumentReader::readable) >= 2 &&
+                    !ScanFields.looksRussian(text) && !text.contains("passport",true) &&
+                    rows.none { OcrClean.isMrz(it) }) {
+                    output += text
+                    return
+                }
+            }
+            val a = api(ctx) ?: return
             val upright = upright(a, page)
             val clean = flatten(upright)
             try {
@@ -276,7 +290,10 @@ private object Fine {
                 val w = ri.getUTF8Text(TessBaseAPI.PageIteratorLevel.RIL_WORD) ?: continue
                 val lr = ri.getBoundingRect(TessBaseAPI.PageIteratorLevel.RIL_TEXTLINE)
                 if (lr != last || raw.isEmpty()) { raw += mutableListOf<OcrClean.Word>(); last = lr }
-                raw.last() += OcrClean.Word(w, ri.confidence(TessBaseAPI.PageIteratorLevel.RIL_WORD))
+                val confidence = ri.confidence(TessBaseAPI.PageIteratorLevel.RIL_WORD)
+                if (app.sobran.data.personalUltra && confidence < 30 && w.none(Char::isDigit) &&
+                    w !in setOf("№","#","₽") && !OcrClean.isMrz(w)) continue
+                raw.last() += OcrClean.Word(w, confidence)
             } while (ri.next(TessBaseAPI.PageIteratorLevel.RIL_WORD))
         } finally {
             ri.delete()

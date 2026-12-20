@@ -13,13 +13,17 @@ object ScanFields {
     private val lookalikes = "ABCEHKMOPTXYaecopxy"
     private val equivalents = "АВСЕНКМОРТХУаесорху"
 
+    private val brokenDate = Regex("""^(?:[ДЦТT][аa][тtr][аa])(?= выдачи)""", RegexOption.IGNORE_CASE)
+    private val brokenWord = Regex("""^[а-яёА-ЯЁA-Za-z]{4,}$""")
     fun cleanLine(line: String): String {
         val raw = line.replace(spaces, " ").trim()
         if (OcrClean.isMrz(raw)) return raw.replace(" ", "")
         val words = raw.replace(noise, " ").split(' ').filter {
             it.any(Char::isLetterOrDigit) || it in listOf("№", "₽", "$", "€", "%", "-", "—", "–", "#", "«", "»")
         }
-        val clean = words.joinToString(" ").trim(' ', '.', ',', ':', ';', '-', '_', '!', '?')
+        val clean = words.joinToString(" ") { word ->
+            if (brokenWord.matches(word) && word.count { it in 'А'..'я' } >= 3) repair(word) else word
+        }.replace(brokenDate,"Дата").trim(' ', '.', ',', ':', ';', '-', '_', '!', '?')
         return clean.takeIf { it.count(Char::isLetterOrDigit) >= 2 || it == "№" }.orEmpty()
     }
 

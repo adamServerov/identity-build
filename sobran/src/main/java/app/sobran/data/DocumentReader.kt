@@ -31,7 +31,7 @@ object DocumentReader {
             "Условия оказания услуг", "Sets out the terms of a service"),
         rule("сч[её]т[- ]фактура|tax invoice", Kind.DOCUMENT,
             "Сведения о поставке и налогах", "Records a supply and its tax details"),
-        rule("сч[её]т(?: на оплату)?|invoice|payment request", Kind.PAYMENT,
+        rule("сч[её]т(?: на оплату)?|инвойс|invoice|payment request", Kind.PAYMENT,
             "Счёт за товары или услуги", "Requests payment for goods or services"),
         rule("банковская выписка|выписка по сч[её]ту|bank statement|account statement", Kind.DOCUMENT,
             "Операции по банковскому счёту", "Lists transactions on a bank account"),
@@ -67,6 +67,7 @@ object DocumentReader {
 
     fun analyse(text: String, passport: Boolean = false, today: LocalDate = LocalDate.now()): Report {
         val lines = text.lineSequence().map(ScanFields::cleanLine).filter { it.isNotBlank() }.take(500).toList()
+        if (!passport) Diploma.read(lines)?.let { return it }
         val body = lines.joinToString("\n")
         val initial = ScanFields.parse(body, today, passport)
         val warnings = mutableListOf<String>()
