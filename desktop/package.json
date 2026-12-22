@@ -1,7 +1,7 @@
 {
   "name": "sobran-desktop",
   "productName": "Sobran",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "description": "Sobran for Windows: the big-screen view of the Sobran phone app",
   "main": "main.js",
   "author": "adamServerov",
@@ -9,25 +9,45 @@
   "private": true,
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win nsis portable --x64 --publish never"
+    "dist": "electron-builder --win nsis --x64 --publish never"
   },
   "devDependencies": {
-    "electron": "^33.2.0",
+    "electron": "42.11.18",
     "electron-builder": "^25.1.8"
   },
   "build": {
     "appId": "app.sobran.desktop",
     "productName": "Sobran",
-    "files": ["main.js", "preload.js", "scan.js", "page/**", "build/icon.png"],
-    "directories": { "output": "dist", "buildResources": "build" },
-    "win": { "icon": "build/icon.png", "artifactName": "Sobran-${version}-${arch}.${ext}" },
+    "files": [
+      "main.js",
+      "preload.js",
+      "scan.js",
+      "page/**",
+      "build/icon.png"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "win": {
+      "icon": "build/icon.png",
+      "artifactName": "Sobran-${version}-${arch}.${ext}",
+      "signAndEditExecutable": false
+    },
     "nsis": {
-      "oneClick": true,
+      "oneClick": false,
       "perMachine": false,
-      "artifactName": "Sobran-Setup.${ext}",
+      "artifactName": "Sobran-Personal-Setup.exe",
       "createDesktopShortcut": true,
       "shortcutName": "Sobran"
     },
-    "portable": { "artifactName": "Sobran-Portable.${ext}" }
+    "portable": {
+      "artifactName": "Sobran-Portable.${ext}"
+    },
+    "electronLanguages": [
+      "en-US",
+      "ru"
+    ],
+    "electronVersion": "42.11.18"
   }
 }

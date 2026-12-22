@@ -1,0 +1,45 @@
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+with sync_playwright() as pw:
+ b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+ p=b.new_page()
+ p.set_default_timeout(20000)
+ errors=[]
+ p.on('pageerror',lambda e: errors.append(str(e)))
+ p.route('http://localhost/**',lambda route:route.fulfill(path='page/'+('tasks.js' if route.request.url.endswith('tasks.js') else 'index.html')))
+ p.goto('http://localhost/')
+ p.evaluate("journey();document.body.classList.add('off');for(let k in G.show)G.show[k]=k==='day';G.lonely=true;render()")
+ print(p.evaluate("[G.nodes.length,G.lonely,getComputedStyle($('gq')).pointerEvents]"))
+ assert p.evaluate("G.nodes.length===43&&!G.lonely")
+ p.get_by_text("Reset filters",exact=True).click()
+ print(p.evaluate("[G.nodes.length,G.edges.length]"))
+ p.evaluate("go('journal')")
+ p.locator('th button[data-id]').first.click()
+ p.fill('#taskBody','Follow [[Dust goal]] #trial')
+ p.locator('#taskOut button').first.click()
+ p.fill('#taskNew','Example child')
+ p.locator('#taskNew').press('Enter')
+ p.locator('#taskChildren input').check()
+ p.locator('#taskOut button').first.click()
+ assert p.locator('#taskIn button').count()==1
+ p.click('#taskBack')
+ assert p.locator('#taskChildren input').is_checked()
+ p.click('#taskMap')
+ assert p.evaluate("G.depth===1&&G.nodes.some(n=>n.label==='Dust goal')")
+ p.reload()
+ p.evaluate("journey();go('journal')")
+ p.locator('th button[data-id]').first.click()
+ assert p.locator('#taskChildren input').is_checked()
+ assert not errors,errors
+ print('OK')
+ p.evaluate("""() => {
+   closeModal()
+   S.days=Array.from({length:1200},(_,i)=>({...S.days[0],date:new Date(2022,0,i+1).toISOString().slice(0,10)}))
+   go('graph'); resetGraph()
+ }""")
+ p.wait_for_function('G.raf===0',timeout=45000)
+ print('settled',p.evaluate('[G.nodes.length,G.edges.length]'))
+ p.evaluate("for(const k in G.show)G.show[k]=k==='tag';G.lonely=true;render()")
+ p.get_by_text("Reset filters",exact=True).click()
+ assert p.evaluate("G.nodes.length>=1200")
+ assert not errors,errors

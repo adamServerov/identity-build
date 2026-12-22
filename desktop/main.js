@@ -4,7 +4,7 @@ const path = require('path');
 const fs = require('fs');
 const { scan } = require('./scan');
 
-if (!app.requestSingleInstanceLock()) { app.quit(); }
+if (!app.requestSingleInstanceLock()) { app.quit(); return; }
 app.setAppUserModelId('app.sobran.desktop'); // needed for Windows notifications
 
 const ICON = path.join(__dirname, 'build', 'icon.png');
@@ -13,10 +13,16 @@ const RELEASES = 'https://github.com/adamServerov/identity-build/releases/latest
 
 // ---- settings kept next to the app's data ----
 const SETTINGS_FILE = () => path.join(app.getPath('userData'), 'settings.json');
-const DEFAULTS = { startWithWindows: false, closeToTray: true, trayHintShown: false };
+const DEFAULTS = { startWithWindows: false, closeToTray: false, closeBehaviorVersion: 2, trayHintShown: false };
 let settings = { ...DEFAULTS };
 function loadSettings() {
-  try { settings = { ...DEFAULTS, ...JSON.parse(fs.readFileSync(SETTINGS_FILE(), 'utf8')) }; } catch (e) { settings = { ...DEFAULTS }; }
+  try { const saved = JSON.parse(fs.readFileSync(SETTINGS_FILE(), 'utf8'));
+    settings = { ...DEFAULTS, ...saved };
+    if (saved.closeBehaviorVersion !== 2) {
+      settings.closeToTray = false;
+      settings.closeBehaviorVersion = 2;
+      saveSettings();
+    } } catch (e) { settings = { ...DEFAULTS }; }
 }
 function saveSettings() {
   try { fs.mkdirSync(path.dirname(SETTINGS_FILE()), { recursive: true }); fs.writeFileSync(SETTINGS_FILE(), JSON.stringify(settings, null, 2)); } catch (e) {}
@@ -57,6 +63,21 @@ function create(hidden) {
   win.webContents.on('will-navigate', (e, url) => {
     e.preventDefault();
     if (/^https?:/.test(url)) shell.openExternal(url);
+  });
+  win.on('session-end', () => { quitting = true; });
+  let prompting = false;
+  win.on('unresponsive', async () => {
+    if (prompting || !win) return;
+    prompting = true;
+    const target = win;
+    try {
+      const result = await require('electron').dialog.showMessageBox(target,{
+        type:'warning', buttons:['Wait / Подождать','Close / Закрыть'], cancelId:0, defaultId:0,
+        message:'Sobran — приложение не отвечает / App unresponsive',
+        detail:'Несохранённые изменения могут быть потеряны. Unsaved changes may be lost.'
+      });
+      if (result.response === 1 && !target.isDestroyed()) { quitting = true; target.destroy(); }
+    } finally { prompting = false; }
   });
   win.on('close', e => {
     if (quitting || !settings.closeToTray) return;
@@ -102,9 +123,9 @@ ipcMain.handle('show', () => showWin());
 ipcMain.handle('openFile', async (_e, name, bytes) => {
   const safe = String(name || 'file').replace(/[\\/:*?"<>|]+/g, '_').slice(0, 120) || 'file';
   const dir = path.join(app.getPath('temp'), 'sobran-files');
-  fs.mkdirSync(dir, { recursive: true });
+  await fs.promises.mkdir(dir, { recursive: true });
   const f = path.join(dir, safe);
-  fs.writeFileSync(f, Buffer.from(bytes));
+  await fs.promises.writeFile(f, Buffer.from(bytes));
   const err = await shell.openPath(f);
   return err || '';
 });
