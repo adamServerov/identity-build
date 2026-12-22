@@ -256,6 +256,11 @@ fun TodayScreen(vm: AppVm, store: Store, open: (Route) -> Unit) {
                 }
             }
         }
+        if (app.sobran.data.personalUltra) item {
+            FilledTonalButton(onClick = { open(Route.Stats) }, modifier = Modifier.fillMaxWidth()) {
+                Text(L("Моя статистика  ·  7 дней", "My stats  ·  7 days"))
+            }
+        }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Tile(L("Серия", "Streak"), "${eng.streak()}", Modifier.weight(1f).clickable { open(Route.Stats) }, L("дней · цель ${t.streakGoal}", "days · goal ${t.streakGoal}"), streakColour())
@@ -974,6 +979,7 @@ private fun TrajectoryCard(eng: Engine, store: Store) {
 fun StatsScreen(store: Store, open: (Route) -> Unit = {}) {
     val eng = Engine(store)
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (app.sobran.data.personalUltra) item { CurrentStats(eng, open) }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Tile(L("Серия", "Streak"), "${eng.streak()}", Modifier.weight(1f), L("сейчас", "now"), Palette.lime)
@@ -1284,6 +1290,52 @@ private fun TodayCategories(vm: AppVm, store: Store, day: Day) {
                         }
                     }
                     item { TextButton(onClick = { selected = null }) { Text(L("Закрыть", "Close")) } }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CurrentStats(eng: Engine, open: (Route) -> Unit) {
+    val now = LocalDate.now()
+    val days = (6 downTo 0).map { eng.result(now.minusDays(it.toLong())) }
+    val total = days.sumOf { it.day?.focusMin ?: 0 }
+    val prev = (7..13).sumOf { eng.day(now.minusDays(it.toLong()))?.focusMin ?: 0 }
+    val peak = days.maxOf { it.day?.focusMin ?: 0 }.coerceAtLeast(1)
+    val good = days.count { it.final in listOf(Colour.GREEN, Colour.GREEN_R, Colour.BLUE) }
+    val scored = good + days.count { it.final == Colour.RED }
+    val mission = eng.missionFor(now)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        HeroCard {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(L("ФОКУС · 7 ДНЕЙ", "FOCUS · 7 DAYS"), color = Color.White, fontSize = 12.sp)
+                    Text(L("${total/60}ч ${total%60}м", "${total/60}h ${total%60}m"), color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Black)
+                    Text(signed(total-prev) + L(" мин к прошлым 7 дням", " min vs prior 7 days"), color = Color.White, fontSize = 13.sp)
+                }
+                Ring(if (scored == 0) 0f else good.toFloat()/scored, if (scored == 0) "—" else "$good/$scored", L("без красных", "non-red"))
+            }
+        }
+        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp)) {
+            Column(Modifier.padding(12.dp)) {
+                if (mission != null) {
+                    val m = eng.missionStats(mission)
+                    Text(mission.name + "  ·  " + L("цели", "goals") + " ${m.done}/${m.total}", fontWeight = FontWeight.Bold)
+                }
+                Text(L("Минуты фокуса · нажмите на дату", "Focus minutes · tap a date"), style = MaterialTheme.typography.bodySmall)
+                Row(Modifier.fillMaxWidth().padding(top=8.dp)) {
+                    days.forEach { result ->
+                        val minutes = result.day?.focusMin ?: 0
+                        val tint = colourOf(result.final)
+                        Column(Modifier.weight(1f).clickable { open(Route.DayR(result.date.toString())) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(if(result.day == null) "—" else minutes.toString(), fontSize=12.sp)
+                            Box(Modifier.height(58.dp), contentAlignment=Alignment.BottomCenter) {
+                                Box(Modifier.size(18.dp, (5+50f*minutes.coerceAtLeast(0)/peak).dp).clip(RoundedCornerShape(6.dp)).background(tint))
+                            }
+                            Text(result.date.dayOfMonth.toString(),fontWeight=if(result.date==now) FontWeight.Black else FontWeight.Normal)
+                        }
+                    }
                 }
             }
         }
