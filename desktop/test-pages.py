@@ -5,12 +5,12 @@ with sync_playwright() as pw:
  p=b.new_page()
  p.set_default_timeout(20000)
  errors=[]
- p.on('pageerror',lambda e: errors.append(str(e)))
- p.route('http://localhost/**',lambda route:route.fulfill(path='page/'+('tasks.js' if route.request.url.endswith('tasks.js') else 'index.html')))
+ p.on('pageerror',lambda e: print(e.stack) or errors.append(str(e)))
+ p.route('http://localhost/**',lambda route:route.fulfill(path='page/'+(route.request.url.split('/')[-1] or 'index.html')))
  p.goto('http://localhost/')
  p.evaluate("journey();document.body.classList.add('off');for(let k in G.show)G.show[k]=k==='day';G.lonely=true;render()")
  print(p.evaluate("[G.nodes.length,G.lonely,getComputedStyle($('gq')).pointerEvents]"))
- assert p.evaluate("G.nodes.length===43&&!G.lonely")
+ assert p.evaluate("G.nodes.length===50&&!G.lonely")
  p.get_by_text("Reset filters",exact=True).click()
  print(p.evaluate("[G.nodes.length,G.edges.length]"))
  p.evaluate("go('journal')")
@@ -32,6 +32,35 @@ with sync_playwright() as pw:
  assert p.locator('#taskChildren input').is_checked()
  assert not errors,errors
  print('OK')
+ p.evaluate("closeModal();go('graph');resetGraph();setTheme('light')")
+ p.wait_for_timeout(1450)
+ p.screenshot(path='/tmp/gview.png')
+ p.evaluate("newNote('Launch')")
+ p.fill('#nfolder','Projects/Dust')
+ p.locator('#nfolder').blur()
+ p.fill('#nbody','## Next\nOperation Dawn')
+ p.evaluate("$('nbody').setSelectionRange(8,22)")
+ p.click('#makeLink')
+ print('linked',p.input_value('#nbody'))
+ assert '[[Operation Dawn]]' in p.input_value('#nbody')
+ p.click('#nlinks button')
+ assert 'Launch' in p.inner_text('#nlinks')
+ p.evaluate("openNote(book.index.names.get('launch'))")
+ p.fill('#nbody','[[Operation Dawn]] #launch\n- [ ] Call\n[[Idea]]')
+ p.click('button[data-title="Idea"]')
+ p.fill('#ntitle','Pilot')
+ p.locator('#ntitle').blur()
+ p.evaluate("openNote(book.index.names.get('launch'));toggleRead()")
+ p.check('#nread input')
+ assert '[[Pilot]]' in p.input_value('#nbody') and '[x]' in p.input_value('#nbody')
+ p.screenshot(path='/tmp/nview.png')
+ p.evaluate("showMap(book.page)")
+ assert p.evaluate("G.nodes.some(n=>n.label==='Pilot')")
+ p.evaluate("go('stats')")
+ print('week',p.evaluate('weekRows.map(r=>[r.start,r.actual,r.plan])'))
+ p.screenshot(path='/tmp/wview.png')
+ assert p.evaluate("weekRows.length===7&&weekRows.at(-1).sum===3005&&weekRows.at(-1).target===5400")
+ p.evaluate("go('graph');resetGraph()")
  p.evaluate("""() => {
    closeModal()
    S.days=Array.from({length:1200},(_,i)=>({...S.days[0],date:new Date(2022,0,i+1).toISOString().slice(0,10)}))
@@ -43,3 +72,21 @@ with sync_playwright() as pw:
  p.get_by_text("Reset filters",exact=True).click()
  assert p.evaluate("G.nodes.length>=1200")
  assert not errors,errors
+ p.evaluate("""() => {
+   S.records=[{id:'bill',kind:'PAYMENT',title:'Rent',placeId:'home',links:['contract'],notes:'[[Pilot]]'},{id:'contract',kind:'DOCUMENT',title:'Lease'}]
+   S.places=[{id:'home',name:'House'}]
+   openNote('r:bill')
+ }""")
+ assert all(x in p.inner_text('#nlinks') for x in ('Lease','House','Pilot'))
+ p.fill('#nbody','See [[Le')
+ p.click('#suggest [data-id="r:contract"]')
+ assert p.input_value('#nbody')=='See [[Lease]]'
+ p.evaluate("openNote('r:contract')")
+ assert 'Rent' in p.inner_text('#nlinks')
+ with p.expect_download() as save:
+  p.evaluate('backupPages()')
+ import json
+ backup=json.loads(Path(save.value.path()).read_text())
+ assert backup['pages']['r:bill']['body']=='See [[Lease]]'
+ assert not errors,errors
+ print('archive, links, export passed')

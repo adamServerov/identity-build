@@ -12,16 +12,22 @@ function taskIndex(){
     }
   }
   for(const m of S.missions)for(const o of m.objectives||[])titles.set('o:'+m.id+':'+o.id,o.text)
-  for(const [id,p] of Object.entries(pages))if(p.name)titles.set(id,p.name)
+  const native=new Map()
+  for(const m of S.missions){titles.set('m:'+m.id,m.name);native.set('m:'+m.id,m.notes)}
+  for(const d of S.days){titles.set('d:'+d.date,d.date);native.set('d:'+d.date,d.note)}
+  for(const p of S.places){titles.set('p:'+p.id,p.name||p.code||p.id);native.set('p:'+p.id,p.notes)}
+  for(const r of S.records)if(!r.archived){titles.set('r:'+r.id,title(r));native.set('r:'+r.id,r.notes)}
+  for(const [id,p] of Object.entries(pages))if(p.name&&!titles.has(id))titles.set(id,p.name)
   const names=new Map()
   for(const [id,title] of titles){
     const key=title.trim().toLowerCase()
     names.set(key,names.has(key)?null:id)
   }
   const refs=new Map()
-  for(const [id,p] of Object.entries(pages)){
+  for(const id of new Set([...Object.keys(pages),...native.keys()])){
+    const p=pages[id]||{}
     const links=new Set((p.links||[]).filter(x=>titles.has(x)))
-    for(const m of (p.body||'').matchAll(/\[\[([^\]]+)\]\]/g)){
+    for(const m of ((native.get(id)||'')+' '+(p.body||'')).matchAll(/\[\[([^\]]+)\]\]/g)){
       const dest=names.get(m[1].trim().toLowerCase())
       if(dest)links.add(dest)
     }
@@ -29,12 +35,29 @@ function taskIndex(){
     refs.set(id,links)
     if(p.parent)children.set(id,p.parent)
   }
+  const attach=(id,dest)=>{
+    if(!titles.has(id)||!titles.has(dest)||id===dest)return
+    if(!refs.has(id))refs.set(id,new Set())
+    refs.get(id).add(dest)
+  }
+  for(const r of S.records){
+    if(r.placeId)attach('r:'+r.id,'p:'+r.placeId)
+    for(const k of r.links||[])attach('r:'+r.id,'r:'+k)
+  }
+  for(const p of S.places)if(p.parentId)attach('p:'+p.id,'p:'+p.parentId)
+  for(const m of S.missions)for(const o of m.objectives||[])attach('o:'+m.id+':'+o.id,'m:'+m.id)
+  for(const d of S.days){
+    const m=S.missions.find(m=>m.start<=d.date&&d.date<m.end)
+    if(m)attach('d:'+d.date,'m:'+m.id)
+  }
   return {titles,children,pages,refs,names}
 }
 function taskGraph(add,link,texts){
   const {titles,children,pages,refs}=taskIndex()
+  const days=new Map(S.days.map(d=>['d:'+d.date,d]))
   for(const [id,title] of titles){
-    add(id,id.startsWith('h:')?'habit':'objective',title,{kind:'task'})
+    if(id.startsWith('d:'))add(id,'day',title,{kind:'day',d:days.get(id)||{date:title}})
+    else add(id,id.startsWith('n:')?'note':id.startsWith('h:')?'habit':'objective',title,{kind:id.startsWith('n:')?'note':'task'})
     if(children.has(id))link(children.get(id),id)
     for(const dest of refs.get(id)||[])link(id,dest)
     if(pages[id]?.body)texts.push([id,pages[id].body.replace(/\[\[[^\]]+\]\]/g,'')])
@@ -50,19 +73,18 @@ function taskPage(id,trail=[]){
   const t=(en,ru)=>EN?en:ru
   if(!titles.has(id))return
   const p=pages[id]||{name:titles.get(id)}
-  const goTo=x=>taskPage(x,[...trail,id].slice(-30))
+  const goTo=x=>['n','m','d','p','r'].includes(x[0])?openNote(x):taskPage(x,[...trail,id].slice(-30))
   const save=()=>{
     try{
       const data=JSON.parse(localStorage.getItem(key)||'{}')
       data[id]=p
-      localStorage.setItem(key,JSON.stringify(data))
-      return true
+      return storePages(data)
     }catch{alert(t('Unable to save. Check free space.','Ошибка сохранения. Проверьте место.'));return false}
   }
   openModal('task')
   const box=$('modalBox')
   box.innerHTML=`<div class="bar"><button class="btn ghost sm" id="taskBack">←</button>
-    <small class="muted">${t('TASK PAGE · SAVED ON THIS PC','ЗАДАЧА · НА ЭТОМ ПК')}</small>
+    ${noteButton(id)}<small class="muted">${t('TASK PAGE · SAVED ON THIS PC','ЗАДАЧА · НА ЭТОМ ПК')}</small>
     <button class="btn ghost sm" id="taskMap">${t('Graph','Граф')}</button><button class="btn sm" onclick="closeModal()">✓</button></div>
     <h2 style="overflow-wrap:anywhere">${esc(titles.get(id))}</h2><div id="taskParent"></div>
     <textarea id="taskBody" rows="4" style="width:100%" placeholder="${t('Description, [[task name]], #tag','Описание, [[задача]], #тег')}"></textarea>
@@ -96,7 +118,7 @@ function taskPage(id,trail=[]){
     c.onchange=()=>{
       const data=taskPages()
       data[x]={...data[x],done:c.checked}
-      localStorage.setItem(key,JSON.stringify(data));refresh()
+      storePages(data);refresh()
     }
     row.append(c);jump(row,x);$('taskChildren').append(row)
   }
@@ -106,7 +128,7 @@ function taskPage(id,trail=[]){
     if(!name)return
     const data=taskPages()
     data['u:'+uid()]={name,parent:id}
-    localStorage.setItem(key,JSON.stringify(data));refresh()
+    storePages(data);refresh()
   }
   for(const [x,title] of titles)if(x!==id)$('taskTarget').add(new Option(title+(names.get(title.trim().toLowerCase())?'':' · '+x.slice(-6)),x))
   $('taskLink').onclick=()=>{
@@ -126,7 +148,7 @@ function taskPage(id,trail=[]){
       if(title&&!names.has(k))button(out,'＋ '+title,()=>{
         const data=taskPages()
         data['u:'+uid()]={name:title}
-        localStorage.setItem(key,JSON.stringify(data));refresh()
+        storePages(data);refresh()
       })
     }
   }
