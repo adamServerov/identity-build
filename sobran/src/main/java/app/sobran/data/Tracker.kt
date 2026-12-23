@@ -52,6 +52,7 @@ data class Day(
     val importedColour: String? = null,
     val marks: Map<String, Mark> = emptyMap(),
     val focusMin: Int = 0,
+    val businessMin: Int = 0,
     val phoneMin: Int = 0,
     val breach: Boolean = false,
     val note: String = "",
@@ -110,6 +111,7 @@ data class Mission(
 data class TrackerSettings(
     val focusName: String = L("Фокус", "Focus"),
     val focusPlanMin: Int = 60,
+    val priorPlans: Map<String, Int> = emptyMap(),
     /** 0 = no limit. */
     val phoneLimit: Int = 0,
     val breachMode: BreachMode = BreachMode.RED,
@@ -293,7 +295,7 @@ class Engine(val store: Store, val today: LocalDate = LocalDate.now()) {
     fun planned(d: LocalDate, day: Day?): Int? {
         val l = latest ?: return null
         if (d.isAfter(l) || d.isBefore(start)) return null
-        return if (day != null && day.type != DayType.NORMAL) 0 else t.focusPlanMin
+        return if (day != null && day.type != DayType.NORMAL) 0 else if (personalUltra) t.planOn(d) else t.focusPlanMin
     }
 
     fun windowBalance(d: LocalDate): Int? {

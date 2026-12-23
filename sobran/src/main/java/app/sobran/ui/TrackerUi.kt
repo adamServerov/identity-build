@@ -80,6 +80,7 @@ import app.sobran.data.Day
 import app.sobran.data.DayResult
 import app.sobran.data.DayType
 import app.sobran.data.Engine
+import app.sobran.data.weekLog
 import app.sobran.data.Habit
 import app.sobran.data.HabitType
 import app.sobran.data.Logic
@@ -389,6 +390,7 @@ fun DayEditor(eng: Engine, day: Day, r: DayResult, timer: (@Composable (Habit) -
             IntIn(L("${eng.t.focusName}, мин", "${eng.t.focusName}, min"), day.focusMin, { onChange(day.copy(focusMin = it)) }, Modifier.weight(1f))
             if (eng.t.phoneLimit > 0) IntIn(L("Телефон утром, мин", "Phone in the morning, min"), day.phoneMin, { onChange(day.copy(phoneMin = it)) }, Modifier.weight(1f))
         }
+        if (personalUltra) IntIn(L("Из общего времени — бизнес, мин", "Business minutes within total"), day.businessMin, { onChange(day.copy(businessMin=it.coerceIn(0,day.focusMin.coerceAtLeast(0)))) }, Modifier.fillMaxWidth())
         SwitchRow(L("Нарушение правил", "Rule breach"), day.breach) { onChange(day.copy(breach = it)) }
         OutlinedTextField(value = day.note, onValueChange = { onChange(day.copy(note = it)) }, label = { Text(L("Заметка", "Note")) }, modifier = Modifier.fillMaxWidth())
     }
@@ -980,6 +982,7 @@ fun StatsScreen(store: Store, open: (Route) -> Unit = {}) {
     val eng = Engine(store)
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (app.sobran.data.personalUltra) item { CurrentStats(eng, open) }
+        if (personalUltra) item { WorkInsights(eng, open) }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Tile(L("Серия", "Streak"), "${eng.streak()}", Modifier.weight(1f), L("сейчас", "now"), Palette.lime)
@@ -1337,6 +1340,96 @@ private fun CurrentStats(eng: Engine, open: (Route) -> Unit) {
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WorkInsights(eng:Engine, open:(Route)->Unit) {
+    val rows=remember(eng.store,eng.today){ eng.weekLog() }
+    val last=rows.lastOrNull() ?: return
+    var selected by remember(last.start){ mutableStateOf(rows.lastIndex) }
+    var expanded by remember { mutableStateOf(false) }
+    var horizon by remember { mutableStateOf(4) }
+    val i=selected.coerceIn(rows.indices)
+    val w=rows[i]
+    val hours={ m:Int -> "%.1f".format(m/60.0) }
+    val business=rows.sumOf { it.business }
+    val rate=if(last.target>0) last.total.toDouble()/last.target else 0.0
+    val paths=listOf(98,75,50)
+    val nearest=paths.minByOrNull { kotlin.math.abs(it-rate*100) }
+    val closed=rows.filter { it.complete }
+    val dateFmt=DateTimeFormatter.ofPattern("dd.MM.yy")
+    val marks=listOf(Color(0xFF0DA891), Color(0xFF9372E8),Color(0xFF5288EB),Color(0xFFE39834),Color(0xFFDC6379))
+    val aim=eng.t.focusPlanMin.coerceIn(0,1440)*7
+    val future=last.total+rate*horizon*aim
+    Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(22.dp)) {
+        Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){
+            Text(L("Рабочий ритм","Work rhythm"),fontSize=20.sp,fontWeight=FontWeight.Bold)
+            Text(L("По ","Through ")+last.days.last().date.format(dateFmt)+"   ·   "+L("недель ≥ 10 ч","weeks ≥ 10h")+"  ${closed.count { it.actual>=600 }}/${closed.size}",fontSize=12.sp)
+            Text("${last.total/60}h ${last.total%60}m / ${hours(last.target)}h   ·   "+if(last.target>0)"%.1f%%".format(rate*100) else "—",fontWeight=FontWeight.Black,fontSize=20.sp)
+            Text(L("Код / бизнес","Code / business")+"   ${hours(last.total-business)}h  /  ${hours(business)}h   ·   Ø ${hours(last.total/rows.sumOf{it.active})}h")
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                Text(L("Прогноз","Projection"),Modifier.weight(1f),fontWeight=FontWeight.Bold)
+                listOf(0,4,12).forEach { n -> Text(if(n==0)L("Сейчас","Now") else "+$n",Modifier.clickable{horizon=n}.padding(9.dp),color=if(n==horizon)MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,fontWeight=if(n==horizon)FontWeight.Black else FontWeight.Normal) }
+            }
+            Canvas(Modifier.fillMaxWidth().height(126.dp)){
+                val n=rows.size+horizon
+                val peak=maxOf(1f,future.toFloat(),(last.target+horizon*aim).toFloat(),n*600f)
+                fun pos(k:Int,v:Float)=Offset(size.width*k/n,size.height*(1-v/peak))
+                for(g in 0..4) drawLine(Color.Gray.copy(alpha=.2f),pos(0,g*peak/4),pos(n,g*peak/4))
+                for(j in 4 downTo 0){
+                    var from=pos(0,0f)
+                    for(k in 1..n){
+                        val p=if(k<=rows.size)rows[k-1].target else last.target+(k-rows.size)*aim
+                        val y=when(j){
+                            0->if(k<=rows.size) rows[k-1].total.toFloat() else last.total+((k-rows.size)*rate*aim).toFloat()
+                            4->k*600f
+                            else->p*paths[j-1]/100f
+                        }
+                        val to=pos(k,y)
+                        drawLine(marks[j].copy(alpha=if(k>rows.size).52f else 1f),from,to,if(j==0)3.dp.toPx() else 1.4.dp.toPx())
+                        if(j==0 && k==i+1)drawCircle(marks[j],5.dp.toPx(),to)
+                        from=to
+                    }
+                }
+            }
+            FlowRow(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                listOf(L("Факт","Actual"),"98%","75%","50%","10h").forEachIndexed { j,label ->
+                    Text("● $label",color=marks[j],fontSize=12.sp,fontWeight=FontWeight.Bold)
+                }
+            }
+            Text(L("Ближайший план","Nearest plan")+" ${if(last.target>0) "$nearest%" else "—"}  ·  +$horizon "+L("нед.","wk")+" ≈ ${hours(future.roundToInt())}h",fontSize=13.sp)
+            HorizontalDivider()
+            Row(verticalAlignment=Alignment.CenterVertically){
+                OutlinedButton({selected=i-1},enabled=i>0){Text("‹")}
+                Column(Modifier.weight(1f).padding(horizontal=8.dp)){
+                    Text(w.label.ifBlank { L("Неделя","Week")+" ${i+1}" },fontWeight=FontWeight.Bold)
+                    Text("#${i+1}  ·  ${w.start.format(dateFmt)}",fontSize=12.sp)
+                }
+                OutlinedButton({selected=i+1},enabled=i<rows.lastIndex){Text("›")}
+            }
+            Text("${hours(w.actual)} / ${hours(w.plan)}h   ·   ${w.ratio?.let { "%.1f%%".format(it*100) } ?: "—"}   ·   "+when { w.actual>=600->"✓ 10h"; !w.complete->L("В работе","Open");else->"< 10h" },fontWeight=FontWeight.Bold)
+            Text(L("Код / бизнес","Code / business")+"  ${hours(w.actual-w.business)}h / ${hours(w.business)}h  ·  ${w.green} 🟢  ${w.blue} 🔵  ${w.red} 🔴")
+            Text(L("Нарушения","Breaches")+" ${w.breaches}  ·  Σ ${hours(w.total)}h  ·  "+L("Порог","Floor")+" ${(i+1)*10}h")
+            Text(paths.joinToString("   ") { "$it%  ${hours((w.target*it/100.0).roundToInt())}h" },fontSize=12.sp)
+            val prev=rows.getOrNull(i-1)
+            if(prev!=null)Text(L("К прошлой неделе","vs previous week")+"  %+.1fh".format((w.actual-prev.actual)/60.0))
+            TextButton(onClick={expanded=!expanded}){ Text(L("Сравнить недели · календарь","Compare weeks · heatmap")+if(expanded)" −" else " +") }
+            if(expanded) {
+                val ranked=closed.filter { it.ratio!=null }.sortedBy{it.ratio}
+                if(ranked.isNotEmpty()) Text(L("Лучший / низший план","Highest / lowest adherence")+"  #${rows.indexOf(ranked.last())+1} / #${rows.indexOf(ranked.first())+1}")
+                rows.asReversed().forEachIndexed { j,row ->
+                    Row(Modifier.fillMaxWidth().clickable { selected=rows.lastIndex-j }.padding(vertical=4.dp)){
+                        Text(row.start.format(dateFmt),Modifier.weight(1f),fontWeight=if(row==w)FontWeight.Bold else FontWeight.Normal)
+                        Text("${hours(row.actual)}h  ",fontSize=13.sp)
+                        row.days.forEach { day ->
+                            Box(Modifier.padding(1.dp).size(18.dp).clip(RoundedCornerShape(4.dp)).background(colourOf(day.final)).clickable {open(Route.DayR(day.date.toString()))})
+                        }
+                    }
+                }
+                Text(L("Дата — выбрать неделю. Цвет — открыть день. Бизнес входит в общий фокус, остальное — код. Прогноз по текущему плану без перерывов.","Tap a date to select a week or a color to open a day. Business is part of total focus, the rest counts as code. Forecast assumes no breaks."),fontSize=12.sp)
             }
         }
     }

@@ -35,14 +35,19 @@ fun Day.withCategoryMarks(active: List<Habit>): Day {
 
 // Import once, replacing only unchanged starter rows. A later deletion must stay deleted.
 fun Store.withJournal(original: Store, journal: Store): Store {
-    if (!personalUltra || journalImported) return this
+    if (!personalUltra || journalRevision >= 2) return this
     val starter = original.days.associateBy { it.date }
     val merged = days.associateBy { it.date }.toMutableMap()
     for (row in journal.days) {
-        if (merged[row.date] == starter[row.date]) merged[row.date] = row
+        val existing = merged[row.date]
+        if (!journalImported && existing == starter[row.date]) merged[row.date] = row
+        if (journalImported && row.date > "2026-12-16" && existing == null) merged[row.date] = row
+        if (journalImported && row.date == "2026-12-16" &&
+            existing == Day(row.date, importedColour="RED", focusMin=60,
+                marks=listOf("h_wake","h_sport","h_core","h_leet").associateWith { Mark.DONE })) merged[row.date]=row
     }
     val extra = journal.missions.filter { m ->
-        missions.none { it.id == m.id || it.start < m.end && m.start < it.end }
+        (!journalImported || m.id=="dust-20261221") && missions.none { it.id == m.id || it.start < m.end && m.start < it.end }
     }
-    return copy(days = merged.values.sortedBy { it.date }, missions = missions + extra, journalImported = true)
+    return copy(days = merged.values.sortedBy { it.date }, missions = missions + extra, journalImported = true, journalRevision = 2)
 }

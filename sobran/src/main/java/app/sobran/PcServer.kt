@@ -53,7 +53,7 @@ import java.util.concurrent.ConcurrentHashMap
 // ---------- what the PC page receives ----------
 
 @Serializable
-data class DayOut(val date: String, val colour: String, val label: String, val why: String, val mission: String, val planned: Int? = null)
+data class DayOut(val date: String, val colour: String, val label: String, val why: String, val mission: String, val planned: Int? = null, val breaches: Int = 0)
 
 @Serializable
 data class MissionOut(
@@ -264,7 +264,7 @@ class WebServer(private val app: Application, port: Int, private val onSeen: () 
         val eng = Engine(store)
         val days = eng.dates().map { d ->
             val r = eng.result(d)
-            DayOut(d.toString(), r.final.name, r.final.ru, r.why, eng.missionFor(d)?.name ?: "", r.planned)
+            DayOut(d.toString(), r.final.name, r.final.ru, r.why, eng.missionFor(d)?.name ?: "", r.planned, r.breaches)
         }
         val missions = store.missions.map { m ->
             val st = eng.missionStats(m)

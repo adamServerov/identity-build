@@ -753,13 +753,88 @@
         "h_wake": "DONE",
         "h_sport": "DONE",
         "h_core": "DONE",
-        "h_leet": "DONE"
+        "h_leet": "DONE",
+        "h_gread": "DONE"
       },
-      "focusMin": 60,
+      "focusMin": 180,
       "phoneMin": 0,
       "breach": false,
       "type": "NORMAL",
-      "importedColour": "RED"
+      "importedColour": "BLUE"
+    },
+    {
+      "date": "2026-12-17",
+      "marks": {},
+      "focusMin": 0,
+      "type": "NEUTRAL",
+      "importedColour": "NEUTRAL",
+      "phoneMin": 0,
+      "breach": false
+    },
+    {
+      "date": "2026-12-18",
+      "marks": {},
+      "focusMin": 0,
+      "type": "NEUTRAL",
+      "importedColour": "NEUTRAL",
+      "phoneMin": 0,
+      "breach": false
+    },
+    {
+      "date": "2026-12-19",
+      "marks": {},
+      "focusMin": 0,
+      "type": "NEUTRAL",
+      "importedColour": "NEUTRAL",
+      "phoneMin": 0,
+      "breach": false
+    },
+    {
+      "date": "2026-12-20",
+      "marks": {},
+      "focusMin": 0,
+      "type": "NEUTRAL",
+      "importedColour": "NEUTRAL",
+      "phoneMin": 0,
+      "breach": false
+    },
+    {
+      "date": "2026-12-21",
+      "marks": {
+        "h_wake": "MISSED",
+        "h_sport": "MISSED",
+        "h_proj": "DONE"
+      },
+      "focusMin": 60,
+      "type": "NORMAL",
+      "importedColour": "RED",
+      "phoneMin": 0,
+      "breach": false
+    },
+    {
+      "date": "2026-12-22",
+      "marks": {
+        "h_wake": "DONE",
+        "h_sport": "SICK",
+        "h_proj": "DONE",
+        "h_gread": "DONE"
+      },
+      "focusMin": 60,
+      "type": "NORMAL",
+      "importedColour": "BLUE",
+      "phoneMin": 0,
+      "breach": false
+    },
+    {
+      "date": "2026-12-23",
+      "marks": {
+        "h_wake": "DONE"
+      },
+      "focusMin": 0,
+      "type": "NORMAL",
+      "importedColour": "RED",
+      "phoneMin": 0,
+      "breach": false
     }
   ],
   "missions": [
@@ -1028,6 +1103,14 @@
       "name": "Operation Mist V2",
       "start": "2026-12-10",
       "end": "2026-12-17"
+    },
+    {
+      "id": "dust-20261221",
+      "name": "Operation Dust",
+      "motto": "Decentralised initiative",
+      "start": "2026-12-21",
+      "end": "2026-12-28",
+      "objectives": []
     }
   ]
 }

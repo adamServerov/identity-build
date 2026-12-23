@@ -111,7 +111,7 @@ private object Fine {
                 val result = first.toMutableList()
                 val personal = app.sobran.data.personalUltra
                 fun quality(rows: List<String>) = rows.filter(app.sobran.data.DocumentReader::readable).sumOf { it.length }
-                if (identity || raw.length < 45 || (personal && quality(first) < raw.length / 3)) {
+                if (identity || raw.length < 45 || (personal && (quality(first) < raw.length / 3 || a.meanConfidence() < 55))) {
                     val mode = a.pageSegMode
                     try {
                         a.pageSegMode = 11 // PSM_SPARSE_TEXT on the original, before contrast correction
@@ -119,7 +119,7 @@ private object Fine {
                         val sparse = a.utF8Text.orEmpty().lines().map(ScanFields::cleanLine)
                         if (personal) {
                             val alternative = OcrClean.text(sparse.joinToString("\n"))
-                            if (identity) result += alternative.filter { it !in result }
+                            if (identity) { result.clear(); result.addAll(ScanFields.mergePasses(first,alternative)) }
                             else if (quality(alternative) > quality(first)) {
                                 result.clear()
                                 result.addAll(alternative)

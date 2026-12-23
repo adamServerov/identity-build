@@ -186,7 +186,12 @@ class AppVm(app: Application) : AndroidViewModel(app) {
         val d = d0.copy(upd = at ?: ms(), importedColour = null)
         val tr = if (s.tracker.trackStart == null) s.tracker.copy(trackStart = d.date) else s.tracker
         val old = s.days.firstOrNull { it.date == d.date } ?: Day(d.date)
-        s.copy(days = s.days.filter { it.date != d.date } + creditTicked(old, d, s.habits), tracker = tr)
+        val logged = creditTicked(old, d, s.habits)
+        val finalDay = if (app.sobran.data.personalUltra) logged.copy(
+            businessMin=logged.businessMin.coerceIn(0,logged.focusMin.coerceAtLeast(0)),
+            importedColour=old.importedColour?.takeIf { old.type==d.type && old.breach==d.breach && old.marks==d.marks && old.phoneMin==d.phoneMin }
+        ) else logged
+        s.copy(days = s.days.filter { it.date != d.date } + finalDay, tracker = tr)
     }
 
     /**
@@ -221,7 +226,16 @@ class AppVm(app: Application) : AndroidViewModel(app) {
 
     fun clearDay(date: String) = update { s -> s.copy(days = s.days.filter { it.date != date }) }
 
-    fun setTracker(t: TrackerSettings) = update { s -> s.copy(tracker = t) }
+    fun setTracker(t: TrackerSettings) = update { s ->
+        if (!app.sobran.data.personalUltra) s.copy(tracker=t)
+        else {
+            val today = java.time.LocalDate.now().toString()
+            val old = s.tracker
+            val history = if (old.focusPlanMin != t.focusPlanMin && today !in old.priorPlans)
+                old.priorPlans + (today to old.focusPlanMin) else old.priorPlans
+            s.copy(tracker=t.copy(priorPlans=history))
+        }
+    }
 
     fun setLanguage(lang: String) {
         val en = lang == "en"

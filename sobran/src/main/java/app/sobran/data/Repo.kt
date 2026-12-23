@@ -17,7 +17,7 @@ class Repo(private val ctx: Context) {
 
     fun load(): Store {
         val current = loadExisting()
-        if (!personalUltra || current.journalImported) return current
+        if (!personalUltra || current.journalRevision >= 2) return current
         fun asset(name: String) = ctx.assets.open(name).bufferedReader().use { decode(it.readText()) }
         val updated = current.withJournal(asset("seed.json"), asset("history.json"))
         save(updated)

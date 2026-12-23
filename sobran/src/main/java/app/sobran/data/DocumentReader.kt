@@ -66,7 +66,7 @@ object DocumentReader {
     }
 
     fun analyse(text: String, passport: Boolean = false, today: LocalDate = LocalDate.now()): Report {
-        val lines = text.lineSequence().map(ScanFields::cleanLine).filter { it.isNotBlank() }.take(500).toList()
+        val lines = text.lineSequence().map(ScanFields::normalizeDate).map(ScanFields::cleanLine).filter { it.isNotBlank() }.take(500).toList()
         if (!passport) Diploma.read(lines)?.let { return it }
         val body = lines.joinToString("\n")
         val initial = ScanFields.parse(body, today, passport)
@@ -106,6 +106,7 @@ object DocumentReader {
                 if (mrz?.valid == true && mrz.number.all { it.isLetterOrDigit() || it == ' ' })
                     candidates += mrz.number to L("Машиночитаемая строка · проверка номера", "Machine-readable line · number checksum")
                 if (initial.type == "Паспорт РФ") {
+                    candidates.addAll(ScanFields.labelledSerial(lines))
                     for ((i,l) in lines.withIndex()) {
                         if (otherId.containsMatchIn(l) || OcrClean.isMrz(l)) continue
                         val block = listOfNotNull(l,lines.getOrNull(i+1)).joinToString(" ")
@@ -123,7 +124,7 @@ object DocumentReader {
             contextual -> {
                 val ids = lines.mapIndexedNotNull { i,l ->
                     if (otherId.containsMatchIn(l)) return@mapIndexedNotNull null
-                    val block = if (l.endsWith("№") || l.endsWith("#")) "$l "+lines.getOrNull(i+1).orEmpty() else l
+                    val block = if (l.endsWith("№") || l.endsWith("#") || l.endsWith("номер",true) || l.endsWith("number",true)) "$l "+lines.getOrNull(i+1).orEmpty() else l
                     val value = identifier.find(block)?.groupValues?.get(1)?.takeIf { it.any(Char::isDigit) } ?: return@mapIndexedNotNull null
                     value to block
                 }

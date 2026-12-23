@@ -4,6 +4,41 @@ import java.time.LocalDate
 
 /** Additional extraction for personal Ultra. Preserve document-specific rules in DocParse. */
 object ScanFields {
+    // Repair numeric glyphs only inside complete date patterns. Never change names or IDs.
+    private val dateGlyphs = Regex("""(?<![\p{L}\d])([\dOoОоIlЗ]{2})\s*([./-])\s*([\dOoОоIlЗ]{2})\s*\2\s*([12][\dOoОоIlЗ]{3})(?![\p{L}\d])""")
+    fun normalizeDate(s:String) = dateGlyphs.replace(s) { m ->
+        fun num(i:Int)=m.groupValues[i].uppercase().replace('О','0').replace('O','0').replace('I','1').replace('L','1').replace('З','3')
+        val raw="${num(1)}.${num(3)}.${num(4)}"
+        if(m.value.count(Char::isDigit)>=6 && DocParse.dates(raw).isNotEmpty())raw else m.value
+    }
+    fun labelledSerial(lines:List<String>):List<Pair<String,String>> {
+        val re=Regex("""(?i)(?:серия|series)\s*[:№-]?\s*(\d{2}\s*\d{2})\s*(?:номер|number|№|no\.?)\s*[:№-]?\s*(\d{3}\s*\d{3})(?!\d)""",RegexOption.IGNORE_CASE)
+        return lines.mapIndexedNotNull { i,row ->
+            if(!row.contains("серия",true) && !row.contains("series",true))return@mapIndexedNotNull null
+            val block=lines.subList(i,minOf(i+4,lines.size)).joinToString(" ")
+            val m=re.find(block) ?: return@mapIndexedNotNull null
+            passportNumber(m.groupValues[1]+" "+m.groupValues[2])?.let { it to m.value }
+        }
+    }
+    private fun splitName(lines:List<String>):String? {
+        fun field(label:String):String? {
+            val re=Regex("""(?i)^$label(?:\s*[:—-]\s*|\s+|$)""",RegexOption.IGNORE_CASE)
+            return lines.mapIndexedNotNull { i,s ->
+                val m=re.find(s) ?: return@mapIndexedNotNull null
+                s.drop(m.value.length).ifBlank {lines.getOrNull(i+1).orEmpty()}.trim()
+                    .takeIf { it.matches(Regex("[А-ЯЁа-яё-]{2,36}")) && DocParse.plausibleName(it) }
+            }.distinctBy { it.lowercase() }.singleOrNull()
+        }
+        return name(listOfNotNull(field("фамилия")?:return null,field("имя")?:return null,field("отч[её]ство")).joinToString(" "))
+    }
+    fun mergePasses(first:List<String>,second:List<String>):List<String>{
+        val seen=hashSetOf<String>()
+        return (first+second).filter { row ->
+            val key=row.trimEnd('.').uppercase().filter { it.isLetterOrDigit() || it in "<№/-." }
+            key.isNotEmpty() && seen.add(key) && (row in first || OcrClean.isMrz(row) ||
+                DocumentReader.readable(row) || row.count(Char::isDigit)>=2)
+        }
+    }
     private val spaces = Regex("[\\s\\p{Z}]+")
     private val noise = Regex("""[^A-Za-zÀ-ÖØ-öø-ÿА-Яа-яЁё0-9 №₽$€%<>«».,:;!?'"()@&+/#=_–—-]""")
     private val labels = Regex("""^(?:Ф\.?\s*И\.?\s*О\.?|владелец|заказчик|плательщик|holder|full name|customer|payer|name)\s*[:–-]?\s*""", RegexOption.IGNORE_CASE)
@@ -90,7 +125,7 @@ object ScanFields {
             val mrz = DocParse.Mrz.find(lines)
             val serial = mrz?.takeIf { it.internal && it.valid }?.number?.let(::passportNumber)
                 ?: passportNumber(all) ?: p.number.takeIf { mrz == null }.orEmpty()
-            val holder = labelled ?: p.holder.takeIf { it.split(" ").size == 3 } ?: passportName(lines) ?: fio ?: p.holder
+            val holder = labelled ?: splitName(lines) ?: p.holder.takeIf { it.split(" ").size == 3 } ?: passportName(lines) ?: fio ?: p.holder
             return p.copy(kind = Kind.DOCUMENT, type = "Паспорт РФ", title = "Паспорт РФ",
                 holder = holder, number = serial, dueDate = expiry ?: p.dueDate)
         }

@@ -142,6 +142,7 @@ data class Store(
     // ----- tracker -----
     val habits: List<Habit> = Defaults.habits,
     val journalImported: Boolean = false,
+    val journalRevision: Int = 0,
     val habitHistory: Map<String, List<Habit>> = emptyMap(),
     val days: List<Day> = emptyList(),
     val missions: List<Mission> = emptyList(),
