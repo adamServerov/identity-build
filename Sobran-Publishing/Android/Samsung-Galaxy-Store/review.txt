@@ -1,0 +1,3 @@
+Регистрация для основных функций не требуется. На экране «Сегодня» начните день и отметьте задачу. Откройте «Дневник» и выберите сегодняшнюю дату. В «Архиве» создайте тестовую запись вручную, добавьте тестовый файл и проверьте поиск. Уведомления можно отклонить. Не используйте реальные документы.
+
+Core features require no login. Start a day in Today, complete a task, then open the current date in Journal. Create a test entry in Archive, attach a sample file and find the record by name. Notifications are optional. Use dummy data.

@@ -1,0 +1,11 @@
+Sobran: Home & Daily Planner
+
+Track habits, time your tasks and find documents in your home archive.
+
+Plan a week, track daily habits and find household documents in one Android app. Set a timer for a task and review your progress in the color-coded calendar.
+
+Attach a warranty photo or a contract file. Record where you keep the original, down to the room, cabinet and drawer. Search by name when you need it.
+
+Review daily and weekly statistics. No account is needed to get started.
+
+Version 1.0.0 includes a journal, weekly missions, task timers, statistics and a home archive.

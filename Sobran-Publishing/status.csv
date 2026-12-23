@@ -1,0 +1,8 @@
+platform,version,stage,public_url,review_reference,next_action
+RuStore,1.0.0,resubmitted-user-reported,,,Check pending review and submitted version
+Huawei,1.0.0,candidate,,,Test without GMS
+Samsung,1.0.0,candidate,,,Verify commercial seller
+Google Play,1.0.0,candidate,,,Verify signing and test requirements
+Uptodown,1.0.0,candidate,,,Verify distribution rights
+APKPure,1.0.0,candidate,,,Confirm submission channel
+Microsoft Store,,assets-only,,,Prepare public Windows release
