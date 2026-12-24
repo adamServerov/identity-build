@@ -9,5 +9,6 @@ contextBridge.exposeInMainWorld('desk', {
   open: url => ipcRenderer.invoke('open', url),
   show: () => ipcRenderer.invoke('show'),
   openFile: (name, bytes) => ipcRenderer.invoke('openFile', name, bytes),
+  writeVault: (name, text) => ipcRenderer.invoke('vault:write', name, text),
   onSync: cb => ipcRenderer.on('sync', () => cb()),
 });
