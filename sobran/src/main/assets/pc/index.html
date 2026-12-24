@@ -846,6 +846,7 @@ function proLock(what){
     <h3>${esc(tr(what))}</h3><p class="muted">${esc(tr('Доступно в Собран Ultra. Ключ вводится на телефоне: Ещё → Собран Ultra.'))}</p></div>`;
 }
 let SB={notes:[],active:null,tabs:[],global:false};
+function sbEntities(){try{return graphData().nodes.map(n=>({id:'v:'+n.id,title:n.label,content:'# '+n.label+'\n\nSobran entity: '+n.type,folder:'Sobran entities',virtual:true}))}catch(e){return []}}
 function sbNote(id){return SB.notes.find(x=>x.id===id)}
 function sbLoad(){try{const x=JSON.parse(localStorage.getItem('sobran_second_brain')||'{}');SB.notes=x.notes||[];SB.active=x.active||null;SB.tabs=x.tabs||[]}catch(e){}}
 function sbSave(){localStorage.setItem('sobran_second_brain',JSON.stringify({notes:SB.notes,active:SB.active,tabs:SB.tabs}));const n=SB.notes.find(x=>x.id===SB.active);if(n)idbPut('notes',n.id,n).catch(()=>{});}
