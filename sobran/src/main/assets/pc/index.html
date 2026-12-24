@@ -82,6 +82,7 @@ a{color:var(--violet)}
 .gside .thumb{width:100%;max-height:220px;object-fit:contain;border-radius:10px;background:var(--panel2);margin:8px 0}
 .gside .lk{display:block;padding:4px 0;cursor:pointer;color:var(--text)}
 .gside .lk:hover{color:var(--violet)}
+.gfocus{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px}.gfocuslist{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}.gnodecard{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;text-align:left;cursor:pointer;color:var(--text);font:inherit}.gnodecard:hover{border-color:var(--violet);transform:translateY(-1px)}.gnodecard small{display:block;color:var(--muted);margin-top:5px}.gcrumb{display:flex;align-items:center;gap:8px;margin-bottom:12px}.gcrumb .btn{padding:5px 10px}
 header{flex-wrap:nowrap}nav{flex-wrap:nowrap;overflow-x:auto}.conn{flex-shrink:0}
 .hbtn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
 .hbtn:hover{border-color:var(--violet)}
@@ -804,8 +805,8 @@ function render(){
 // ---------- graph view (PC): everything that is linked, as a map ----------
 const GTYPES = [['mission','Миссии','#7c5cff'],['objective','Цели','#ff5ca8'],['item','Документы и вещи','#4f8bff'],['payment','Платежи','#2fd682'],['place','Места','#ffa43a'],['tag','Теги','#8a8f9c']];
 const GCOL = Object.fromEntries(GTYPES.map(t => [t[0], t[2]]));
-let G = {show: Object.fromEntries(GTYPES.map(t => [t[0], true])), q: '', lonely: true, sel: null, pos: {}, zoom: 1, px: 0, py: 0, raf: 0, alpha: 1, nodes: [], edges: [], hover: null};
-try { const g = JSON.parse(localStorage.getItem('sobran_graph') || 'null'); if (g) { G.show = {...G.show, ...g.show}; G.lonely = g.lonely !== false; } } catch (e) {}
+let G = {show: Object.fromEntries(GTYPES.map(t => [t[0], true])), q: '', lonely: true, sel: null, focus: null, custom: [], pos: {}, zoom: 1, px: 0, py: 0, raf: 0, alpha: 1, nodes: [], edges: [], hover: null};
+try { const g = JSON.parse(localStorage.getItem('sobran_graph') || 'null'); if (g) { G.show = {...G.show, ...g.show}; G.lonely = g.lonely !== false; G.custom = Array.isArray(g.custom) ? g.custom : []; } } catch (e) {}
 function graphData(){
   const nodes = new Map(), edges = [], seen = new Set();
   const add = (id, type, label, ref) => { if (!nodes.has(id)) nodes.set(id, {id, type, label: label || '—', ref, deg: 0}); return id; };
@@ -825,6 +826,8 @@ function graphData(){
     texts.push(['r:' + r.id, (r.title || '') + ' ' + (r.notes || '')]);
   }
   for (const r of S.records) for (const x of r.links) if (nodes.has('r:' + x)) link('r:' + r.id, 'r:' + x);
+  // Persistent desktop-only links created from the graph sidebar.
+  for (const pair of G.custom) if (Array.isArray(pair) && pair.length === 2) link(pair[0], pair[1]);
   // #tags and [[links]] written in titles and notes
   const byName = new Map(); for (const n of nodes.values()) byName.set(String(n.label).toLowerCase(), n.id);
   for (const [id, t] of texts) {
@@ -845,6 +848,7 @@ function proLock(what){
 function graph(){
   if (C && C.pro === false) return proLock('Граф связей');
   const d = graphData(); G.nodes = d.nodes; G.edges = d.edges; G.all = d.all;
+  if (G.focus && G.all.has(G.focus)) return graphFocus(d);
   const counts = Object.fromEntries(GTYPES.map(t => [t[0], d.nodes.filter(n => n.type === t[0]).length]));
   return `<div class="gfil">${GTYPES.map(([k, v, c]) => `<span class="gchip ${G.show[k] ? '' : 'off'}" onclick="G.show.${k}=!G.show.${k};saveG();render()"><i style="background:${c}"></i>${v} ${counts[k] || ''}</span>`).join('')}
       <label class="gchip"><input type="checkbox" ${G.lonely ? 'checked' : ''} onchange="G.lonely=this.checked;saveG();render()" style="margin:0"> Скрыть несвязанные</label>
@@ -854,7 +858,24 @@ function graph(){
       <div class="panel gside" id="gside" style="position:static">${gSide()}</div></div>
     <p class="muted" style="font-size:12px">Колёсико — масштаб, перетаскивание фона — сдвиг, точку можно тянуть. Связи: вещь ↔ место, документ ↔ платёж, цель ↔ миссия, а также #теги и [[ссылки]] в заметках.${d.nodes.length ? '' : ' Пока нечего показать: свяжите записи между собой или с местами.'}</p>`;
 }
-function saveG(){ try { localStorage.setItem('sobran_graph', JSON.stringify({show: G.show, lonely: G.lonely})); } catch (e) {} }
+function graphFocus(d){
+  const root = d.all.get(G.focus); if (!root) { G.focus = null; return graph(); }
+  const linked = d.edges.filter(e => e[0] === root.id || e[1] === root.id)
+    .map(e => d.all.get(e[0] === root.id ? e[1] : e[0])).filter(Boolean)
+    .sort((a,b) => String(a.label).localeCompare(String(b.label),'ru'));
+  const cards = linked.map(n => '<button class="gnodecard" onclick="gPick(\'' + esc(n.id) + '\')"><b><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:' + GCOL[n.type] + ';margin-right:7px"></i>' + esc(n.label) + '</b><small>' + esc((GTYPES.find(t => t[0] === n.type) || [n.type,n.type])[1]) + ' · ' + n.deg + ' связей</small></button>').join('');
+  return '<div class="gcrumb"><button class="btn ghost sm" onclick="G.focus=null;render()">← Граф</button><div><b>Связи узла</b><span class="muted"> · ' + esc(root.label) + '</span></div></div>' +
+    '<div class="gfocus"><div><div class="gfocuslist">' + (cards || '<p class="muted">У этого узла пока нет связей.</p>') + '</div></div>' +
+    '<div class="panel gside" id="gside" style="position:static">' + gSide() + '</div></div>' +
+    '<p class="muted" style="font-size:12px">Нажмите на карточку, чтобы перейти в следующий уровень. Добавляйте связи справа — они сохраняются на этом компьютере.</p>';
+}
+function gLink(from, to){
+  if (!from || !to || from === to) return;
+  const key = [from,to].sort();
+  if (!G.custom.some(p => Array.isArray(p) && p.length === 2 && p[0] === key[0] && p[1] === key[1])) G.custom.push(key);
+  saveG(); render();
+}
+function saveG(){ try { localStorage.setItem('sobran_graph', JSON.stringify({show: G.show, lonely: G.lonely, custom: G.custom})); } catch (e) {} }
 function gSide(){
   const n = G.sel && G.all && G.all.get(G.sel);
   if (!n) return `<h3 style="margin-top:0">Граф связей</h3><p class="muted">Нажмите на точку, чтобы увидеть подробности и связи.</p>`;
@@ -874,7 +895,8 @@ function gSide(){
   return `<div class="muted" style="font-size:12px"><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${GCOL[n.type]}"></i> ${esc(tname)}</div>
     <h3 style="margin:6px 0">${esc(n.label)}</h3>${thumb}<div class="muted" style="font-size:13px">${body}</div>
     <div class="bar" style="margin-top:10px">${n.type !== 'tag' ? `<button class="btn sm" onclick="gOpen('${esc(n.id)}')">Открыть</button>` : ''}<button class="btn ghost sm" onclick="G.sel=null;$('gside').innerHTML=gSide();translateDom($('gside'));drawGraph()">Закрыть</button></div>
-    <p class="muted" style="margin:12px 0 4px">Связи: ${nb.length}</p>${nb.map(x => `<span class="lk" onclick="gPick('${esc(x.id)}')"><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${GCOL[x.type]}"></i> ${esc(x.label)}</span>`).join('')}`;
+    <p class="muted" style="margin:12px 0 4px">Связи: ${nb.length}</p>${nb.map(x => `<span class="lk" onclick="gPick('${esc(x.id)}')"><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${GCOL[x.type]}"></i> ${esc(x.label)}</span>`).join('')}
+    <div style="border-top:1px solid var(--line);margin-top:12px;padding-top:12px"><label class="muted" style="font-size:12px">Добавить связь</label><div class="bar" style="margin:5px 0 0"><select id="gLinkTo" style="max-width:180px">${[...G.all.values()].filter(x => x.id !== n.id).sort((a,b)=>String(a.label).localeCompare(String(b.label),'ru')).map(x => \`<option value="${esc(x.id)}">${esc(x.label.slice(0,35))}</option>\`).join('')}</select><button class="btn sm" onclick="gLink('${esc(n.id)}',$('gLinkTo').value)">+ связать</button></div><button class="btn ghost sm" style="margin-top:6px" onclick="G.focus='${esc(n.id)}';render()">Открыть список</button></div>`;
 }
 async function gThumb(){
   const el = $('gthumb'); if (!el) return;
@@ -883,7 +905,11 @@ async function gThumb(){
   if (LOCAL) blob = path.startsWith('local/') ? await idbGet('blobs', path.slice(6)).catch(() => null) : await idbGet('files', path).catch(() => null);
   el.src = blob ? URL.createObjectURL(blob) : fileUrl(f);
 }
-function gPick(id){ G.sel = id; $('gside').innerHTML = gSide(); translateDom($('gside')); gThumb(); const p = G.pos[id]; if (p) { G.px = -p.x * G.zoom; G.py = -p.y * G.zoom; } drawGraph(); }
+function gPick(id){
+  if (G.focus && id !== G.focus) { G.focus = id; G.sel = id; render(); return; }
+  if (!G.focus && G.sel === id) { G.focus = id; render(); return; }
+  G.sel = id; $('gside').innerHTML = gSide(); translateDom($('gside')); gThumb(); const p = G.pos[id]; if (p) { G.px = -p.x * G.zoom; G.py = -p.y * G.zoom; } drawGraph();
+}
 function gOpen(id){
   const n = G.all.get(id); if (!n) return; const R = n.ref;
   if (R.kind === 'rec') { sel.rec = R.r.id; filt.q = ''; filt.kind = ''; filt.cat = ''; go(R.r.kind === 'PAYMENT' ? 'payments' : 'archive'); }
