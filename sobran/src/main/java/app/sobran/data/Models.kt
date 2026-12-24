@@ -141,6 +141,8 @@ data class Store(
     val rules: List<String> = Defaults.rules,
     val tracker: TrackerSettings = TrackerSettings(),
     val reviews: List<Review> = emptyList(),
+    /** Custom task groups; used by the personal Ultra edition. */
+    val taskCategories: List<TaskCategory> = emptyList(),
 )
 
 object Defaults {

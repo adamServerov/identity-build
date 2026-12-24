@@ -83,6 +83,7 @@ data class Computed(
     val overall: Map<String, Int>,
     /** Pro features on (graph and Trajectory on the PC). */
     val pro: Boolean = true,
+    val personalUltra: Boolean = BuildConfig.PERSONAL && BuildConfig.ULTRA,
 )
 
 @Serializable
@@ -287,6 +288,7 @@ class WebServer(private val app: Application, port: Int, private val onSeen: () 
             rates = rates,
             overall = eng.overall(),
             pro = !BuildConfig.REQUIRE_LICENSE || License.pro(store),
+            personalUltra = BuildConfig.PERSONAL && BuildConfig.ULTRA,
         )
         return StateOut(version, store, computed)
     }

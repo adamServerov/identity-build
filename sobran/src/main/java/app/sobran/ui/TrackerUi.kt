@@ -353,13 +353,63 @@ fun DayEditor(eng: Engine, day: Day, r: DayResult, timer: (@Composable (Habit) -
         ChipChoice(DayType.entries.map { it.ru }, day.type.ordinal, { i ->
             onChange(day.copy(type = DayType.entries[i.coerceAtLeast(0)]))
         }, allowNone = false)
-        if (eng.anchors.isNotEmpty()) Text(L("Якоря", "Anchors"), style = MaterialTheme.typography.labelLarge, color = Palette.lime)
-        eng.anchors.forEach { h -> AnchorRow(h, day.marks[h.id], eng.anchorMet(h, d, day), timer) { m -> onChange(day.copy(marks = setMark(day.marks, h.id, m))) } }
-        if (eng.core.isNotEmpty()) Text(L("Задачи", "Tasks"), style = MaterialTheme.typography.labelLarge, color = Palette.violet)
-        eng.core.forEach { h ->
+        val categories = if (app.sobran.BuildConfig.PERSONAL && app.sobran.BuildConfig.ULTRA) eng.store.taskCategories.filter { !it.archived && it.since?.let { since -> runCatching { LocalDate.parse(since) }.getOrNull()?.isAfter(d) } != true } else emptyList()
+        var expanded by remember { mutableStateOf(emptySet<String>()) }
+        val categoryIds = categories.map { it.id }.toSet()
+        val standaloneAnchors = eng.anchors.filter { it.categoryId == null || it.categoryId !in categoryIds }
+        val standaloneCore = eng.core.filter { it.categoryId == null || it.categoryId !in categoryIds }
+        if (standaloneAnchors.isNotEmpty() || categories.any { it.typeAt(d) == HabitType.ANCHOR }) {
+            Text(L("Якоря", "Anchors"), style = MaterialTheme.typography.labelLarge, color = Palette.lime)
+        }
+        standaloneAnchors.forEach { h -> AnchorRow(h, day.marks[h.id], eng.anchorMet(h, d, day), timer) { m ->
+            onChange(day.copy(marks = setMark(day.marks, h.id, m)))
+        } }
+        categories.forEach { category ->
+            val subtasks = eng.habits.filter { it.categoryId == category.id && it.activeOn(d) }
+            if (subtasks.isNotEmpty()) {
+                val isAnchor = category.typeAt(d) == HabitType.ANCHOR
+                val completed = if (isAnchor) subtasks.count { eng.anchorMet(it, d, day) }
+                    else subtasks.count { day.marks[it.id] == Mark.DONE }
+                val open = category.id in expanded
+                Card(Modifier.fillMaxWidth().clickable {
+                    expanded = if (open) expanded - category.id else expanded + category.id
+                }, shape = RoundedCornerShape(18.dp)) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(if (open) "⌄" else "›", fontSize = 20.sp, modifier = Modifier.padding(end = 8.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(category.name, fontWeight = FontWeight.Bold)
+                                Text(L("$completed из ${subtasks.size} подзадач", "$completed of ${subtasks.size} subtasks"),
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Text(if (isAnchor) L("ЯКОРЬ", "ANCHOR") else L("ЗАДАЧА", "TASK"),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (isAnchor) Palette.lime else Palette.violet)
+                        }
+                        if (open) {
+                            HorizontalDivider()
+                            subtasks.forEach { h ->
+                                if (isAnchor) AnchorRow(h, day.marks[h.id], eng.anchorMet(h, d, day), timer) { m ->
+                                    onChange(day.copy(marks = setMark(day.marks, h.id, m)))
+                                } else {
+                                    val need = day.type != DayType.LIGHT || h.lightOk
+                                    HabitCheck(h.name + if (!need) L(" (не нужно сегодня)", " (not needed today)") else "",
+                                        day.marks[h.id] == Mark.DONE, { timer?.invoke(h) }) { checked ->
+                                        val marks = setMark(day.marks, h.id, if (checked) Mark.DONE else null)
+                                        onChange(day.copy(marks = marks))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (standaloneCore.isNotEmpty()) Text(L("Задачи", "Tasks"), style = MaterialTheme.typography.labelLarge, color = Palette.violet)
+        standaloneCore.forEach { h ->
             val need = day.type != DayType.LIGHT || h.lightOk
-            HabitCheck(h.name + if (!need) L(" (не нужно сегодня)", " (not needed today)") else "", day.marks[h.id] == Mark.DONE, { timer?.invoke(h) }) { c ->
-                onChange(day.copy(marks = setMark(day.marks, h.id, if (c) Mark.DONE else null)))
+            HabitCheck(h.name + if (!need) L(" (не нужно сегодня)", " (not needed today)") else "", day.marks[h.id] == Mark.DONE, { timer?.invoke(h) }) { checked ->
+                onChange(day.copy(marks = setMark(day.marks, h.id, if (checked) Mark.DONE else null)))
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1004,41 +1054,117 @@ private fun KeyValue(k: String, v: String) {
 @Composable
 fun HabitsScreen(vm: AppVm, store: Store) {
     var deleting by remember { mutableStateOf<Habit?>(null) }
+    var categoryName by remember { mutableStateOf("") }
+    var categoryType by remember { mutableStateOf(HabitType.CORE) }
+    var addingCategory by remember { mutableStateOf(false) }
+    var taskCategory by remember { mutableStateOf<app.sobran.data.TaskCategory?>(null) }
+    var taskName by remember { mutableStateOf("") }
+    var taskCadence by remember { mutableStateOf(app.sobran.data.TaskCadence.RECURRING) }
+    val personalUltra = app.sobran.BuildConfig.PERSONAL && app.sobran.BuildConfig.ULTRA
+
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Text(
-                L("Якоря — то, без чего день красный (подъём, спорт). Задачи — то, что делает день зелёным.", "Anchors: without them the day is Red (waking up, sport). Tasks: what makes the day Green."),
+                L("Якоря — то, без чего день красный. Задачи — то, что делает день зелёным. Изменения роли действуют только с сегодняшнего дня.",
+                  "Anchors make or break the day; tasks determine Green vs Blue. Role changes take effect from today."),
                 style = MaterialTheme.typography.bodySmall,
             )
         }
-        items(store.habits, key = { it.id }) { h ->
-            Card(shape = RoundedCornerShape(20.dp)) {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.weight(1f)) { TextIn(L("Название", "Name"), h.name, { vm.saveHabit(h.copy(name = it)) }) }
-                        Column {
-                            IconButton(onClick = { vm.moveHabit(h.id, -1) }) { Icon(Icons.Filled.KeyboardArrowUp, contentDescription = L("Выше", "Up")) }
-                            IconButton(onClick = { vm.moveHabit(h.id, 1) }) { Icon(Icons.Filled.KeyboardArrowDown, contentDescription = L("Ниже", "Down")) }
+        if (personalUltra) {
+            item { SectionTitle(L("Мои категории задач", "My task categories")) }
+            items(store.taskCategories.filter { !it.archived }, key = { "category:" + it.id }) { category ->
+                val subtasks = store.habits.filter { it.categoryId == category.id && !it.archived }
+                Card(shape = RoundedCornerShape(20.dp)) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                TextIn(L("Название категории", "Category name"), category.name, { vm.saveTaskCategory(category.copy(name = it)) })
+                                Text(L("${subtasks.size} подзадач · выполнены все = категория выполнена",
+                                       "${subtasks.size} subtasks · all must be completed"),
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            
+                        }
+                        ChipChoice(listOf(L("Якорь", "Anchor"), L("Задача", "Core task")), category.typeAt(LocalDate.now()).ordinal, { i ->
+                            vm.setTaskCategoryType(category.id, if (i == 0) HabitType.ANCHOR else HabitType.CORE)
+                        }, allowNone = false)
+                        subtasks.forEach { h ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    TextIn(L("Подзадача", "Subtask"), h.name, { vm.saveHabit(h.copy(name = it)) })
+                                    Text(h.cadence.ru, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(L("Тип повторения", "Cadence"), style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
+                                ChipChoice(app.sobran.data.TaskCadence.entries.map { it.ru }, h.cadence.ordinal, { i ->
+                                    vm.saveHabit(h.copy(cadence = app.sobran.data.TaskCadence.entries[i.coerceAtLeast(0)]))
+                                }, allowNone = false)
+                            }
+                            HorizontalDivider()
+                        }
+                        OutlinedButton(onClick = { taskCategory = category; taskName = ""; taskCadence = app.sobran.data.TaskCadence.RECURRING }) {
+                            Icon(Icons.Filled.Add, contentDescription = null); Spacer(Modifier.width(6.dp))
+                            Text(L("Добавить подзадачу", "Add subtask"))
                         }
                     }
-                    ChipChoice(listOf(L("Якорь", "Anchor"), L("Задача", "Task")), h.type.ordinal, { i ->
-                        vm.saveHabit(h.copy(type = if (i == 0) HabitType.ANCHOR else HabitType.CORE))
-                    }, allowNone = false)
-                    IntIn(L("Таймер, мин (0 — без таймера)", "Timer, min (0 = no timer)"), h.minutes, { vm.saveHabit(h.copy(minutes = it.coerceIn(0, 600))) }, Modifier.fillMaxWidth())
-                    SwitchRow(L("Время идёт в фокус", "Time counts as focus"), h.countsFocus) { vm.saveHabit(h.copy(countsFocus = it)) }
-                    if (h.type == HabitType.ANCHOR) {
-                        SwitchRow(L("Можно «Отдых» (как у спорта)", "«Rest» allowed (like sport)"), h.allowRest) { vm.saveHabit(h.copy(allowRest = it)) }
-                    } else {
-                        SwitchRow(L("Нужно и в лёгкий день", "Also needed on a light day"), h.lightOk) { vm.saveHabit(h.copy(lightOk = it)) }
-                    }
-                    Row {
-                        SwitchRow(L("На паузе", "Paused"), h.archived) { vm.saveHabit(h.copy(archived = it)) }
-                    }
-                    TextButton(onClick = { deleting = h }) { Text(L("Удалить", "Delete")) }
+                }
+            }
+            item {
+                Button(onClick = { categoryName = ""; categoryType = HabitType.CORE; addingCategory = true }) {
+                    Icon(Icons.Filled.Add, contentDescription = null); Spacer(Modifier.width(6.dp))
+                    Text(L("Создать категорию", "Create category"))
                 }
             }
         }
+        item { SectionTitle(L("Отдельные привычки и задачи", "Standalone habits and tasks")) }
+        items(store.habits.filter { !it.archived && (!personalUltra || it.categoryId == null) }, key = { it.id }) { h ->
+            HabitSettingsCard(vm, h, deleting = { deleting = it })
+        }
         item { Button(onClick = { vm.newHabit() }) { Text(L("Добавить привычку", "Add habit")) } }
+    }
+    if (addingCategory) {
+        AlertDialog(
+            onDismissRequest = { addingCategory = false },
+            title = { Text(L("Новая категория", "New category")) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(value = categoryName, onValueChange = { categoryName = it },
+                        label = { Text(L("Название: Работа, Дом…", "Name: Work, Home…")) }, singleLine = true)
+                    Text(L("Как категория влияет на день?", "How does this category affect the day?"))
+                    ChipChoice(listOf(L("Якорь", "Anchor"), L("Задача", "Core task")), categoryType.ordinal, { i ->
+                        categoryType = if (i == 0) HabitType.ANCHOR else HabitType.CORE
+                    }, allowNone = false)
+                    Text(L("Категория засчитывается только когда выполнены все её подзадачи.",
+                        "A category counts as complete only when every subtask is complete."), style = MaterialTheme.typography.bodySmall)
+                }
+            },
+            confirmButton = { TextButton(enabled = categoryName.isNotBlank(), onClick = {
+                vm.newTaskCategory(categoryName, categoryType); addingCategory = false
+            }) { Text(L("Создать", "Create")) } },
+            dismissButton = { TextButton(onClick = { addingCategory = false }) { Text(L("Отмена", "Cancel")) } },
+        )
+    }
+    taskCategory?.let { category ->
+        AlertDialog(
+            onDismissRequest = { taskCategory = null },
+            title = { Text(L("Новая подзадача", "New subtask")) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(value = taskName, onValueChange = { taskName = it }, label = { Text(L("Название", "Name")) }, singleLine = true)
+                    Text(L("Повторение", "Cadence"))
+                    ChipChoice(app.sobran.data.TaskCadence.entries.map { it.ru }, taskCadence.ordinal, { i ->
+                        taskCadence = app.sobran.data.TaskCadence.entries[i.coerceAtLeast(0)]
+                    }, allowNone = false)
+                }
+            },
+            confirmButton = { TextButton(enabled = taskName.isNotBlank(), onClick = {
+                val h = vm.newHabit(category.id, taskCadence)
+                vm.saveHabit(h.copy(name = taskName.trim()))
+                taskCategory = null
+            }) { Text(L("Добавить", "Add")) } },
+            dismissButton = { TextButton(onClick = { taskCategory = null }) { Text(L("Отмена", "Cancel")) } },
+        )
     }
     deleting?.let { h ->
         AlertDialog(
@@ -1048,6 +1174,33 @@ fun HabitsScreen(vm: AppVm, store: Store) {
             confirmButton = { TextButton(onClick = { vm.deleteHabit(h.id); deleting = null }) { Text(L("Удалить", "Delete")) } },
             dismissButton = { TextButton(onClick = { deleting = null }) { Text(L("Отмена", "Cancel")) } },
         )
+    }
+}
+
+@Composable
+private fun HabitSettingsCard(vm: AppVm, h: Habit, deleting: (Habit) -> Unit) {
+    Card(shape = RoundedCornerShape(20.dp)) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { TextIn(L("Название", "Name"), h.name, { vm.saveHabit(h.copy(name = it)) }) }
+                Column {
+                    IconButton(onClick = { vm.moveHabit(h.id, -1) }) { Icon(Icons.Filled.KeyboardArrowUp, contentDescription = L("Выше", "Up")) }
+                    IconButton(onClick = { vm.moveHabit(h.id, 1) }) { Icon(Icons.Filled.KeyboardArrowDown, contentDescription = L("Ниже", "Down")) }
+                }
+            }
+            ChipChoice(listOf(L("Якорь", "Anchor"), L("Задача", "Task")), h.typeAt(LocalDate.now()).ordinal, { i ->
+                vm.setHabitType(h.id, if (i == 0) HabitType.ANCHOR else HabitType.CORE)
+            }, allowNone = false)
+            IntIn(L("Таймер, мин (0 — без таймера)", "Timer, min (0 = no timer)"), h.minutes, { vm.saveHabit(h.copy(minutes = it.coerceIn(0, 600))) }, Modifier.fillMaxWidth())
+            SwitchRow(L("Время идёт в фокус", "Time counts as focus"), h.countsFocus) { vm.saveHabit(h.copy(countsFocus = it)) }
+            if (h.typeAt(LocalDate.now()) == HabitType.ANCHOR) {
+                SwitchRow(L("Можно «Отдых» (как у спорта)", "«Rest» allowed (like sport)"), h.allowRest) { vm.saveHabit(h.copy(allowRest = it)) }
+            } else {
+                SwitchRow(L("Нужно и в лёгкий день", "Also needed on a light day"), h.lightOk) { vm.saveHabit(h.copy(lightOk = it)) }
+            }
+            SwitchRow(L("На паузе", "Paused"), h.archived) { vm.saveHabit(h.copy(archived = it)) }
+            TextButton(onClick = { deleting(h) }) { Text(L("Удалить", "Delete")) }
+        }
     }
 }
 

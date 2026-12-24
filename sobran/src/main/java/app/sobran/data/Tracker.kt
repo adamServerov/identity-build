@@ -7,6 +7,30 @@ import java.time.temporal.ChronoUnit
 @Serializable
 enum class HabitType { ANCHOR, CORE }
 
+@Serializable
+data class HabitTypeChange(val effectiveFrom: String, val type: HabitType)
+
+@Serializable
+enum class TaskCadence(private val ruL: String, private val enL: String) {
+    RECURRING("Повторяющаяся", "Recurring"), ONE_OFF("Разовая", "One-off");
+    val ru: String get() = L(ruL, enL)
+}
+
+@Serializable
+data class TaskCategory(
+    val id: String,
+    val name: String,
+    val type: HabitType = HabitType.CORE,
+    val since: String? = null,
+    val archived: Boolean = false,
+    val upd: Long = 0,
+    val typeChanges: List<HabitTypeChange> = emptyList(),
+) {
+    fun typeAt(date: LocalDate): HabitType = typeChanges
+        .filter { runCatching { LocalDate.parse(it.effectiveFrom) }.getOrNull()?.let { d -> !d.isAfter(date) } == true }
+        .maxByOrNull { it.effectiveFrom }?.type ?: type
+}
+
 /** A daily habit. Anchors decide whether the day counts; core tasks decide Green vs Blue. */
 @Serializable
 data class Habit(
@@ -24,7 +48,26 @@ data class Habit(
     val countsFocus: Boolean = false,
     /** When this was last edited, epoch ms (newest edit wins when the computer syncs). */
     val upd: Long = 0,
-)
+    /** New habits only affect scoring from this date; null preserves legacy behaviour. */
+    val since: String? = null,
+    /** Historical role changes; the original type remains effective before the first entry. */
+    val typeChanges: List<HabitTypeChange> = emptyList(),
+    /** Custom task category; null means a standalone habit. */
+    val categoryId: String? = null,
+    /** One-off tasks disappear from future days once completed. */
+    val cadence: TaskCadence = TaskCadence.RECURRING,
+    val completedOn: String? = null,
+) {
+    fun typeAt(date: LocalDate): HabitType = typeChanges
+        .filter { runCatching { LocalDate.parse(it.effectiveFrom) }.getOrNull()?.let { d -> !d.isAfter(date) } == true }
+        .maxByOrNull { it.effectiveFrom }?.type ?: type
+    fun activeOn(date: LocalDate): Boolean {
+        val from = since?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        val done = completedOn?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        return (from == null || !date.isBefore(from)) &&
+            (cadence != TaskCadence.ONE_OFF || done == null || !date.isAfter(done))
+    }
+}
 
 @Serializable
 enum class Mark(private val ruL: String, private val enL: String) {
@@ -161,12 +204,22 @@ data class HabitRate(val habit: Habit, val last7: Double?, val prev7: Double?)
 class Engine(val store: Store, val today: LocalDate = LocalDate.now()) {
     val t = store.tracker
     val habits = store.habits.filter { !it.archived }
-    val anchors = habits.filter { it.type == HabitType.ANCHOR }
-    val core = habits.filter { it.type == HabitType.CORE }
+    private val personalUltra = app.sobran.BuildConfig.PERSONAL && app.sobran.BuildConfig.ULTRA
+    private fun typeAt(h: Habit, date: LocalDate): HabitType = if (!personalUltra) h.type else h.categoryId?.let { id ->
+        store.taskCategories.firstOrNull { it.id == id }?.typeAt(date)
+    } ?: h.typeAt(date)
+    val anchors = anchorsFor(today)
+    val core = coreFor(today)
+    fun anchorsFor(date: LocalDate): List<Habit> = habits.filter { (!personalUltra || it.activeOn(date)) && typeAt(it, date) == HabitType.ANCHOR }
+    fun coreFor(date: LocalDate): List<Habit> = habits.filter { (!personalUltra || it.activeOn(date)) && typeAt(it, date) == HabitType.CORE }
     private val byDate: Map<LocalDate, Day> = store.days.associateBy { LocalDate.parse(it.date) }
 
-    fun opened(d: Day?): Boolean = d != null && (d.type == DayType.NEUTRAL || anchors.any { d.marks[it.id] != null } ||
-        (anchors.isEmpty() && d.marks.isNotEmpty()))
+    fun opened(d: Day?): Boolean {
+        if (d == null) return false
+        val date = LocalDate.parse(d.date)
+        val required = anchorsFor(date)
+        return d.type == DayType.NEUTRAL || required.any { d.marks[it.id] != null } || (required.isEmpty() && d.marks.isNotEmpty())
+    }
 
     val latest: LocalDate? = store.days.filter { opened(it) }.maxOfOrNull { LocalDate.parse(it.date) }
     val start: LocalDate = t.trackStart?.let { Dates.parse(it) } ?: store.days.minOfOrNull { LocalDate.parse(it.date) } ?: today
@@ -188,7 +241,9 @@ class Engine(val store: Store, val today: LocalDate = LocalDate.now()) {
 
     fun left(day: Day?): Int? {
         if (!opened(day) || day == null || day.type == DayType.NEUTRAL) return null
-        val need = if (day.type == DayType.LIGHT) core.filter { it.lightOk } else core
+        val date = LocalDate.parse(day.date)
+        val required = coreFor(date)
+        val need = if (day.type == DayType.LIGHT) required.filter { it.lightOk } else required
         return need.count { day.marks[it.id] != Mark.DONE }
     }
 
@@ -211,7 +266,7 @@ class Engine(val store: Store, val today: LocalDate = LocalDate.now()) {
             else -> {
                 val l = left(day) ?: 0
                 val b = breaches(day)
-                if (anchors.all { anchorMet(it, d, day) }) {
+                if (anchorsFor(d).all { anchorMet(it, d, day) }) {
                     if (l == 0) {
                         if (b > 0) when (t.breachMode) {
                             BreachMode.RED -> Colour.RED
@@ -242,7 +297,7 @@ class Engine(val store: Store, val today: LocalDate = LocalDate.now()) {
             Colour.NEUTRAL -> L("Нейтральный день", "Neutral day")
             Colour.MISSING -> L("Нет записи за этот день", "No entry for this day")
             else -> {
-                val missed = anchors.filter { !anchorMet(it, d, day) }
+                val missed = anchorsFor(d).filter { !anchorMet(it, d, day) }
                 val breach = buildList {
                     if (day != null && t.phoneLimit > 0 && day.phoneMin > t.phoneLimit) add(L("телефон ${day.phoneMin} > ${t.phoneLimit} мин", "phone ${day.phoneMin} > ${t.phoneLimit} min"))
                     if (day?.breach == true) add(L("отмечено вручную", "marked by hand"))
