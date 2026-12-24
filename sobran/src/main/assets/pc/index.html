@@ -847,10 +847,18 @@ function proLock(what){
 }
 let SB={notes:[],active:null,tabs:[],global:false};
 function sbLoad(){try{const x=JSON.parse(localStorage.getItem('sobran_second_brain')||'{}');SB.notes=x.notes||[];SB.active=x.active||null;SB.tabs=x.tabs||[]}catch(e){}}
-function sbSave(){localStorage.setItem('sobran_second_brain',JSON.stringify({notes:SB.notes,active:SB.active,tabs:SB.tabs}));}
+function sbSave(){localStorage.setItem('sobran_second_brain',JSON.stringify({notes:SB.notes,active:SB.active,tabs:SB.tabs}));const n=SB.notes.find(x=>x.id===SB.active);if(n)idbPut('notes',n.id,n).catch(()=>{});}
 function sbEnsure(){sbLoad();if(!SB.notes.length){SB.notes=[{id:'n:'+Date.now(),title:'База знаний',content:'# База знаний\n\nСоздайте первую заметку через кнопку New Note.',folder:''}];SB.active=SB.notes[0].id;SB.tabs=[SB.active];sbSave()}if(!SB.active)SB.active=SB.notes[0].id}
 function sbOpen(id){SB.active=id;if(!SB.tabs.includes(id))SB.tabs.push(id);render()}
-function sbNew(){const t=prompt('Название заметки');if(!t)return;const n={id:'n:'+Date.now(),title:t,content:'# '+t+'\n\n',folder:''};SB.notes.push(n);SB.active=n.id;SB.tabs.push(n.id);sbSave();render()}
+function sbNew(){const t=prompt(tr('Название заметки'));if(!t)return;const n={id:'n:'+Date.now(),title:t,content:'# '+t+'\n\n',folder:''};SB.notes.push(n);SB.active=n.id;SB.tabs.push(n.id);sbSave();render()}
+
+function sbDaily(){const t=new Date().toISOString().slice(0,10);let n=SB.notes.find(x=>x.title===t);if(!n){n={id:'n:'+Date.now(),title:t,content:'# '+t+'\n\n## Journal\n\n',folder:'Daily'};SB.notes.push(n)}SB.active=n.id;if(!SB.tabs.includes(n.id))SB.tabs.push(n.id);sbSave();render()}
+function sbFolder(){const t=prompt(tr('Название папки'));if(t&&!SB.folders.includes(t)){SB.folders.push(t);sbSave();render()}}
+function sbRename(id){const n=sbNote(id),t=prompt(tr('Новое название'),n&&n.title);if(n&&t){n.title=t;n.updated=Date.now();sbSave();render()}}
+function sbMarkdown(s){return esc(s||'').replace(/^# (.*)$/gm,'<h1>$1</h1>').replace(/^## (.*)$/gm,'<h2>$1</h2>').replace(/\*\*(.*?)\*\*/g,'<b>$1</b>').replace(/\[\[([^\]]+)\]\]/g,'<span class="sb-wiki" onclick="sbWiki(this.dataset.t)" data-t="$1">[[$1]]</span>').replace(/\n/g,'<br>')}
+function sbWiki(t){let n=SB.notes.find(x=>x.title.toLowerCase()===t.toLowerCase());if(!n){n={id:'n:'+Date.now(),title:t,content:'# '+t+'\n\n',folder:''};SB.notes.push(n);sbSave()}sbOpen(n.id)}
+function sbEdit(e){const n=sbNote(SB.active);if(!n)return;n.content=e.value;n.updated=Date.now();const p=document.querySelector('.sb-preview');if(p)p.innerHTML=sbMarkdown(n.content);clearTimeout(SB.timer);SB.timer=setTimeout(()=>{sbSave();render()},1000)}
+function sbLink(){const e=document.querySelector('.sb-editor');if(!e)return;const a=e.selectionStart,b=e.selectionEnd,v=e.value;e.setRangeText('[['+(v.slice(a,b)||tr('Новая ссылка'))+']]',a,b,'end');sbEdit(e)}
 function secondBrain(){sbEnsure();const n=SB.notes.find(x=>x.id===SB.active)||SB.notes[0];return '<div class="sb"><aside class="sb-pane sb-left"><div class="sb-tool"><button class="btn" onclick="sbNew()">＋ New Note</button><input placeholder="Search vault"></div>'+SB.notes.map(x=>'<div class="sb-note '+(x.id===SB.active?'active':'')+'" onclick="sbOpen(\''+x.id+'\')">'+esc(x.title)+'</div>').join('')+'</aside><section class="sb-pane"><div class="sb-top"><div class="sb-tabs">'+SB.tabs.map(id=>'<span class="sb-tab active" onclick="sbOpen(\''+id+'\')">'+esc(sbNote(id).title)+'</span>').join('')+'</div><button class="btn" onclick="SB.global=true;render()">Global Graph</button></div><div class="sb-edit"><textarea class="sb-editor">'+esc(n.content)+'</textarea><div class="sb-preview">'+esc(n.content)+'</div></div></section><aside class="sb-pane sb-right"><h3>Local Graph</h3><div class="sb-mini"></div><h3>Backlinks</h3></aside></div>'}
 function sbNote(id){return SB.notes.find(x=>x.id===id)}
 function graph(){return SB.global?'<div class="sb-global"><button class="btn" onclick="SB.global=false;render()">Close</button><h2>Global Graph</h2></div>':secondBrain()}
