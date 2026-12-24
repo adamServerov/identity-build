@@ -112,7 +112,19 @@ jobs:
           sleep 2
           PIN=123456 EXE="$PWD/dist/win-unpacked/Sobran.exe" DOWN_CMD='curl -s "http://127.0.0.1:8765/__down?ms=20000"' UP_WAIT=21000 node e2e.js | tee e2e.log | grep -v "^SHOT" ; test ${PIPESTATUS[0]} -eq 0
           grep "^SHOT" e2e.log | cut -c1-40
+      - name: Publish Windows installers to repository download folder
+        shell: bash
+        run: |
+          cp desktop/dist/Sobran-Setup.exe download/Sobran-Personal-PC.exe
+          cp desktop/dist/Sobran-Portable.exe download/Sobran-Personal-PC-Portable.exe
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add download/Sobran-Personal-PC.exe download/Sobran-Personal-PC-Portable.exe
+          git diff --cached --quiet || git commit -m "Publish rebuilt Sobran PC installers [skip ci]"
+          git push
+
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: Sobran-windows
           path: |
@@ -128,15 +140,6 @@ jobs:
           path: out
           merge-multiple: true
       - run: ls -la out
-      - name: Publish Windows installers to download folder
-        run: |
-          cp out/Sobran-Setup.exe download/Sobran-Personal-PC.exe
-          cp out/Sobran-Portable.exe download/Sobran-Personal-PC-Portable.exe
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add download/Sobran-Personal-PC.exe download/Sobran-Personal-PC-Portable.exe
-          git diff --cached --quiet || git commit -m "Publish rebuilt Sobran PC installers [skip ci]"
-          git push
       - name: Publish as a release (direct download link)
         uses: softprops/action-gh-release@v2
         with:
