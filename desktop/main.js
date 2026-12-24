@@ -109,6 +109,15 @@ ipcMain.handle('openFile', async (_e, name, bytes) => {
   return err || '';
 });
 
+ipcMain.handle('vault:write', async (_e, name, text) => {
+  const safe = String(name || 'note.md').replace(/[\\/:*?"<>|]+/g, '_');
+  const root = path.join(app.getPath('userData'), 'vault');
+  const file = path.join(root, safe);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, String(text || ''), 'utf8');
+  return file;
+});
+
 app.on('second-instance', showWin);
 app.on('before-quit', () => { quitting = true; });
 app.whenReady().then(() => {
