@@ -116,10 +116,11 @@ jobs:
         shell: bash
         run: |
           cp desktop/dist/Sobran-Setup.exe download/Sobran-Personal-PC.exe
+          cp desktop/dist/Sobran-Setup.exe download/Sobran-Personal-Setup.exe
           cp desktop/dist/Sobran-Portable.exe download/Sobran-Personal-PC-Portable.exe
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add download/Sobran-Personal-PC.exe download/Sobran-Personal-PC-Portable.exe
+          git add download/Sobran-Personal-PC.exe download/Sobran-Personal-Setup.exe download/Sobran-Personal-PC-Portable.exe
           git diff --cached --quiet || git commit -m "Publish rebuilt Sobran PC installers [skip ci]"
           git push
 
