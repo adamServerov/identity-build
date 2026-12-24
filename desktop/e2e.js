@@ -115,7 +115,7 @@ async function shot(win, name) {
   }
 
   // graph and statistics tabs open without errors
-  await win.click('nav >> text=Граф'); await win.waitForSelector('.sb', { timeout: 10000 }); await win.waitForTimeout(800);
+  await win.click('nav >> text=Граф'); await win.waitForSelector('.sb2', { timeout: 10000 }); await win.waitForTimeout(800);
   await shot(win, 'graph');
   ok((await win.innerText('main')).includes('Second Brain') || (await win.innerText('main')).includes('База знаний'), 'Second Brain graph workspace works');
   await win.click('nav >> text=Статистика'); await win.waitForTimeout(800);
