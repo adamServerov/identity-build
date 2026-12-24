@@ -859,7 +859,8 @@ function graph(){
     <p class="muted" style="font-size:12px">Колёсико — масштаб, перетаскивание фона — сдвиг, точку можно тянуть. Связи: вещь ↔ место, документ ↔ платёж, цель ↔ миссия, а также #теги и [[ссылки]] в заметках.${d.nodes.length ? '' : ' Пока нечего показать: свяжите записи между собой или с местами.'}</p>`;
 }
 function graphFocus(d){
-  const root = d.all.get(G.focus); if (!root) { G.focus = null; return graph(); }
+  const root = d.all.get(G.focus);
+  if (!root) { G.focus = null; return graph(); }
   const linked = d.edges.filter(e => e[0] === root.id || e[1] === root.id)
     .map(e => d.all.get(e[0] === root.id ? e[1] : e[0])).filter(Boolean)
     .sort((a,b) => String(a.label).localeCompare(String(b.label),'ru'));
@@ -892,11 +893,14 @@ function gSide(){
   } else if (R.kind === 'place') body = esc(placePath(R.p.id));
   else if (R.kind === 'mission') body = esc((R.m.start || '') + ' — ' + (R.m.end || '')) + (R.m.motto ? '<br>«' + esc(R.m.motto) + '»' : '') + '<br>' + esc((R.m.objectives || []).filter(o => o.done).length + ' / ' + (R.m.objectives || []).length) + ' целей';
   else if (R.kind === 'objective') body = (R.o.done ? '✓ выполнена' : 'не выполнена') + '<br>' + esc(R.m.name);
+  const choices = [...G.all.values()].filter(x => x.id !== n.id).sort((a,b) => String(a.label).localeCompare(String(b.label),'ru'));
+  const linkEditor = '<div style="border-top:1px solid var(--line);margin-top:12px;padding-top:12px"><label class="muted" style="font-size:12px">Добавить связь</label><div class="bar" style="margin:5px 0 0"><select id="gLinkTo" style="max-width:180px">' +
+    choices.map(x => '<option value="' + esc(x.id) + '">' + esc(String(x.label).slice(0,35)) + '</option>').join('') +
+    '</select><button class="btn sm" onclick="gLink(\'' + esc(n.id) + '\',$(\'gLinkTo\').value)">+ связать</button></div><button class="btn ghost sm" style="margin-top:6px" onclick="G.focus=\'' + esc(n.id) + '\';render()">Открыть список</button></div>';
   return `<div class="muted" style="font-size:12px"><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${GCOL[n.type]}"></i> ${esc(tname)}</div>
     <h3 style="margin:6px 0">${esc(n.label)}</h3>${thumb}<div class="muted" style="font-size:13px">${body}</div>
     <div class="bar" style="margin-top:10px">${n.type !== 'tag' ? `<button class="btn sm" onclick="gOpen('${esc(n.id)}')">Открыть</button>` : ''}<button class="btn ghost sm" onclick="G.sel=null;$('gside').innerHTML=gSide();translateDom($('gside'));drawGraph()">Закрыть</button></div>
-    <p class="muted" style="margin:12px 0 4px">Связи: ${nb.length}</p>${nb.map(x => `<span class="lk" onclick="gPick('${esc(x.id)}')"><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${GCOL[x.type]}"></i> ${esc(x.label)}</span>`).join('')}
-    <div style="border-top:1px solid var(--line);margin-top:12px;padding-top:12px"><label class="muted" style="font-size:12px">Добавить связь</label><div class="bar" style="margin:5px 0 0"><select id="gLinkTo" style="max-width:180px">${[...G.all.values()].filter(x => x.id !== n.id).sort((a,b)=>String(a.label).localeCompare(String(b.label),'ru')).map(x => \`<option value="${esc(x.id)}">${esc(x.label.slice(0,35))}</option>\`).join('')}</select><button class="btn sm" onclick="gLink('${esc(n.id)}',$('gLinkTo').value)">+ связать</button></div><button class="btn ghost sm" style="margin-top:6px" onclick="G.focus='${esc(n.id)}';render()">Открыть список</button></div>`;
+    <p class="muted" style="margin:12px 0 4px">Связи: ${nb.length}</p>${nb.map(x => `<span class="lk" onclick="gPick('${esc(x.id)}')"><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${GCOL[x.type]}"></i> ${esc(x.label)}</span>`).join('')}${linkEditor}`;
 }
 async function gThumb(){
   const el = $('gthumb'); if (!el) return;
