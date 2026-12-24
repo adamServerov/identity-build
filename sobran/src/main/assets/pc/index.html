@@ -297,7 +297,7 @@ async function op(body) {
 }
 // files kept on the computer: uploads made offline (blobs) and copies of the phone's files (files)
 const IDB = (() => { let pr; return () => pr || (pr = new Promise((res, rej) => {
-  const r = indexedDB.open('sobran', 2);
+  const r = indexedDB.open('sobran', 3);
   r.onupgradeneeded = () => { for (const n of ['blobs', 'files', 'state', 'notes']) if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n); };
   r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
 })); })();
