@@ -824,6 +824,21 @@ function graph(){
   window.__sobranGraphSource = {notes, activeId: SB.active || null};
   return '<div id="obsidian-graph-root"></div>';
 }
+window.openSobranNote = function(id) {
+  sbEnsure();
+  const key = String(id || '').replace(/^note:/, '');
+  let n = SB.notes.find(x => x.id === key || String(x.title || '').toLowerCase() === key.toLowerCase());
+  if (!n) {
+    const title = key.replace(/^ghost:/, '') || 'Untitled';
+    n = {id: 'n:' + Date.now(), title, content: '# ' + title + '\\n\\n', folder: ''};
+    SB.notes.push(n);
+  }
+  SB.active = n.id;
+  if (!Array.isArray(SB.tabs)) SB.tabs = [];
+  if (!SB.tabs.includes(n.id)) SB.tabs.push(n.id);
+  sbSave();
+  render();
+}
 
 // ---------- Миссии ----------
 function missions(){
