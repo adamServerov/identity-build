@@ -9,12 +9,14 @@
   "private": true,
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win nsis portable --x64 --publish never"
+    "dist": "electron-builder --win nsis portable --x64 --publish never",
+    "build:graph": "esbuild ObsidianGraphView.tsx --bundle --format=iife --platform=browser --outfile=page/obsidian-graph.js"
   },
   "devDependencies": {
     "electron": "^33.2.0",
     "electron-builder": "^25.1.8",
-    "d3-force": "^3.0.0"
+    "d3-force": "^3.0.0",
+    "esbuild": "^0.24.0"
   },
   "build": {
     "appId": "app.sobran.desktop",
