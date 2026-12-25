@@ -13,14 +13,27 @@
   },
   "devDependencies": {
     "electron": "^33.2.0",
-    "electron-builder": "^25.1.8"
+    "electron-builder": "^25.1.8",
+    "d3-force": "^3.0.0"
   },
   "build": {
     "appId": "app.sobran.desktop",
     "productName": "Sobran",
-    "files": ["main.js", "preload.js", "scan.js", "page/**", "build/icon.png"],
-    "directories": { "output": "dist", "buildResources": "build" },
-    "win": { "icon": "build/icon.png", "artifactName": "Sobran-${version}-${arch}.${ext}" },
+    "files": [
+      "main.js",
+      "preload.js",
+      "scan.js",
+      "page/**",
+      "build/icon.png"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "win": {
+      "icon": "build/icon.png",
+      "artifactName": "Sobran-${version}-${arch}.${ext}"
+    },
     "nsis": {
       "oneClick": true,
       "perMachine": false,
@@ -28,6 +41,8 @@
       "createDesktopShortcut": true,
       "shortcutName": "Sobran"
     },
-    "portable": { "artifactName": "Sobran-Portable.${ext}" }
+    "portable": {
+      "artifactName": "Sobran-Portable.${ext}"
+    }
   }
 }
