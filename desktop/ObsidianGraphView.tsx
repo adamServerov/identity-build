@@ -144,6 +144,7 @@ function parseSource(source: GraphSource): { nodes: GraphNode[]; links: GraphLin
     let match: RegExpExecArray | null;
     wikiPattern.lastIndex = 0;
     while ((match = wikiPattern.exec(content))) {
+      if (match[0].startsWith('!')) continue;
       const targetTitle = match[1].trim();
       const target = titleMap.get(targetTitle.toLowerCase()) || makeNode(`ghost:${targetTitle.toLowerCase()}`, targetTitle, 'ghost');
       addLink(sourceNode, target);
@@ -182,6 +183,8 @@ export class ObsidianGraphView {
   private hovered: GraphNode | null = null;
   private dragged: GraphNode | null = null;
   private pointerOrigin: { x: number; y: number; tx: number; ty: number } | null = null;
+  private pointerMoved = false;
+  private dragStart: { x: number; y: number } | null = null;
   private raf = 0;
   private resizeObserver: ResizeObserver;
   private timeLapseTimer: number | null = null;
@@ -336,6 +339,7 @@ export class ObsidianGraphView {
   private bindCanvas(): void {
     this.canvas.addEventListener('mousemove', (event) => {
       if (this.dragged) {
+        if (this.dragStart && Math.hypot(event.clientX - this.dragStart.x, event.clientY - this.dragStart.y) > 3) this.pointerMoved = true;
         const point = this.worldPoint(event);
         this.dragged.fx = point.x; this.dragged.fy = point.y;
         return;
@@ -353,6 +357,8 @@ export class ObsidianGraphView {
       const hit = this.hitTest(event);
       if (hit) {
         this.dragged = hit;
+        this.pointerMoved = false;
+        this.dragStart = { x: event.clientX, y: event.clientY };
         hit.fx = hit.x; hit.fy = hit.y;
         this.simulation.alphaTarget(0.3).restart();
         this.hovered = hit;
@@ -362,9 +368,13 @@ export class ObsidianGraphView {
       }
     });
     window.addEventListener('mouseup', () => {
-      if (this.dragged) { this.dragged.fx = null; this.dragged.fy = null; this.dragged = null; this.simulation.alphaTarget(0); }
+      const released = this.dragged;
+      const activate = Boolean(released && !this.pointerMoved);
+      if (released) { released.fx = null; released.fy = null; this.dragged = null; this.simulation.alphaTarget(0); }
+      this.dragStart = null;
       this.pointerOrigin = null;
       if (!this.hovered) this.canvas.style.cursor = 'grab';
+      if (activate && released) this.activateNode(released);
     });
     this.canvas.addEventListener('wheel', (event) => {
       event.preventDefault();
@@ -377,10 +387,13 @@ export class ObsidianGraphView {
     }, { passive: false });
     this.canvas.addEventListener('dblclick', (event) => {
       const node = this.hitTest(event);
-      if (!node) return;
-      const opener = (window as Window & { openSobranNote?: (id: string) => void }).openSobranNote;
-      if (opener) opener(node.id.replace(/^note:/, ''));
+      if (node) this.activateNode(node);
     });
+  }
+
+  private activateNode(node: GraphNode): void {
+    const opener = (window as Window & { openSobranNote?: (id: string) => void }).openSobranNote;
+    if (opener) opener(node.kind === 'note' ? node.id.replace(/^note:/, '') : node.title);
   }
 
   private draw(): void {
