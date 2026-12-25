@@ -830,7 +830,7 @@ window.openSobranNote = function(id) {
   let n = SB.notes.find(x => x.id === key || String(x.title || '').toLowerCase() === key.toLowerCase());
   if (!n) {
     const title = key.replace(/^ghost:/, '') || 'Untitled';
-    n = {id: 'n:' + Date.now(), title, content: '# ' + title + '\\n\\n', folder: ''};
+    n = {id: 'n:' + Date.now(), title, content: '# ' + title + String.fromCharCode(10, 10), folder: ''};
     SB.notes.push(n);
   }
   SB.active = n.id;
