@@ -243,9 +243,25 @@ export class ObsidianGraphView {
 
   private buildVisibleGraph(): void {
     const query = this.settings.search.trim();
-    const terms = query.split(/\s+/).filter(Boolean);
-    const include = terms.filter((term) => !term.startsWith('-'));
-    const exclude = terms.filter((term) => term.startsWith('-')).map((term) => term.slice(1).toLowerCase());
+    const groups = query ? query.split(/\s+OR\s+/i).map((group) => group.split(/\s+/).filter(Boolean)) : [[]];
+    const exclude = groups.flat().filter((term) => term.startsWith('-')).map((term) => term.slice(1).toLowerCase());
+    const termMatches = (node: GraphNode, term: string): boolean => {
+      const lower = term.toLowerCase();
+      const haystack = `${node.title} ${node.path}`.toLowerCase();
+      if (lower.startsWith('tag:')) {
+        const wanted = lower.slice(4);
+        if (node.kind === 'tag') return haystack.includes(wanted);
+        return this.links.some((link) => {
+          const source = typeof link.source === 'string' ? link.source : link.source.id;
+          const target = typeof link.target === 'string' ? link.target : link.target.id;
+          const otherId = source === node.id ? target : target === node.id ? source : '';
+          const other = this.nodes.find((candidate) => candidate.id === otherId);
+          return other?.kind === 'tag' && other.title.toLowerCase().includes(wanted);
+        });
+      }
+      if (lower.startsWith('path:')) return node.path.toLowerCase().includes(lower.slice(5));
+      return haystack.includes(lower);
+    };
     const matches = (node: GraphNode): boolean => {
       if (!this.settings.showTags && node.kind === 'tag') return false;
       if (!this.settings.showAttachments && node.kind === 'attachment') return false;
@@ -253,12 +269,7 @@ export class ObsidianGraphView {
       if (!this.settings.showOrphans && node.degree === 0) return false;
       const haystack = `${node.title} ${node.path}`.toLowerCase();
       if (exclude.some((term) => haystack.includes(term))) return false;
-      return include.every((term) => {
-        const lower = term.toLowerCase();
-        if (lower.startsWith('tag:')) return node.kind === 'tag' && haystack.includes(lower.slice(4));
-        if (lower.startsWith('path:')) return node.path.toLowerCase().includes(lower.slice(5));
-        return haystack.includes(lower);
-      });
+      return groups.some((group) => group.filter((term) => !term.startsWith('-')).every((term) => termMatches(node, term)));
     };
     let nodes = this.nodes.filter(matches);
     if (this.settings.mode === 'local' && this.source.activeId) {
