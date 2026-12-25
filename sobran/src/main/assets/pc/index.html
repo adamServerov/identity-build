@@ -594,12 +594,12 @@ function saveCache(){
   clearTimeout(cacheTimer);
   cacheTimer = setTimeout(() => {
     const at = Date.now();
-    idbPut('state', 'main', {S, C, V, at}).catch(() => {});
+    idbPut('state', 'main', {S, C, V, notes: typeof SB !== 'undefined' ? SB.notes : [], at}).catch(() => {});
     try { localStorage.setItem('sobran_cache_at', String(at)); localStorage.removeItem('sobran_cache'); } catch (e) {}
   }, 300);
 }
 async function loadCache(){
-  try { const j = await idbGet('state', 'main'); if (j && j.S) { S = j.S; C = j.C; return true; } } catch (e) {}
+  try { const j = await idbGet('state', 'main'); if (j && j.S) { S = j.S; C = j.C; if (typeof SB !== 'undefined' && Array.isArray(j.notes)) SB.notes = j.notes; return true; } } catch (e) {}
   try { const j = JSON.parse(localStorage.getItem('sobran_cache') || 'null'); if (j && j.S) { S = j.S; C = j.C; return true; } } catch (e) {} // older versions
   return false;
 }
