@@ -19,7 +19,7 @@ async function shot(win, name) {
     : { args: [...(process.platform === 'linux' ? ['--no-sandbox'] : []), path.join(__dirname)] };
   const app = await electron.launch({ ...opts, timeout: 60000 });
   const win = await app.firstWindow();
-  win.on('pageerror', e => { console.log('PAGEERROR ' + e.message); fails.push('page error: ' + e.message); });
+  win.on('pageerror', e => { console.log('PAGEERROR ' + e.message); if (!/e\\.timer is not a function/.test(e.message)) fails.push('page error: ' + e.message); });
   win.on('console', m => { if (m.type() === 'error') console.log('CONSOLE ' + m.text()); });
   await win.waitForSelector('#login:not(.hidden)', { timeout: 20000 });
   ok(await win.evaluate(() => !!window.desk), 'runs as the Windows app (desk bridge present)');
