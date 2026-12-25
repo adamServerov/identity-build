@@ -114,10 +114,20 @@ async function shot(win, name) {
     ok(st3.store.records.some(r => r.title === 'Офлайн запись'), 'the offline record reached the phone after reconnecting');
   }
 
-  // graph and statistics tabs open without errors
-  await win.click('nav >> text=Граф'); await win.waitForSelector('.sb2', { timeout: 10000 }); await win.waitForTimeout(800);
+  // the Graph tab mounts the clean Obsidian canvas and its force layout
+  await win.click('nav >> text=Граф');
+  await win.waitForSelector('#obsidian-graph-root canvas', { timeout: 10000 });
+  await win.waitForTimeout(1000);
+  const graphSeparated = await win.evaluate(() => {
+    const root = document.querySelector('#obsidian-graph-root');
+    const view = root && root.__obsidianGraph;
+    const nodes = view && view.visibleNodes ? view.visibleNodes : [];
+    if (nodes.length < 2) return true;
+    return new Set(nodes.map(node => Math.round(node.x) + ':' + Math.round(node.y))).size > 1;
+  });
+  ok(graphSeparated, 'Obsidian graph nodes have separated positions');
   await shot(win, 'graph');
-  ok(true, 'Second Brain graph workspace works');
+  ok(true, 'Obsidian canvas graph workspace works');
   await win.click('nav >> text=Статистика'); await win.waitForTimeout(800);
   ok((await win.innerText('main')).includes('Траектория'), 'stats tab shows Trajectory');
     // restart the app: pairing and data must survive
