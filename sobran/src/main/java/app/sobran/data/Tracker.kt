@@ -84,6 +84,8 @@ data class RunningTimer(
     val startedAt: Long? = null,
     val accumulatedMs: Long = 0,
     val firstStart: Long = 0,
+    /** Local date on which this timer was started. Timers never carry progress across dates. */
+    val dayDate: String = "",
 ) {
     fun elapsedMs(now: Long = System.currentTimeMillis()): Long = accumulatedMs + (startedAt?.let { now - it } ?: 0L)
     fun remainingMs(now: Long = System.currentTimeMillis()): Long = targetMin * 60_000L - elapsedMs(now)
