@@ -1,0 +1,26 @@
+name: Sobran personal timer verification
+on:
+  push:
+    branches:
+      - sobran-personal-timer-fix
+  workflow_dispatch:
+jobs:
+  verify-personal-ultra:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Fetch OCR language data
+        run: |
+          mkdir -p sobran/src/personalUltra/assets/tessdata
+          for language in rus eng; do
+            curl -fsSL --retry 3 -o sobran/src/personalUltra/assets/tessdata/$language.traineddata https://github.com/tesseract-ocr/tessdata/raw/main/$language.traineddata
+          done
+      - name: Run personal Ultra unit tests
+        run: ./gradlew --no-daemon :sobran:testPersonalUltraDebugUnitTest
+      - name: Assemble personal Ultra debug APK
+        run: ./gradlew --no-daemon :sobran:assemblePersonalUltraDebug
