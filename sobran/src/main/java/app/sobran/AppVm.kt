@@ -248,6 +248,20 @@ class AppVm(app: Application) : AndroidViewModel(app) {
     private fun habit(id: String?) = id?.let { hid -> _store.value.habits.firstOrNull { it.id == hid } }
     private fun timerName(id: String?) = habit(id)?.name ?: _store.value.tracker.focusName
 
+    /** Returns the active timer only while it belongs to today's local date. An overnight timer is discarded. */
+    private fun currentTimer(): RunningTimer? {
+        val timer = _store.value.tracker.timer ?: return null
+        val today = java.time.LocalDate.now().toString()
+        val timerDay = timer.dayDate.ifBlank {
+            java.time.Instant.ofEpochMilli(timer.firstStart).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString()
+        }
+        if (timerDay == today) return timer
+        update { s -> s.copy(tracker = s.tracker.copy(timer = null)) }
+        TimerNotice.clear(ctx())
+        TaskAlarm.cancel(ctx())
+        return null
+    }
+
     /** Minutes still to do today for a task (its target minus what's already logged). */
     fun taskLeftMin(habitId: String): Int {
         val h = habit(habitId) ?: return 0
@@ -258,18 +272,18 @@ class AppVm(app: Application) : AndroidViewModel(app) {
     /** Starts a timer for a task (or free focus when [habitId] is null). Another running timer is saved first. */
     /** [at]: when it happened (the computer sends its own time when it replays actions made offline). */
     fun timerStart(habitId: String?, targetMin: Int? = null, at: Long? = null) {
-        val cur = _store.value.tracker.timer
+        val cur = currentTimer()
         if (cur != null && cur.habitId != habitId) timerStop(at)
         if (cur != null && cur.habitId == habitId) { if (!cur.running) timerResume(at); return }
         val target = targetMin ?: if (habitId != null) taskLeftMin(habitId) else 0
         val now = at ?: System.currentTimeMillis()
-        val t = RunningTimer(habitId = habitId, targetMin = target, startedAt = now, firstStart = now)
+        val t = RunningTimer(habitId = habitId, targetMin = target, startedAt = now, firstStart = now, dayDate = java.time.Instant.ofEpochMilli(now).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString())
         update { s -> s.copy(tracker = s.tracker.copy(timer = t)) }
         afterChange(t)
     }
 
     fun timerPause(at: Long? = null) {
-        val t = _store.value.tracker.timer ?: return
+        val t = currentTimer() ?: return
         if (!t.running) return
         val p = t.copy(accumulatedMs = t.elapsedMs(at ?: System.currentTimeMillis()), startedAt = null)
         update { s -> s.copy(tracker = s.tracker.copy(timer = p)) }
@@ -277,7 +291,7 @@ class AppVm(app: Application) : AndroidViewModel(app) {
     }
 
     fun timerResume(at: Long? = null) {
-        val t = _store.value.tracker.timer ?: return
+        val t = currentTimer() ?: return
         if (t.running) return
         val r = t.copy(startedAt = at ?: System.currentTimeMillis())
         update { s -> s.copy(tracker = s.tracker.copy(timer = r)) }
@@ -285,7 +299,7 @@ class AppVm(app: Application) : AndroidViewModel(app) {
     }
 
     fun timerAdd(minutes: Int) {
-        val t = _store.value.tracker.timer ?: return
+        val t = currentTimer() ?: return
         val base = if (t.targetMin == 0) (t.elapsedMs() / 60_000L).toInt() else t.targetMin
         val n = t.copy(targetMin = (base + minutes).coerceAtLeast(1))
         update { s -> s.copy(tracker = s.tracker.copy(timer = n)) }
@@ -295,7 +309,7 @@ class AppVm(app: Application) : AndroidViewModel(app) {
     /** −N (Sobran Ultra · мой only): with a target, lowers it (never below the time already done + 1 min);
      *  with no target, takes N minutes off the time counted so far. */
     fun timerTake(minutes: Int) {
-        val t = _store.value.tracker.timer ?: return
+        val t = currentTimer() ?: return
         val now = System.currentTimeMillis()
         val n = if (t.targetMin > 0) {
             val done = (t.elapsedMs(now) / 60_000L).toInt()
@@ -312,7 +326,7 @@ class AppVm(app: Application) : AndroidViewModel(app) {
     /** ± any minutes (Sobran Ultra · мой). With a target: moves the time set for the session (never below what's
      *  already done + 1 min). Without one: moves the time counted so far (never below zero). */
     fun timerShift(minutes: Int) {
-        val t = _store.value.tracker.timer ?: return
+        val t = currentTimer() ?: return
         val now = System.currentTimeMillis()
         val n = if (t.targetMin > 0) {
             val done = (t.elapsedMs(now) / 60_000L).toInt()
@@ -328,7 +342,7 @@ class AppVm(app: Application) : AndroidViewModel(app) {
 
     /** Exactly [minutes] left on the running timer. */
     fun timerSetLeft(minutes: Int) {
-        val t = _store.value.tracker.timer ?: return
+        val t = currentTimer() ?: return
         val now = System.currentTimeMillis()
         val elapsedMs = t.elapsedMs(now)
         // keep the seconds: target becomes "time done so far + minutes", in whole minutes, by moving the clock
@@ -340,7 +354,7 @@ class AppVm(app: Application) : AndroidViewModel(app) {
 
     /** Exactly [minutes] counted on the running timer. */
     fun timerSetDone(minutes: Int) {
-        val t = _store.value.tracker.timer ?: return
+        val t = currentTimer() ?: return
         val now = System.currentTimeMillis()
         val live = t.startedAt?.let { now - it } ?: 0L
         val m = minutes.coerceAtLeast(0)
@@ -369,7 +383,7 @@ class AppVm(app: Application) : AndroidViewModel(app) {
 
     /** Sets the target before or while timing (presets). */
     fun timerSetTarget(minutes: Int) {
-        val t = _store.value.tracker.timer ?: return
+        val t = currentTimer() ?: return
         val n = t.copy(targetMin = minutes.coerceAtLeast(0))
         update { s -> s.copy(tracker = s.tracker.copy(timer = n)) }
         afterChange(n)
@@ -377,7 +391,7 @@ class AppVm(app: Application) : AndroidViewModel(app) {
 
     /** Stops and saves: logs the session, adds the minutes, ticks the task once its time is reached. */
     fun timerStop(at: Long? = null): Int {
-        val t = _store.value.tracker.timer ?: return 0
+        val t = currentTimer() ?: return 0
         val now = at ?: System.currentTimeMillis()
         var ms = t.elapsedMs(now)
         if (t.targetMin > 0) ms = ms.coerceAtMost(t.targetMin * 60_000L)
