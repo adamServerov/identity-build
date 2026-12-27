@@ -1,0 +1,32 @@
+name: Sobran desktop Phase 1 verification
+on:
+  push:
+    branches:
+      - sobran-phase1-cleanup
+  workflow_dispatch:
+jobs:
+  verify:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: desktop/package.json
+      - name: Prepare desktop page
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force page | Out-Null
+          Copy-Item ../sobran/src/main/assets/pc/index.html page/index.html
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Compile graph bundle
+        run: npm run build:graph
+      - name: Run desktop smoke tests
+        run: node test.js
+      - name: Package Windows builds
+        run: npm run dist
