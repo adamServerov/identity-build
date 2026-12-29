@@ -3,6 +3,7 @@ package app.sobran.ui
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
@@ -49,7 +50,7 @@ fun PrivacyScreen() {
         if (BuildConfig.PRIVACY_URL.isNotBlank()) item {
             OutlinedButton(onClick = {
                 try { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(BuildConfig.PRIVACY_URL))) }
-                catch (_: ActivityNotFoundException) { toast(ctx, L("Нет браузера", "No browser found")) }
+                catch (_: ActivityNotFoundException) { Toast.makeText(ctx, L("Нет браузера", "No browser found"), Toast.LENGTH_SHORT).show() }
             }) { Text(L("Полная политика на сайте", "Full policy on the website")) }
         }
     }
