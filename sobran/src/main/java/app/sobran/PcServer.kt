@@ -259,6 +259,7 @@ class WebServer(private val app: Application, port: Int, private val onSeen: () 
     }
 
     private fun state(): StateOut {
+        Hub.newDay()
         val store = Hub.state.value
         val version = Hub.version
         val eng = Engine(store)

@@ -10,16 +10,16 @@ const PIN = process.env.PIN, ADDR = process.env.ADDR || '';
 const fails = [];
 const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails.push(m); };
 async function shot(win, name) {
-  try { const b = await win.screenshot({ type: 'jpeg', quality: 55 }); console.log('SHOT ' + name + ' ' + b.toString('base64')); } catch (e) { console.log('shot failed ' + e.message); }
+  try { const b = await win.screenshot({ type: 'jpeg', quality: 55 }); if (process.env.SHOTS) require('fs').writeFileSync(path.join(process.env.SHOTS, name + '.jpg'), b); else console.log('SHOT ' + name + ' ' + b.toString('base64')); } catch (e) { console.log('shot failed ' + e.message); }
 }
 
 (async () => {
   const opts = process.env.EXE
     ? { executablePath: process.env.EXE, args: [] }
-    : { args: [...(process.platform === 'linux' ? ['--no-sandbox'] : []), path.join(__dirname)] };
+    : { executablePath: require('electron'), args: [...(process.platform === 'linux' ? ['--no-sandbox'] : []), path.join(__dirname)] };
   const app = await electron.launch({ ...opts, timeout: 60000 });
   const win = await app.firstWindow();
-  win.on('pageerror', e => { console.log('PAGEERROR ' + e.message); if (!/e\.timer is not a function/.test(e.message)) fails.push('page error: ' + e.message); });
+  win.on('pageerror', e => { console.log('PAGEERROR ' + e.message); fails.push('page error: ' + e.message); });
   win.on('console', m => { if (m.type() === 'error') console.log('CONSOLE ' + m.text()); });
   await win.waitForSelector('#login:not(.hidden)', { timeout: 20000 });
   ok(await win.evaluate(() => !!window.desk), 'runs as the Windows app (desk bridge present)');
@@ -114,24 +114,14 @@ async function shot(win, name) {
     ok(st3.store.records.some(r => r.title === 'Офлайн запись'), 'the offline record reached the phone after reconnecting');
   }
 
-  // the Graph tab mounts the clean Obsidian canvas and its force layout
-  await win.click('nav >> text=Граф');
-  await win.waitForSelector('#obsidian-graph-root canvas', { timeout: 10000 });
-  await win.waitForTimeout(1000);
-  const graphSeparated = await win.evaluate(() => {
-    const root = document.querySelector('#obsidian-graph-root');
-    const view = root && root.__obsidianGraph;
-    const nodes = view && view.visibleNodes ? view.visibleNodes : [];
-    if (nodes.length < 2) return true;
-    return new Set(nodes.map(node => Math.round(node.x) + ':' + Math.round(node.y))).size > 1;
-  });
-  ok(graphSeparated, 'Obsidian graph nodes have separated positions');
-  await shot(win, 'graph');
-  ok(true, 'Obsidian canvas graph workspace works');
+  const vault = process.env.SOBRAN_VAULT;
+  if (vault) await require('./e2e-brain')({ win, ok, shot, vault });
   await win.click('nav >> text=Статистика'); await win.waitForTimeout(800);
-  ok((await win.innerText('main')).includes('Траектория'), 'stats tab shows Trajectory');
+  ok((await win.innerText('main')).includes('Траектория') && (await win.innerText('main')).includes('Какие привычки держатся'), 'stats tab shows the scorecard and Trajectory');
     // restart the app: pairing and data must survive
-  await app.evaluate(({ app }) => app.exit(0)).catch(() => {});
+  if (vault) { await win.click('nav >> text=Второй мозг'); await win.click('.cm-content'); await win.keyboard.press('Control+End'); await win.keyboard.type(' LAST WORDS'); }
+  await Promise.all([app.waitForEvent('close', { timeout: 15000 }).catch(() => ok(false, 'the window closes')), app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].close(); }).catch(() => {})]);
+  if (vault) ok(/LAST WORDS/.test(require('fs').readFileSync(path.join(vault, 'Marketplace.md'), 'utf8')), 'words typed right before closing are not lost');
   const app2 = await electron.launch({ ...opts, timeout: 60000 });
   const win2 = await app2.firstWindow();
   await win2.waitForSelector('#app:not(.hidden)', { timeout: 30000 });

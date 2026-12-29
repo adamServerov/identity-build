@@ -1,7 +1,7 @@
 {
   "name": "sobran-desktop",
   "productName": "Sobran",
-  "version": "1.3.0",
+  "version": "2.0.0",
   "description": "Sobran for Windows: the big-screen view of the Sobran phone app",
   "main": "main.js",
   "author": "adamServerov",
@@ -9,11 +9,25 @@
   "private": true,
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win nsis --x64 --publish never"
+    "build:page": "esbuild src/brain.js --bundle --format=iife --target=chrome130 --minify-syntax --minify-whitespace --legal-comments=none --outfile=page/brain.js",
+    "test": "node test.js && node test-vault.js && node test-brain.mjs",
+    "dist": "npm run build:page && electron-builder --win portable nsis --x64 --publish never"
   },
   "devDependencies": {
+    "@codemirror/autocomplete": "^6.20.4",
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-markdown": "^6.5.3",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/search": "^6.7.3",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.5",
+    "@lezer/highlight": "^1.2.5",
+    "d3-force": "^3.0.1",
+    "dompurify": "^3.5.2",
     "electron": "42.11.18",
-    "electron-builder": "^25.1.8"
+    "electron-builder": "^25.1.8",
+    "esbuild": "^0.28.2",
+    "marked": "^18.4.5"
   },
   "build": {
     "appId": "app.sobran.desktop",
@@ -22,6 +36,7 @@
       "main.js",
       "preload.js",
       "scan.js",
+      "vault.js",
       "page/**",
       "build/icon.png"
     ],
@@ -37,12 +52,12 @@
     "nsis": {
       "oneClick": false,
       "perMachine": false,
-      "artifactName": "Sobran-Personal-Setup.exe",
+      "artifactName": "Sobran-PC-Setup.exe",
       "createDesktopShortcut": true,
       "shortcutName": "Sobran"
     },
     "portable": {
-      "artifactName": "Sobran-Portable.${ext}"
+      "artifactName": "Sobran-PC.exe"
     },
     "electronLanguages": [
       "en-US",

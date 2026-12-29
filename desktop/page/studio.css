@@ -1,0 +1,19 @@
+/* Work rhythm: the weekly statistics */
+.kbhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.weekbox{min-width:0;overflow-wrap:anywhere;border:1px solid var(--line);border-radius:18px;background:var(--panel)}
+.weekbox h2{margin:6px 0 18px;font-size:23px;letter-spacing:-.6px}
+.weekbox small{color:var(--muted);font-size:12px}
+.weekbox{margin:0 0 18px;padding:24px}
+.weekbox .kbhead{justify-content:space-between}
+.numbers,.charts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.numbers>div,.charts aside{background:var(--bg);border-radius:14px;padding:16px}
+.numbers strong{font-size:26px;letter-spacing:-.7px;display:block;margin:6px 0}
+.charts{grid-template-columns:2fr 1fr;margin:20px 0;gap:28px}
+.charts b{margin-right:auto}.charts circle{cursor:pointer}
+.charts aside h2{margin:22px 0 14px}
+.splitbar{height:9px;border-radius:6px;background:#9384ed;overflow:hidden}
+.splitbar i{display:block;height:100%;background:#16b49b}
+.heat{display:flex;gap:4px;overflow:auto;padding:6px 0}
+.heat button{display:block;width:15px;height:15px;border-radius:4px;border:0;margin:4px 0;cursor:pointer}
+.weekbox summary{cursor:pointer;font-weight:600;padding:16px 0 0}
+@media(max-width:940px){.numbers{grid-template-columns:1fr 1fr}.charts{grid-template-columns:1fr}}

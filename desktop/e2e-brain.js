@@ -1,0 +1,58 @@
+'use strict';
+// The second brain inside the real app: files on disk, links, renames, live phone data, the map.
+const fs = require('fs'), path = require('path');
+module.exports = async ({ win, ok, shot, vault }) => {
+  const file = f => path.join(vault, f), read = f => fs.readFileSync(file(f), 'utf8');
+  const wait = async (fn, m) => { for (let i = 0; i < 80; i++) { try { if (await fn()) return ok(true, m); } catch (e) { /* not yet */ } await win.waitForTimeout(100); } ok(false, m); };
+  const day = await win.evaluate(() => C.today), at = n => win.evaluate(([d, k]) => addDays(d, k), [day, n]);
+  const start = await at(-3), end = await at(4), red = await at(-2);
+  await win.evaluate(async ([s, e, r]) => {
+    await op({ op: 'saveMission', value: { id: 'dust', name: 'Operation Dust', motto: '', start: s, end: e, objectives: [{ id: 'g1', text: 'Publish Sobran', done: true }, { id: 'g2', text: 'Interview sellers', done: false }], notes: 'About the Marketplace idea' } });
+    await op({ op: 'savePlace', value: { id: 'box', parentId: null, kind: 'BOX', code: '3', name: 'Коробка документов', notes: '' } });
+    await op({ op: 'saveRec', value: { ...S.records[0], id: 'pass', title: 'Паспорт', placeId: 'box', links: [], files: [], notes: '' } });
+    await op({ op: 'saveDay', value: { date: r, type: 'NORMAL', marks: { h1: 'DONE' }, importedColour: 'RED', focusMin: 45, note: '' } });
+  }, [start, end, red]);
+  await win.click('nav >> text=Второй мозг'); await win.waitForSelector('.brain .tr');
+  await wait(async () => (await win.innerText('#btree')).includes('Operation Dust'), 'explorer lists operations from the phone');
+  await win.click('.bhead [data-act=new]'); await win.waitForSelector('#btitle');
+  await win.fill('#btitle', 'Marketplace'); await win.press('#btitle', 'Enter');
+  await wait(() => fs.existsSync(file('Marketplace.md')), 'a new note is a real .md file');
+  await win.click('.cm-content'); await win.keyboard.type('Grew out of [[dust');
+  await win.waitForSelector('.cm-tooltip-autocomplete li'); await shot(win, 'autocomplete');
+  ok((await win.innerText('.cm-tooltip-autocomplete li >> nth=0')).includes('Operation Dust'), '[[ suggests the operation');
+  await win.waitForTimeout(200); await win.keyboard.press('Enter');
+  await win.keyboard.type(' kept in [[Паспор'); await win.waitForSelector('.cm-tooltip-autocomplete li'); await win.waitForTimeout(200); await win.keyboard.press('Enter');
+  await win.keyboard.type(' next: [[Pilot plan]] #biz '); await win.keyboard.press('Escape');
+  await wait(() => read('Marketplace.md').trim() === 'Grew out of [[Operation Dust]] kept in [[Паспорт]] next: [[Pilot plan]] #biz', 'typed links save themselves to disk');
+  console.log('  file: ' + JSON.stringify(read('Marketplace.md')));
+  await wait(() => win.evaluate(() => !!Brain.ui.ix.nodes.get('g:pilot plan')), 'a link to a missing note is a ghost node');
+  ok(await win.evaluate(() => Brain.ui.ix.nodes.get('r:pass').out.has('p:box')), 'archive item is linked to its box');
+  await win.click('.cm-wiki.cm-ghost'); await wait(() => fs.existsSync(file('Pilot plan.md')), 'clicking a ghost link creates the note');
+  await wait(async () => await win.inputValue('#btitle') === 'Pilot plan', 'and opens it');
+  ok((await win.innerText('#bright')).includes('Marketplace'), 'backlinks show where it is mentioned');
+  await win.fill('#btitle', 'Pilot'); await win.press('#btitle', 'Enter');
+  await wait(() => read('Marketplace.md').includes('[[Pilot]]') && !fs.existsSync(file('Pilot plan.md')), 'renaming a note rewrites the links to it');
+  await win.click('#btree [data-open="m:dust"]'); await win.waitForSelector('.ent .goals'); await shot(win, 'operation');
+  await win.click('.ent .goal:nth-child(2) input'); await win.waitForFunction(() => S.missions[0].objectives[1].done);
+  await wait(async () => (await win.innerText('.ent .nums')).includes('100%'), 'ticking an objective updates the live card');
+  await win.click('.cm-content'); await win.keyboard.type('War diary'); await wait(() => /^---\nsobran: m:dust\n---\nWar diary$/.test(read('Sobran/Operation Dust.md')), 'an operation has its own page, tied to it by id');
+  await win.evaluate(() => Brain.open('n:Marketplace.md')); await win.waitForSelector('[data-link]');
+  await win.click('[data-link]'); await wait(() => win.evaluate(() => S.missions[0].notes === 'About the [[Marketplace]] idea'), '"Link" turns a plain mention on the phone into a link');
+  await win.evaluate(() => saveMission('dust', { name: 'Operation Dust II' }));
+  await wait(() => read('Marketplace.md').includes('[[Operation Dust II]]'), 'renaming an operation updates notes');
+  fs.writeFileSync(file('Outside.md'), 'Written in another editor, see [[Marketplace]]');
+  await wait(async () => (await win.innerText('#btree')).includes('Outside'), 'a file added by another program appears');
+  await win.click('.cm-content'); await win.keyboard.press('Control+End'); await win.keyboard.type('\n- [ ] call'); await win.keyboard.press('Control+e'); await win.waitForSelector('#bread li input'); await win.click('#bread li input');
+  await wait(() => read('Marketplace.md').includes('- [x] call'), 'a checkbox in reading view is written back');
+  await win.evaluate(() => { const f = Brain.ui.files; window.xss = 0; }); // notes are text, never code
+  fs.writeFileSync(file('Evil.md'), '<img src=x onerror="window.xss=1"><script>window.xss=1</script> [x](javascript:window.xss=1)');
+  await wait(() => win.evaluate(() => Brain.ui.files.has('Evil.md')), 'reads a note with HTML in it'); await win.evaluate(() => Brain.open('n:Evil.md')); await win.waitForTimeout(400);
+  ok(await win.evaluate(() => window.xss === 0 && !document.querySelector('#bread [onerror],#bread script,#bread a[href^="javascript"]')), 'HTML inside a note cannot run code');
+  await win.evaluate(() => Brain.open('n:Marketplace.md')); await win.keyboard.press('Control+e'); await win.waitForSelector('.cm-content');
+  await win.click('.btabs [data-act=map]'); await win.waitForSelector('.bmap canvas'); await win.waitForTimeout(3500); await shot(win, 'map');
+  const g = await win.evaluate(() => { const v = Brain.ui.global, a = [...v.at.values()]; return { n: a.length, apart: new Set(a.map(i => Math.round(i.x) + ':' + Math.round(i.y))).size, kinds: [...new Set(v.links.map(l => l.kind))], op: a.some(i => i.n.type === 'op'), red: a.some(i => i.n.type === 'day' && i.n.colour === 'RED') }; });
+  ok(g.n > 8 && g.apart === g.n && g.op && g.red, 'the map has separate live nodes: ' + JSON.stringify(g));
+  const spot = await win.evaluate(() => { const v = Brain.ui.global, i = v.at.get('n:Marketplace.md'), b = v.cv.getBoundingClientRect(); return [b.left + i.x * v.k + v.x + v.w / 2, b.top + i.y * v.k + v.y + v.h / 2]; });
+  await win.mouse.move(...spot); await win.waitForTimeout(900); ok(await win.isVisible('#gtipb') && await win.evaluate(() => Brain.ui.global.fade > .9), 'hovering lights up the neighbourhood'); await shot(win, 'hover');
+  await win.mouse.click(...spot); await win.waitForSelector('#btitle'); ok(await win.inputValue('#btitle') === 'Marketplace', 'clicking a node opens it in the editor');
+};

@@ -40,7 +40,27 @@ object Hub {
             val fixed = app.sobran.data.LangSwap.apply(loaded, app.sobran.data.I18n.en)
             state = MutableStateFlow(fixed)
             if (fixed != loaded) repoRef.save(fixed)
-            if (app.sobran.data.personalUltra) expireTimer(System.currentTimeMillis())
+            if (app.sobran.data.personalUltra) { expireTimer(System.currentTimeMillis()); watchMidnight() }
+        }
+    }
+
+    /** The current date; screens watch it so that a phone left open turns the page at midnight. */
+    val today = MutableStateFlow(java.time.LocalDate.now().toString())
+
+    /** A new day starts with empty timers, also when the app stays open over midnight. */
+    fun newDay() {
+        today.value = java.time.LocalDate.now().toString()
+        if (app.sobran.data.personalUltra) expireTimer(System.currentTimeMillis())
+    }
+
+    private fun watchMidnight() {
+        scope.launch {
+            while (true) {
+                val now = java.time.ZonedDateTime.now()
+                val left = java.time.Duration.between(now, now.toLocalDate().plusDays(1).atStartOfDay(now.zone)).toMillis()
+                delay((left + 200).coerceIn(200, 10 * 60_000L)) // short steps: the clock of delay() stands still while the phone sleeps
+                newDay()
+            }
         }
     }
 

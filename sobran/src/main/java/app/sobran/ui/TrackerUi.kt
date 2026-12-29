@@ -54,6 +54,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.window.Dialog
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -81,6 +82,11 @@ import app.sobran.data.Day
 import app.sobran.data.DayResult
 import app.sobran.data.DayType
 import app.sobran.data.Engine
+import app.sobran.data.HabitLine
+import app.sobran.data.outlook
+import app.sobran.data.reviewText
+import app.sobran.data.scorecard
+import app.sobran.data.describe
 import app.sobran.data.weekLog
 import app.sobran.data.Habit
 import app.sobran.data.HabitType
@@ -210,7 +216,8 @@ fun StatusPill(r: DayResult) {
 
 @Composable
 fun TodayScreen(vm: AppVm, store: Store, open: (Route) -> Unit) {
-    val today = LocalDate.now()
+    val date by app.sobran.Hub.today.collectAsState()
+    val today = LocalDate.parse(date)
     val eng = Engine(store, today)
     val r = eng.result(today)
     val day = eng.day(today) ?: Day(today.toString())
@@ -263,6 +270,7 @@ fun TodayScreen(vm: AppVm, store: Store, open: (Route) -> Unit) {
                 Text(L("Моя статистика  ·  7 дней", "My stats  ·  7 days"))
             }
         }
+        if (personalUltra && mission != null) item { OutlookCard(eng, mission) { open(Route.MissionR(mission.id)) } }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Tile(L("Серия", "Streak"), "${eng.streak()}", Modifier.weight(1f).clickable { open(Route.Stats) }, L("дней · цель ${t.streakGoal}", "days · goal ${t.streakGoal}"), streakColour())
@@ -861,7 +869,8 @@ fun MissionsScreen(vm: AppVm, store: Store, open: (Route) -> Unit) {
 @Composable
 fun MissionScreen(vm: AppVm, store: Store, id: String, back: () -> Unit) {
     val m = store.missions.firstOrNull { it.id == id } ?: return
-    val st = Engine(store).missionStats(m)
+    val eng = Engine(store)
+    val st = eng.missionStats(m)
     var confirm by remember { mutableStateOf(false) }
     fun save(x: Mission) = vm.saveMission(x)
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -878,6 +887,7 @@ fun MissionScreen(vm: AppVm, store: Store, id: String, back: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall,
             )
         }
+        if (personalUltra) item { OutlookCard(eng, m) {} }
         item { TextIn(L("Название", "Name"), m.name, { save(m.copy(name = it)) }) }
         item { TextIn(L("Девиз", "Motto"), m.motto, { save(m.copy(motto = it)) }) }
         item { DateIn(L("Первый день", "First day"), m.start, { v -> v?.let { save(m.copy(start = it)) } }, clearable = false) }
@@ -909,6 +919,11 @@ fun MissionScreen(vm: AppVm, store: Store, id: String, back: () -> Unit) {
             }
         }
         item { TextIn(L("Заметки", "Notes"), m.notes, { save(m.copy(notes = it)) }, singleLine = false) }
+        if (personalUltra && st.result in listOf(MissionResult.WON, MissionResult.LOST, MissionResult.UNFINISHED, MissionResult.NO_GOALS)) item {
+            FilledTonalButton(onClick = { save(m.copy(notes = listOf(m.notes.trim(), eng.reviewText(m)).filter { it.isNotEmpty() }.joinToString("\n\n"))) }) {
+                Text(L("Добавить разбор (OODA)", "Add a review (OODA)"))
+            }
+        }
         item { OutlinedButton(onClick = { confirm = true }) { Text(L("Удалить миссию", "Delete mission")) } }
     }
     if (confirm) {
@@ -984,6 +999,7 @@ fun StatsScreen(store: Store, open: (Route) -> Unit = {}) {
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (app.sobran.data.personalUltra) item { CurrentStats(eng, open) }
         if (personalUltra) item { WorkInsights(eng, open) }
+        if (personalUltra) item { ScorecardCard(eng) }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Tile(L("Серия", "Streak"), "${eng.streak()}", Modifier.weight(1f), L("сейчас", "now"), Palette.lime)
@@ -1025,7 +1041,7 @@ fun StatsScreen(store: Store, open: (Route) -> Unit = {}) {
 
 @Composable
 private fun KeyValue(k: String, v: String) {
-    Row(Modifier.fillMaxWidth()) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(k, modifier = Modifier.weight(1f))
         Text(v, fontWeight = FontWeight.SemiBold)
     }
@@ -1433,5 +1449,58 @@ private fun WorkInsights(eng:Engine, open:(Route)->Unit) {
                 Text(L("Дата — выбрать неделю. Цвет — открыть день. Бизнес входит в общий фокус, остальное — код. Прогноз по текущему плану без перерывов.","Tap a date to select a week or a color to open a day. Business is part of total focus, the rest counts as code. Forecast assumes no breaks."),fontSize=12.sp)
             }
         }
+    }
+}
+
+/** What it still takes to win the running operation. */
+@Composable
+private fun OutlookCard(eng: Engine, m: Mission, onClick: () -> Unit) {
+    val o = eng.outlook(m) ?: return
+    val tint = if (o.lost) Palette.red else if (o.won) Palette.green else if (o.tight || o.total == 0) Palette.orange else Palette.violet
+    Card(Modifier.fillMaxWidth().clickable(onClick = onClick), shape = RoundedCornerShape(22.dp)) {
+        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.size(10.dp).clip(CircleShape).background(tint))
+            Text(o.describe(), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
+/** The Scorecard sheet of the spreadsheet: which habits hold, which slip, and what costs the most red days. */
+@Composable
+private fun ScorecardCard(eng: Engine) {
+    val s = remember(eng.store, eng.today) { eng.scorecard() } ?: return
+    val fmt = DateTimeFormatter.ofPattern("dd.MM.yy")
+    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(L("Какие привычки держатся", "Which habits are holding"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(L("7 дней по ${s.last.format(fmt)} · неделя до этого · все дни", "7 days to ${s.last.format(fmt)} · the week before · all days"), style = MaterialTheme.typography.bodySmall)
+            s.lines.forEach { HabitScore(it) }
+            HorizontalDivider()
+            s.weakest?.let { KeyValue(L("Самое слабое место", "Weakest right now"), "${it.habit.name} · ${pct(it.last7)}") }
+            s.costliest?.let { (h, n) -> KeyValue(L("Чаще всего красит дни в красный", "Costs the most red days"), "${h.name} · $n/${s.reds}") }
+            KeyValue(L("Дней с последнего красного", "Days since the last red"), s.sinceRed?.toString() ?: "—")
+            s.rest.forEach { (h, n) -> KeyValue(L("Отдых: ", "Rest: ") + h.name, "$n / ${eng.t.restCap}") }
+            KeyValue(L("Синие дни, где работы меньше 20 мин", "Blue days under 20 min of work"), "${s.blueUnderFloor}")
+        }
+    }
+}
+
+@Composable
+private fun HabitScore(x: HabitLine) {
+    val (word, tint) = when (x.level) {
+        2 -> L("держится", "holding") to Palette.green
+        1 -> L("проседает", "slipping") to Palette.orange
+        0 -> L("не происходит", "not happening") to Palette.red
+        else -> "—" to Palette.grey
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Row {
+            Text(x.habit.name, Modifier.weight(1f), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("${pct(x.last7)} · ${pct(x.prev7)} · ${pct(x.all)}", fontWeight = FontWeight.SemiBold)
+        }
+        Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
+            Box(Modifier.fillMaxWidth((x.last7 ?: 0.0).toFloat()).height(6.dp).clip(RoundedCornerShape(3.dp)).background(tint))
+        }
+        Text(word + when (x.trend) { 1 -> L(", растёт", ", improving"); -1 -> L(", падает", ", getting worse"); else -> "" }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

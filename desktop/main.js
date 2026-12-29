@@ -1,8 +1,9 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, shell, Menu, Tray, nativeImage, Notification } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, Menu, Tray, nativeImage, Notification, dialog } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { scan } = require('./scan');
+const { Vault } = require('./vault');
 
 if (!app.requestSingleInstanceLock()) { app.quit(); return; }
 app.setAppUserModelId('app.sobran.desktop'); // needed for Windows notifications
@@ -88,7 +89,14 @@ function create(hidden) {
       settings.trayHintShown = true; saveSettings();
     }
   });
-  win.on('closed', () => { win = null; });
+  let flushed = false;
+  win.on('close', e => {
+    if (e.defaultPrevented || flushed) return;
+    e.preventDefault(); flushed = true;
+    const target = win, done = () => { if (!target.isDestroyed()) target.destroy(); };
+    Promise.race([target.webContents.executeJavaScript('window.Brain?Brain.flush():0').catch(() => {}), new Promise(r => setTimeout(r, 2500))]).then(done);
+  });
+  win.on('closed', () => { win = null; if (quitting || !settings.closeToTray) app.quit(); });
 }
 
 function createTray() {
@@ -130,8 +138,42 @@ ipcMain.handle('openFile', async (_e, name, bytes) => {
   return err || '';
 });
 
+// ---- the notes vault: ordinary .md files in a folder the user can open with any editor ----
+let vault = null;
+function openVault(dir) {
+  if (vault) vault.close();
+  vault = new Vault(dir, {
+    backups: path.join(app.getPath('userData'), 'vault-backups'),
+    trash: f => shell.trashItem(f),
+    onChange: () => { if (win && !win.isDestroyed()) win.webContents.send('vault:changed'); },
+  });
+  return vault;
+}
+function theVault() {
+  return vault || openVault(process.env.SOBRAN_VAULT || settings.vaultDir || path.join(app.getPath('documents'), 'Sobran Vault'));
+}
+const call = (name, fn) => ipcMain.handle('vault:' + name, async (_e, ...a) => {
+  try { return { ok: true, value: await fn(theVault(), ...a) }; }
+  catch (e) { return { ok: false, error: e.code || e.message || 'error' }; }
+});
+call('load', v => v.load());
+call('write', (v, p, text) => v.write(p, text));
+call('writeMany', (v, list) => v.writeMany(list));
+call('rename', (v, a, b) => v.rename(a, b));
+call('remove', (v, p) => v.remove(p));
+call('mkdir', (v, p) => v.mkdir(p));
+call('attach', (v, name, bytes) => v.attach(name, Buffer.from(bytes)));
+call('bytes', (v, p) => v.bytes(p));
+call('reveal', (v, p) => shell.openPath(p ? v.resolve(p) : v.dir));
+call('choose', async () => {
+  const r = await dialog.showOpenDialog(win, { properties: ['openDirectory', 'createDirectory'], defaultPath: theVault().dir });
+  if (r.canceled || !r.filePaths[0]) return null;
+  settings.vaultDir = r.filePaths[0]; saveSettings();
+  return openVault(settings.vaultDir).dir;
+});
+
 app.on('second-instance', showWin);
-app.on('before-quit', () => { quitting = true; });
+app.on('before-quit', () => { quitting = true; if (vault) vault.close(); });
 app.whenReady().then(() => {
   loadSettings();
   applyLogin();

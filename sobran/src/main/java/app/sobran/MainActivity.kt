@@ -19,6 +19,12 @@ class MainActivity : FragmentActivity() {
     private var stoppedAt = 0L
     private fun lockOn() = BuildConfig.ULTRA && vm.store.value.settings.lockOn
 
+    override fun onResume() {
+        super.onResume()
+        Hub.init(this)
+        Hub.newDay()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
