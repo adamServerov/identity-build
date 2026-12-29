@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 
 package app.sobran.ui
+import app.sobran.data.freeMinutes
 
 import app.sobran.data.L
 
@@ -441,7 +442,7 @@ fun TimerScreen(vm: AppVm, store: Store, habitId: String) {
 
     val today = java.time.LocalDate.now().toString()
     val day = store.days.firstOrNull { it.date == today } ?: Day(today)
-    val doneMin = if (h != null) day.taskMin[h.id] ?: 0 else day.focusMin
+    val doneMin = if (h != null) day.taskMin[h.id] ?: 0 else if (app.sobran.data.personalUltra) day.freeMinutes(store.habits) else day.focusMin
     val sessions = day.sessions.filter { it.habitId == hid }.sortedByDescending { it.start }
     val lab = app.sobran.data.Lab.on
     val planMin = h?.minutes ?: store.tracker.focusPlanMin
@@ -531,7 +532,7 @@ fun TimerScreen(vm: AppVm, store: Store, habitId: String) {
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TextButton(onClick = { adjusting = true }) { Text(L("Своё время…", "Custom…")) }
-                        TextButton(onClick = { vm.timerCancel() }) { Text(L("Сбросить", "Discard")) }
+                        TextButton(onClick = { vm.discardToday(hid) }) { Text(L("Сбросить", "Discard")) }
                     }
                     Text(
                         if ((t?.targetMin ?: 0) > 0) L("Кнопки меняют отведённое время. Нажмите на круг, чтобы ввести точное.", "Buttons change the time set. Tap the ring to enter an exact value.")
@@ -549,7 +550,7 @@ fun TimerScreen(vm: AppVm, store: Store, habitId: String) {
                     OutlinedButton(onClick = { vm.timerAdd(1) }, contentPadding = pad) { Text("+1") }
                     OutlinedButton(onClick = { vm.timerAdd(5) }, contentPadding = pad) { Text("+5") }
                     OutlinedButton(onClick = { vm.timerAdd(10) }, contentPadding = pad) { Text("+10") }
-                    TextButton(onClick = { vm.timerCancel() }) { Text(L("Сбросить", "Discard")) }
+                    TextButton(onClick = { vm.discardToday(hid) }) { Text(L("Сбросить", "Discard")) }
                 }
             }
         } else {

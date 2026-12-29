@@ -3,6 +3,7 @@ package app.sobran
 import android.content.Context
 import app.sobran.data.Repo
 import app.sobran.data.Store
+import app.sobran.data.belongsTo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -39,6 +40,16 @@ object Hub {
             val fixed = app.sobran.data.LangSwap.apply(loaded, app.sobran.data.I18n.en)
             state = MutableStateFlow(fixed)
             if (fixed != loaded) repoRef.save(fixed)
+            if (app.sobran.data.personalUltra) expireTimer(System.currentTimeMillis())
+        }
+    }
+
+    fun expireTimer(now: Long) {
+        synchronized(lock) {
+            val t = state.value.tracker.timer ?: return
+            if (t.belongsTo(now)) return
+            update { it.copy(tracker = it.tracker.copy(timer = null)) }
+            appCtx?.let { TimerNotice.clear(it); TaskAlarm.cancel(it) }
         }
     }
 

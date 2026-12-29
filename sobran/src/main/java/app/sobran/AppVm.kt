@@ -10,6 +10,10 @@ import app.sobran.data.Habit
 import app.sobran.data.Kind
 import app.sobran.data.Mission
 import app.sobran.data.RunningTimer
+import app.sobran.data.belongsTo
+import app.sobran.data.discardMinutes
+import app.sobran.data.freeMinutes
+import app.sobran.data.personalUltra
 import app.sobran.data.Mark
 import app.sobran.data.TrackerSettings
 import app.sobran.data.Logic
@@ -243,6 +247,7 @@ class AppVm(app: Application) : AndroidViewModel(app) {
     /** Starts a timer for a task (or free focus when [habitId] is null). Another running timer is saved first. */
     /** [at]: when it happened (the computer sends its own time when it replays actions made offline). */
     fun timerStart(habitId: String?, targetMin: Int? = null, at: Long? = null) {
+        if (personalUltra) Hub.expireTimer(at ?: ms())
         val cur = _store.value.tracker.timer
         if (cur != null && cur.habitId != habitId) timerStop(at)
         if (cur != null && cur.habitId == habitId) { if (!cur.running) timerResume(at); return }
@@ -340,7 +345,8 @@ class AppVm(app: Application) : AndroidViewModel(app) {
         val h = habit(habitId)
         var nd = d
         if (h == null) {
-            val v = (exact ?: (d.focusMin + delta)).coerceAtLeast(0)
+            val protected = if (personalUltra) d.focusMin - d.freeMinutes(_store.value.habits) else 0
+            val v = (exact?.plus(protected) ?: (d.focusMin + delta)).coerceAtLeast(protected)
             nd = nd.copy(focusMin = v)
         } else {
             val have = d.taskMin[h.id] ?: 0
@@ -364,6 +370,7 @@ class AppVm(app: Application) : AndroidViewModel(app) {
     fun timerStop(at: Long? = null): Int {
         val t = _store.value.tracker.timer ?: return 0
         val now = at ?: System.currentTimeMillis()
+        if (personalUltra && !t.belongsTo(now)) { timerCancel(); return 0 }
         var ms = t.elapsedMs(now)
         if (t.targetMin > 0) ms = ms.coerceAtMost(t.targetMin * 60_000L)
         val mins = ((ms + 30_000L) / 60_000L).toInt()
@@ -385,6 +392,19 @@ class AppVm(app: Application) : AndroidViewModel(app) {
         }
         saveDay(nd)
         return mins
+    }
+
+    fun discardToday(id: String?) {
+        if (!personalUltra) { timerCancel(); return }
+        val date = java.time.LocalDate.now().toString()
+        var cleared = false
+        update { s ->
+            val t = s.tracker.timer
+            cleared = t != null && t.habitId == id
+            s.copy(tracker = if (cleared) s.tracker.copy(timer = null) else s.tracker,
+                days = s.days.map { d -> if (d.date != date) d else d.discardMinutes(id, s.habits).copy(upd = ms(), importedColour = null) })
+        }
+        if (cleared) { TimerNotice.clear(ctx()); TaskAlarm.cancel(ctx()) }
     }
 
     fun timerCancel() {
