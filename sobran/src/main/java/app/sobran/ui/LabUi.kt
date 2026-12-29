@@ -83,22 +83,41 @@ object ScanFill {
     private fun toast(ctx: Context, s: String) = Toast.makeText(ctx, s, Toast.LENGTH_LONG).show()
 
     /** Reads [a] (just attached to the record) and fills the record's fields from what it says. */
-    fun readAndFill(vm: AppVm, context: Context, id: String, file: java.io.File, mime: String) {
+    fun readAndFill(vm: AppVm, context: Context, id: String, file: java.io.File, mime: String, passport: Boolean = false) {
         val ctx = context.applicationContext
         busy += id
         scope.launch {
             val t0 = System.currentTimeMillis()
-            val text = withContext(Dispatchers.Default) { runCatching { Ocr.recognize(ctx, file, mime, maxPages = 3) }.getOrDefault("") }
+            val text = withContext(Dispatchers.Default) { runCatching { Ocr.recognize(ctx, file, mime, maxPages = Int.MAX_VALUE, passport = passport) }.getOrDefault("") }
             busy -= id
             val cur = vm.get(id) ?: return@launch
             if (text.isBlank()) { toast(ctx, L("Текст на скане не найден", "No text found on the scan")); return@launch }
-            fill(vm, cur.copy(ocr = listOf(cur.ocr, text).filter { it.isNotBlank() }.joinToString("\n\n")), text, ctx, System.currentTimeMillis() - t0)
+            vm.save(cur.copy(ocr = listOf(cur.ocr, text).filter { it.isNotBlank() }.joinToString("\n\n")))
+            fill(vm, cur, text, ctx, System.currentTimeMillis() - t0, passport)
         }
     }
 
     /** Fills empty fields of [r] from [text] and saves. */
-    fun fill(vm: AppVm, r: Rec, text: String, ctx: Context, ms: Long? = null) {
-        val found = DocParse.parse(text)
+    fun fill(vm: AppVm, r: Rec, text: String, ctx: Context, ms: Long? = null, passport: Boolean = false) {
+        if (!app.sobran.data.personalUltra) {
+            applyScan(vm,r,ctx,ms,app.sobran.data.ScanFields.parse(text, passport = passport))
+            return
+        }
+        busy += r.id
+        scope.launch {
+            val report = try {
+                withContext(Dispatchers.Default) { app.sobran.data.DocumentReader.analyse(text,passport) }
+            } catch (e: Exception) {
+                toast(ctx,L("Не удалось разобрать текст","Could not analyse text"))
+                return@launch
+            } finally { busy -= r.id }
+            val latest = vm.get(r.id) ?: return@launch
+            applyScan(vm,latest.copy(scanType=report.fields.type, scanDescription=latest.scanDescription.ifBlank { report.description },
+                scanSources=report.sources,scanIssues=report.issues),ctx,ms,report.fields)
+        }
+    }
+
+    private fun applyScan(vm: AppVm,r: Rec,ctx: Context,ms: Long?,found: DocParse.Result) {
         val (n, keys) = DocParse.applyTo(r, found)
         vm.save(n)
         flash[r.id] = keys
@@ -114,8 +133,8 @@ object ScanFill {
         )
     }
 
-    private val FIELD_NAMES = mapOf(
-        "kind" to L("тип", "type"), "title" to L("название", "name"), "number" to L("номер", "number"),
+    val FIELD_NAMES = mapOf(
+        "holder" to L("владелец", "holder"), "kind" to L("тип", "type"), "title" to L("название", "name"), "number" to L("номер", "number"),
         "counterparty" to L("организация", "organisation"), "date" to L("дата", "date"), "dueDate" to L("срок", "valid until"),
         "amountKop" to L("сумма", "amount"), "notes" to L("заметки", "notes"),
     )
@@ -133,20 +152,24 @@ fun Hl(recId: String, key: String, content: @Composable () -> Unit) {
 /** The big button at the top of a new record: scan a document and fill the form from it. */
 @Composable
 fun ScanFillCard(vm: AppVm, r: Rec) {
+    var passport by androidx.compose.runtime.saveable.rememberSaveable(r.id) { mutableStateOf(false) }
     val ctx = LocalContext.current
     val adders = rememberAdders { a ->
         val cur = vm.get(r.id) ?: return@rememberAdders
         ScanFill.skipRead += r.id
         vm.save(cur.copy(files = cur.files + a))
-        ScanFill.readAndFill(vm, ctx, r.id, Files.file(ctx, a.path), a.mime)
+        ScanFill.readAndFill(vm, ctx, r.id, Files.file(ctx, a.path), a.mime, passport)
     }
     val busy = r.id in ScanFill.busy
     Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SwitchRow(L("Паспорт РФ", "Russian passport"), passport) { if (!busy) passport = it }
+            if (passport) Text(L("Снимите разворот целиком, включая номер сбоку и две строки внизу.",
+                "Include both pages, the side number and both lines at the bottom."), style = MaterialTheme.typography.bodySmall)
             Button(
                 onClick = adders.scan, enabled = !busy, modifier = Modifier.fillMaxWidth().height(56.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Palette.lime, contentColor = Color(0xFF14161B)),
-            ) { Text(L("📷  Сканировать и заполнить", "📷  Scan & auto-fill"), fontSize = 17.sp, fontWeight = FontWeight.Black) }
+            ) { Text(L("📷  Сканировать и заполнить", "📷  Scan & Auto-Fill"), fontSize = 17.sp, fontWeight = FontWeight.Black) }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = adders.photo, enabled = !busy) { Text(L("Фото", "Photo")) }
                 OutlinedButton(onClick = adders.file, enabled = !busy) { Text(L("Из файла", "From a file")) }
@@ -185,7 +208,7 @@ fun TextSheet(vm: AppVm, r: Rec, onClose: () -> Unit) {
                     TextButton(onClick = onClose) { Text(L("Закрыть", "Close")) }
                 }
                 Row(Modifier.padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { copy(lines.joinToString("\n"), L("Весь текст скопирован", "All text copied")) }) { Text(L("Копировать всё", "Copy all")) }
+                    Button(onClick = { copy(lines.joinToString("\n"), L("Весь текст скопирован", "All text copied")) }) { Text(L("Копировать всё", "Copy All")) }
                     FilledTonalButton(onClick = { ScanFill.fill(vm, vm.get(r.id) ?: r, r.ocr, ctx); onClose() }) { Text(L("Заполнить поля", "Fill fields")) }
                 }
                 Text(
@@ -209,6 +232,7 @@ fun TextSheet(vm: AppVm, r: Rec, onClose: () -> Unit) {
                                     menuFor = -1
                                     Toast.makeText(ctx, L("Вписано", "Done"), Toast.LENGTH_SHORT).show()
                                 })
+                                put(L("→ Владелец", "→ Holder")) { it.copy(holder = l) }
                                 put(L("→ Название", "→ Name")) { it.copy(title = l) }
                                 put(L("→ Номер", "→ Number")) { it.copy(number = l) }
                                 put(L("→ Организация / кем выдан", "→ Organisation / issued by")) { it.copy(counterparty = l) }

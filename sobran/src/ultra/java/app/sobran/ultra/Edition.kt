@@ -5,8 +5,11 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Rect
+import android.graphics.pdf.PdfRenderer
+import android.os.ParcelFileDescriptor
 import app.sobran.data.Lab
 import app.sobran.data.OcrClean
+import app.sobran.data.ScanFields
 import androidx.glance.appwidget.updateAll
 import com.googlecode.tesseract.android.TessBaseAPI
 import kotlinx.coroutines.CoroutineScope
@@ -35,8 +38,8 @@ object Ocr {
     }
 
     /** Text of an image or of a PDF's first pages; "" when nothing could be read. */
-    fun recognize(ctx: Context, f: File, mime: String, maxPages: Int = 5): String {
-        if (Lab.on) return Fine.read(ctx, f, mime, maxPages)
+    fun recognize(ctx: Context, f: File, mime: String, maxPages: Int = 5, passport: Boolean = false): String {
+        if (Lab.on) return Fine.read(ctx, f, mime, maxPages, passport)
         val pages = Pages.bitmaps(f, mime, maxPages = 5)
         if (pages.isEmpty()) return ""
         val api = TessBaseAPI()
@@ -63,40 +66,151 @@ object Ocr {
 private object Fine {
     private var api: TessBaseAPI? = null
 
-    private fun api(ctx: Context): TessBaseAPI? {
-        api?.let { return it }
+    private var quick: TessBaseAPI? = null
+    private fun api(ctx: Context, fast:Boolean=false): TessBaseAPI? {
+        (if(fast) quick else api)?.let { return it }
         val a = TessBaseAPI()
         // a separate folder, so phones that already have the fast models get the accurate ones
-        val dir = File(ctx.filesDir, "tess2").also { base ->
+        val dir = File(ctx.filesDir, if(fast) "quick1" else "tess2").also { base ->
             val td = File(base, "tessdata").apply { mkdirs() }
             for (lang in listOf("rus", "eng")) {
                 val f = File(td, "$lang.traineddata")
-                if (!f.exists() || f.length() == 0L) ctx.assets.open("tessdata/$lang.traineddata").use { i -> f.outputStream().use { i.copyTo(it) } }
+                if (!f.exists() || f.length() == 0L) ctx.assets.open((if(fast) "fast/" else "tessdata/")+"$lang.traineddata").use { i -> f.outputStream().use { i.copyTo(it) } }
             }
         }
         if (!a.init(dir.absolutePath, "rus+eng", TessBaseAPI.OEM_LSTM_ONLY)) { a.recycle(); return null }
-        api = a
+        if(fast) quick = a else api = a
         return a
     }
 
     @Synchronized
-    fun read(ctx: Context, f: File, mime: String, maxPages: Int): String {
-        val pages = Pages.bitmaps(f, mime, maxPages = maxPages, width = 1800)
-        if (pages.isEmpty()) return ""
-        val a = try { api(ctx) } catch (e: Throwable) { null } ?: return ""
-        return try {
-            pages.joinToString("\n\n") { page ->
-                val upright = upright(a, page)
-                val clean = flatten(upright)
+    fun read(ctx: Context, f: File, mime: String, maxPages: Int, passport: Boolean): String {
+        val fast = if (app.sobran.data.personalUltra && !passport) runCatching { api(ctx,true) }.getOrNull() else null
+        val output = mutableListOf<String>()
+        fun recognizePage(page: Bitmap) {
+            // Avoid orientation probes and full contrast processing for legible upright pages.
+            if (fast != null) {
+                val rows = runCatching { lines(fast,page) }.getOrDefault(emptyList())
+                val text = rows.joinToString("\n")
+                if (text.length >= 35 && fast.meanConfidence() >= 82 &&
+                    rows.count(app.sobran.data.DocumentReader::readable) >= 2 &&
+                    !ScanFields.looksRussian(text) && !text.contains("passport",true) &&
+                    rows.none { OcrClean.isMrz(it) }) {
+                    output += text
+                    return
+                }
+            }
+            val a = api(ctx) ?: return
+            val upright = upright(a, page)
+            val clean = flatten(upright)
+            try {
+                val first = lines(a, clean)
+                val raw = first.joinToString("\n")
+                val identity = passport || ScanFields.looksRussian(raw) ||
+                    listOf("ФАМИЛИЯ", "ОТЧЕСТВО", "ДАТА РОЖДЕНИЯ").count { raw.contains(it, true) } >= 2
+                val result = first.toMutableList()
+                val personal = app.sobran.data.personalUltra
+                fun quality(rows: List<String>) = rows.filter(app.sobran.data.DocumentReader::readable).sumOf { it.length }
+                if (identity || raw.length < 45 || (personal && (quality(first) < raw.length / 3 || a.meanConfidence() < 55))) {
+                    val mode = a.pageSegMode
+                    try {
+                        a.pageSegMode = 11 // PSM_SPARSE_TEXT on the original, before contrast correction
+                        a.setImage(upright)
+                        val sparse = a.utF8Text.orEmpty().lines().map(ScanFields::cleanLine)
+                        if (personal) {
+                            val alternative = OcrClean.text(sparse.joinToString("\n"))
+                            if (identity) { result.clear(); result.addAll(ScanFields.mergePasses(first,alternative)) }
+                            else if (quality(alternative) > quality(first)) {
+                                result.clear()
+                                result.addAll(alternative)
+                            }
+                        } else result += sparse.filter { it.isNotBlank() && it !in result }
+                        if (identity) {
+                            // Read the machine-readable lines separately. Ignore unchecked serials.
+                            val top = clean.height * 3 / 4
+                            val band = Bitmap.createBitmap(clean, 0, top, clean.width, clean.height - top)
+                            try {
+                                a.pageSegMode = 6
+                                a.setVariable("tessedit_char_whitelist", "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<")
+                                a.setImage(band)
+                                val mrz = a.utF8Text.orEmpty().lines().map { it.replace(" ", "") }
+                                if (app.sobran.data.DocParse.Mrz.find(mrz)?.valid == true)
+                                    result.addAll(0, mrz.filter { OcrClean.isMrz(it) && it !in result })
+                            } finally {
+                                a.setVariable("tessedit_char_whitelist", "")
+                                if (band !== clean) band.recycle()
+                            }
+                        }
+                    } finally { a.pageSegMode = mode }
+                }
+                if ((identity || ScanFields.looksRussian(result.joinToString("\n"))) &&
+                    ScanFields.passportNumber(result.joinToString("\n")) == null)
+                    runCatching { marginNumber(a, clean) }.getOrNull()?.let { result += it }
+                output += result.joinToString("\n")
+            } finally {
                 if (upright !== page) upright.recycle()
-                page.recycle()
-                val text = lines(a, clean).joinToString("\n")
                 clean.recycle()
-                text
-            }.trim()
-        } catch (e: Throwable) {
-            ""
+            }
         }
+        try {
+            // Render a single page at a time so long scans don't exhaust the phone's heap.
+            if (mime == "application/pdf" || f.extension.equals("pdf", true)) {
+                ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
+                    PdfRenderer(fd).use { pdf ->
+                        for (i in 0 until minOf(pdf.pageCount, maxPages)) {
+                            pdf.openPage(i).use { page ->
+                                val scale = minOf(1800f / page.width, 3200f / page.height)
+                                val bitmap = Bitmap.createBitmap((page.width * scale).toInt().coerceAtLeast(1),
+                                    (page.height * scale).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+                                try {
+                                    bitmap.eraseColor(Color.WHITE)
+                                    page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_PRINT)
+                                    recognizePage(bitmap)
+                                } finally { bitmap.recycle() }
+                            }
+                        }
+                    }
+                }
+            } else {
+                Pages.bitmaps(f, mime, maxPages = 1, width = 1800).forEach { page ->
+                    try { recognizePage(page) } finally { page.recycle() }
+                }
+            }
+        } catch (e: Exception) {
+            // Keep any pages that were readable.
+        }
+        return output.joinToString("\n\n").trim()
+    }
+
+    // The series and number often run vertically down the passport margin.
+    private fun marginNumber(a: TessBaseAPI, page: Bitmap): String? {
+        val width = (page.width / 7).coerceAtLeast(1)
+        val mode = a.pageSegMode
+        try {
+            a.pageSegMode = 6 // Tesseract PSM_SINGLE_BLOCK
+            a.setVariable("tessedit_char_whitelist", "0123456789")
+            for (x in listOf(page.width - width, 0)) {
+                for (degrees in listOf(-90f, 90f)) {
+                    val strip = Bitmap.createBitmap(page, x, 0, width, page.height,
+                        Matrix().apply { postRotate(degrees) }, true)
+                    try {
+                        a.setImage(strip)
+                        val raw = a.utF8Text.orEmpty()
+                        if (a.meanConfidence() >= 55) {
+                            raw.lines().firstNotNullOfOrNull { line ->
+                                if (line.count(Char::isDigit) == 10) ScanFields.passportNumber(line) else null
+                            }?.let { return it }
+                        }
+                    } finally {
+                        strip.recycle()
+                    }
+                }
+            }
+        } finally {
+            a.setVariable("tessedit_char_whitelist", "")
+            a.pageSegMode = mode
+        }
+        return null
     }
 
     /** Tries the page as it is; if Tesseract is unsure, tries it turned 90°, 270° and 180° and keeps the best. */
@@ -176,7 +290,10 @@ private object Fine {
                 val w = ri.getUTF8Text(TessBaseAPI.PageIteratorLevel.RIL_WORD) ?: continue
                 val lr = ri.getBoundingRect(TessBaseAPI.PageIteratorLevel.RIL_TEXTLINE)
                 if (lr != last || raw.isEmpty()) { raw += mutableListOf<OcrClean.Word>(); last = lr }
-                raw.last() += OcrClean.Word(w, ri.confidence(TessBaseAPI.PageIteratorLevel.RIL_WORD))
+                val confidence = ri.confidence(TessBaseAPI.PageIteratorLevel.RIL_WORD)
+                if (app.sobran.data.personalUltra && confidence < 30 && w.none(Char::isDigit) &&
+                    w !in setOf("№","#","₽") && !OcrClean.isMrz(w)) continue
+                raw.last() += OcrClean.Word(w, confidence)
             } while (ri.next(TessBaseAPI.PageIteratorLevel.RIL_WORD))
         } finally {
             ri.delete()

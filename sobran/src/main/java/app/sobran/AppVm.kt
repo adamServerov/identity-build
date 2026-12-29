@@ -7,6 +7,7 @@ import androidx.lifecycle.AndroidViewModel
 import app.sobran.data.Dates
 import app.sobran.data.Day
 import app.sobran.data.Habit
+import app.sobran.data.withHabits
 import app.sobran.data.Kind
 import app.sobran.data.Mission
 import app.sobran.data.RunningTimer
@@ -186,10 +187,15 @@ class AppVm(app: Application) : AndroidViewModel(app) {
     fun day(date: String): Day = _store.value.days.firstOrNull { it.date == date } ?: Day(date)
 
     fun saveDay(d0: Day, at: Long? = null) = update { s ->
-        val d = d0.copy(upd = at ?: ms())
+        val d = d0.copy(upd = at ?: ms(), importedColour = null)
         val tr = if (s.tracker.trackStart == null) s.tracker.copy(trackStart = d.date) else s.tracker
         val old = s.days.firstOrNull { it.date == d.date } ?: Day(d.date)
-        s.copy(days = s.days.filter { it.date != d.date } + creditTicked(old, d, s.habits), tracker = tr)
+        val logged = creditTicked(old, d, s.habits)
+        val finalDay = if (app.sobran.data.personalUltra) logged.copy(
+            businessMin=logged.businessMin.coerceIn(0,logged.focusMin.coerceAtLeast(0)),
+            importedColour=old.importedColour?.takeIf { old.type==d.type && old.breach==d.breach && old.marks==d.marks && old.phoneMin==d.phoneMin }
+        ) else logged
+        s.copy(days = s.days.filter { it.date != d.date } + finalDay, tracker = tr)
     }
 
     /**
@@ -224,7 +230,16 @@ class AppVm(app: Application) : AndroidViewModel(app) {
 
     fun clearDay(date: String) = update { s -> s.copy(days = s.days.filter { it.date != date }) }
 
-    fun setTracker(t: TrackerSettings) = update { s -> s.copy(tracker = t) }
+    fun setTracker(t: TrackerSettings) = update { s ->
+        if (!app.sobran.data.personalUltra) s.copy(tracker=t)
+        else {
+            val today = java.time.LocalDate.now().toString()
+            val old = s.tracker
+            val history = if (old.focusPlanMin != t.focusPlanMin && today !in old.priorPlans)
+                old.priorPlans + (today to old.focusPlanMin) else old.priorPlans
+            s.copy(tracker=t.copy(priorPlans=history))
+        }
+    }
 
     fun setLanguage(lang: String) {
         val en = lang == "en"
@@ -434,7 +449,12 @@ class AppVm(app: Application) : AndroidViewModel(app) {
     fun saveHabit(h0: Habit, at: Long? = null) = update { s ->
         val h = h0.copy(upd = at ?: ms())
         val i = s.habits.indexOfFirst { it.id == h.id }
-        s.copy(habits = if (i >= 0) s.habits.toMutableList().also { it[i] = h } else s.habits + h)
+        val next = when {
+            i >= 0 -> s.habits.toMutableList().also { it[i] = h }
+            h.subtasks != null -> listOf(h) + s.habits
+            else -> s.habits + h
+        }
+        s.withHabits(next, java.time.LocalDate.now().toString())
     }
 
     fun newHabit(): Habit {
@@ -443,7 +463,7 @@ class AppVm(app: Application) : AndroidViewModel(app) {
         return h
     }
 
-    fun deleteHabit(id: String) = update { s -> s.copy(habits = s.habits.filter { it.id != id }) }
+    fun deleteHabit(id: String) = update { s -> s.withHabits(s.habits.filter { it.id != id }, java.time.LocalDate.now().toString()) }
 
     fun moveHabit(id: String, delta: Int) = update { s ->
         val list = s.habits.toMutableList()

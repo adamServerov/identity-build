@@ -121,7 +121,9 @@ kotlin {
     }
 }
 
+configurations.maybeCreate("personalUltraImplementation")
 dependencies {
+    "personalUltraImplementation"("com.google.mlkit:genai-prompt:1.0.0")
     val composeBom = platform("androidx.compose:compose-bom:2025.06.00")
     implementation(composeBom)
     implementation("androidx.compose.ui:ui")

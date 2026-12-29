@@ -72,6 +72,11 @@ data class Rec(
     val updated: String = "",
     /** Ultra: text recognised in the scans (searchable). */
     val ocr: String = "",
+    val holder: String = "",
+    val scanDescription: String = "",
+    val scanSources: Map<String,String> = emptyMap(),
+    val scanIssues: List<String> = emptyList(),
+    val scanType: String = "",
     /** Ultra: who has this thing right now, and since when. */
     val lentTo: String = "",
     val lentSince: String? = null,
@@ -136,6 +141,9 @@ data class Store(
     val settings: Settings = Settings(),
     // ----- tracker -----
     val habits: List<Habit> = Defaults.habits,
+    val journalImported: Boolean = false,
+    val journalRevision: Int = 0,
+    val habitHistory: Map<String, List<Habit>> = emptyMap(),
     val days: List<Day> = emptyList(),
     val missions: List<Mission> = emptyList(),
     val rules: List<String> = Defaults.rules,
