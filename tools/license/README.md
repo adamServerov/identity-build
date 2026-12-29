@@ -1,6 +1,6 @@
 # Sobran Pro licence keys
 
-A key unlocks Pro in the sale app (`sales/`). It is checked offline with a public key built into the app; only the
+A key unlocks Pro in the sale app (`Publishing/`). It is checked offline with a public key built into the app; only the
 matching private key (`sobran-license-private.pem`, kept **outside** this repository) can make keys.
 
 ```

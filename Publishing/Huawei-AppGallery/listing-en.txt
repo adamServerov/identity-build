@@ -1,0 +1,17 @@
+TITLE
+Sobran: Home & Daily Planner
+
+SHORT DESCRIPTION
+Track habits, time your tasks and find documents in your home archive.
+
+FULL DESCRIPTION
+Sobran helps you keep a daily journal and find your household documents. Plan a week, choose your habits and tick off tasks. The calendar shows how each day went: green, blue or red.
+
+Add a photo of a warranty or a contract file and note where the original is kept. When you need it, find the entry by name. For belongings, record the room, cabinet and drawer.
+
+The timer tracks time spent on a task and ticks it when time is up. Statistics compare your days and weeks.
+
+No account and no ads. Your entries stay on your phone.
+
+WHAT'S NEW
+First version: journal, weekly missions, timers, statistics and an archive of things and documents.

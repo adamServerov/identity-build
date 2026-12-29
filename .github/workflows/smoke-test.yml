@@ -37,8 +37,8 @@ jobs:
           node-version: 20
       - name: Prepare the Windows app code for a test against the emulator
         run: |
-          mkdir -p desktop/page && cp sobran/src/main/assets/pc/index.html desktop/page/
-          cd desktop && npm install --no-audit --no-fund && npm i --no-save --no-audit --no-fund playwright@1.49.1
+          true
+          cd desktop && npm ci --no-audit --no-fund && node node_modules/electron/install.js && npm i --no-save --no-audit --no-fund playwright@1.49.1
           sudo apt-get install -y xvfb imagemagick fonts-dejavu-core >/dev/null 2>&1 || true
       - name: Enable KVM
         run: |

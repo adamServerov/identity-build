@@ -1,0 +1,7 @@
+Основные функции работают без регистрации. «Сегодня»: отметьте задачу. «Дневник»: откройте сегодняшний день. «Архив»: создайте запись вручную и найдите её через поиск. От уведомлений можно отказаться.
+Ultra открывается ключом: «Ещё → Собран Ultra → Ввести ключ». Тестовый ключ: [TEST_KEY]
+Оплата Ultra проходит на внешней странице ЮKassa: 290 ₽ за год или 690 ₽ навсегда, разовый платёж без автопродления.
+
+Core features need no login. Today: tick a task. Journal: open the current day. Archive: create an entry by hand and find it by search. Notifications can be declined.
+Ultra is unlocked with a key: More → Sobran Ultra → Enter a key. Test key: [TEST_KEY]
+Ultra is paid on an external YooKassa page: 290 RUB a year or 690 RUB forever, one-time, no renewal.

@@ -1,0 +1,12 @@
+NAME
+Sobran
+
+DESCRIPTION
+Your Sobran journal, document archive and notes on the big screen.
+
+Write notes and link them to missions, days, documents and places: type [[ and pick an entry. The map shows how everything connects. Notes are ordinary .md files in your own folder.
+
+Works together with the Sobran app for Android, Ultra edition. Data travels over your home network, with no cloud and no account. Changes made without the phone are sent to it the next time you connect.
+
+KEYWORDS
+journal, notes, habits, documents, markdown, graph

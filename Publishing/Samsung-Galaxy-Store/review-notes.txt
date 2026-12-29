@@ -1,0 +1,3 @@
+Основные функции работают без регистрации. «Сегодня»: отметьте задачу. «Дневник»: откройте сегодняшний день. «Архив»: создайте запись вручную и найдите её через поиск. От уведомлений можно отказаться.
+
+Core features need no login. Today: tick a task. Journal: open the current day. Archive: create an entry by hand and find it by search. Notifications can be declined.
