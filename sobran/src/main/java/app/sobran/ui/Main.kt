@@ -82,6 +82,7 @@ sealed interface Route {
     data object LabelsR : Route
     data object LockR : Route
     data object ProR : Route
+    data object PrivacyR : Route
     /** Not a screen: switches to the Archive tab. */
     data object Archive : Route
 }
@@ -148,6 +149,7 @@ fun MainScreen(vm: AppVm) {
         Route.LentR -> L("Отдано на время", "Lent out")
         Route.LabelsR -> L("QR-наклейки мест", "Place QR labels")
         Route.LockR -> L("Замок и скрытые записи", "Lock and private records")
+        Route.PrivacyR -> L("Конфиденциальность", "Privacy")
         Route.ProR -> L("Собран Ultra", "Sobran Ultra")
         Route.Archive -> L("Архив", "Archive")
     }
@@ -226,6 +228,7 @@ fun MainScreen(vm: AppVm) {
                 Route.LabelsR -> LabelsScreen(store, open)
                 Route.LockR -> LockSettingsScreen(vm, full)
                 Route.ProR -> ProScreen(vm, full)
+                Route.PrivacyR -> PrivacyScreen()
                 Route.Archive -> {}
             }
         }
@@ -275,6 +278,7 @@ private fun MoreMenu(store: Store, open: (Route) -> Unit) {
         Triple(L("Правила", "Rules"), L("Ваш свод правил: ${store.rules.size}", "Your rules: ${store.rules.size}"), Route.Rules),
         Triple(L("Настройки дня и миссий", "Day and mission settings"), L("Фокус, лимиты, условия победы, счётчик «без…»", "Focus, limits, win conditions, «free from» counter"), Route.TrackerSettingsR),
         Triple(L("Напоминания и резервная копия", "Reminders and backup"), L("Уведомления, копия всего в одном архиве", "Notifications, a backup of everything in one archive"), Route.Backup),
+        Triple(L("Конфиденциальность", "Privacy"), L("Какие данные хранятся и где", "What is stored and where"), Route.PrivacyR),
     ) + if (!app.sobran.BuildConfig.REQUIRE_LICENSE) emptyList() else listOf(
         Triple(L("Собран Ultra", "Sobran Ultra"), if (app.sobran.data.License.pro(store)) L("Включён · ключ и лицензия", "On · key and licence") else L("Бесплатная версия · ввести или купить ключ", "Free version · enter or buy a key"), Route.ProR),
     ) + if (!app.sobran.BuildConfig.ULTRA) emptyList() else listOf(

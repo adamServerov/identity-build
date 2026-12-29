@@ -1,0 +1,109 @@
+name: Store release
+# One form for every store. Run it from Actions -> Store release -> Run workflow.
+# Finished files: open the finished run and download "Sobran-stores" and "Sobran-windows-public".
+on:
+  workflow_dispatch:
+    inputs:
+      developer: { description: "Developer name shown in the privacy policy", required: false, default: "" }
+      support_email: { description: "Support e-mail (public)", required: false, default: "" }
+      privacy_url: { description: "Public https link to the privacy policy", required: false, default: "" }
+      year_url: { description: "Payment link, 1 year (needs the lifetime link too)", required: false, default: "" }
+      lifetime_url: { description: "Payment link, lifetime", required: false, default: "" }
+      version_code: { description: "Whole number, bigger than any already uploaded", required: true, default: "3" }
+      ms_identity: { description: "Microsoft Partner Center: Package/Identity/Name | Publisher | Publisher display name", required: false, default: "" }
+      save_to_repo: { description: "Also save screenshots and the public Windows installer into Publishing", type: boolean, default: false }
+permissions:
+  contents: write
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SOBRAN_DEVELOPER_NAME: ${{ inputs.developer }}
+      SOBRAN_SUPPORT_EMAIL: ${{ inputs.support_email }}
+      SOBRAN_PRIVACY_URL: ${{ inputs.privacy_url }}
+      SOBRAN_YEAR_URL: ${{ inputs.year_url }}
+      SOBRAN_LIFETIME_URL: ${{ inputs.lifetime_url }}
+      CODE: ${{ inputs.version_code }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Text recognition data
+        run: |
+          mkdir -p sobran/src/ultra/assets/tessdata
+          for l in rus eng; do curl -fsSL --retry 3 -o sobran/src/ultra/assets/tessdata/$l.traineddata https://github.com/tesseract-ocr/tessdata_fast/raw/main/$l.traineddata; done
+      - name: Test and build
+        env:
+          KS_B64: ${{ secrets.SOBRAN_KEYSTORE_B64 }}
+          SOBRAN_STORE_PASS: ${{ secrets.SOBRAN_STORE_PASS }}
+        run: |
+          set -euo pipefail
+          [[ "$CODE" =~ ^[0-9]+$ ]] || { echo "version_code must be a whole number"; exit 1; }
+          if [ -n "$KS_B64" ]; then echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.jks"; export SOBRAN_KEYSTORE="$RUNNER_TEMP/release.jks"; S=""; else S="-UNSIGNED"; echo "::warning::No signing key in Secrets: these files cannot be uploaded to a store"; fi
+          bash gradlew --no-daemon -Psobran.versionCode="$CODE" :sobran:testCleanStoreDebugUnitTest :sobran:assembleCleanStoreRelease :sobran:assembleCleanPlayRelease :sobran:bundleCleanPlayRelease :sobran:assembleCleanPlayDebug
+          mkdir -p out; O=sobran/build/outputs
+          cp $O/apk/cleanStore/release/*.apk "out/Sobran-1.0.1$S.apk"; cp $O/apk/cleanPlay/release/*.apk "out/Sobran-free-1.0.1$S.apk"; cp $O/bundle/cleanPlayRelease/*.aab "out/Sobran-play-1.0.1$S.aab"
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
+          for f in out/*.apk; do
+            "$BT/aapt" dump badging "$f" > info; head -1 info
+            if grep -q debuggable info; then echo "debug build"; exit 1; fi
+            if unzip -l "$f" | grep -qE 'seed\.json|history\.json'; then echo "personal data in $f"; exit 1; fi
+          done
+          if [ -z "$S" ]; then for f in out/*.apk; do "$BT/apksigner" verify --print-certs "$f" | grep -q da322e04d0004fd08501c9c9e70a95e7cd874e356dfe7669d0f51bd947dabdca || { echo "signed with a different key"; exit 1; }; done; rm -f "$RUNNER_TEMP/release.jks"; fi
+          (cd out && sha256sum * | tee SHA256SUMS)
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Screenshots with invented data
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: |
+            adb install -r sobran/build/outputs/apk/cleanPlay/debug/sobran-clean-play-debug.apk
+            python3 tools/shots/shoot.py out/screenshots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: Sobran-stores, path: out/ }
+  windows:
+    runs-on: windows-latest
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      MS: ${{ inputs.ms_identity }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Public Windows edition (no personal journal)
+        shell: bash
+        run: |
+          cd desktop && npm ci --no-audit --no-fund && npm run build:page && npm test && npm run public
+          if [ -n "$MS" ]; then trim() { echo "$1" | sed 's/^ *//;s/ *$//'; }; IFS='|' read -r A B C <<< "$MS"; export STORE_IDENTITY_NAME="$(trim "$A")" STORE_PUBLISHER="$(trim "$B")" STORE_PUBLISHER_NAME="$(trim "$C")"; fi
+          npm run store
+          [ -n "$MS" ] || mv dist-public/Sobran-Store.appx dist-public/Sobran-Store-TEST-ONLY.appx
+          ls -la dist-public
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sobran-windows-public
+          path: |
+            desktop/dist-public/Sobran-Setup.exe
+            desktop/dist-public/*.appx
+  save:
+    if: inputs.save_to_repo
+    needs: [android, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: "${{ runner.temp }}/o" }
+      - run: |
+          rm -rf Publishing/_shared/screenshots; mkdir -p Publishing/_shared Publishing/Website
+          cp -r "$RUNNER_TEMP/o/Sobran-stores/screenshots" Publishing/_shared/screenshots
+          cp "$RUNNER_TEMP/o/Sobran-windows-public/Sobran-Setup.exe" Publishing/Website/Sobran-Setup.exe
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Publishing && git commit -m "Publishing: screenshots and public Windows installer [skip ci]" && git push

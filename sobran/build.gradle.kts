@@ -15,7 +15,7 @@ val planPage = saleSetting("buyUrl", "SOBRAN_BUY_URL")
 val yearlyPage = saleSetting("yearUrl", "SOBRAN_YEAR_URL")
 val lifetimePage = saleSetting("lifetimeUrl", "SOBRAN_LIFETIME_URL")
 val supportAddress = saleSetting("supportEmail", "SOBRAN_SUPPORT_EMAIL")
-val saleVersion = providers.gradleProperty("sobran.versionCode").orNull?.toInt() ?: 2
+val saleVersion = providers.gradleProperty("sobran.versionCode").orNull?.toInt() ?: 3
 require(saleVersion > 1)
 val singlePage = planPage.isNotEmpty() && yearlyPage.isEmpty() && lifetimePage.isEmpty()
 val twoPages = planPage.isEmpty() && yearlyPage.isNotEmpty() && lifetimePage.isNotEmpty() && yearlyPage != lifetimePage
@@ -109,9 +109,14 @@ android {
         getByName("play") { java.srcDir("src/standard/java") }
     }
     defaultConfig {
-        listOf("BUY_URL", "YEAR_URL", "LIFETIME_URL", "SUPPORT_EMAIL").forEach {
+        listOf("BUY_URL", "YEAR_URL", "LIFETIME_URL").forEach {
             buildConfigField("String", it, "\"\"")
         }
+        // who answers for the data and where the full policy is: shown on the Privacy screen
+        fun quoted(v: String) = "\"" + v.replace("\\", "").replace("\"", "") + "\""
+        buildConfigField("String", "SUPPORT_EMAIL", quoted(supportAddress))
+        buildConfigField("String", "DEVELOPER_NAME", quoted(saleSetting("developerName", "SOBRAN_DEVELOPER_NAME")))
+        buildConfigField("String", "PRIVACY_URL", quoted(saleSetting("privacyUrl", "SOBRAN_PRIVACY_URL")))
     }
     signingConfigs {
         create("release") {
@@ -144,7 +149,7 @@ android {
 // A configured but incomplete checkout must never silently ship.
 tasks.matching { it.name == "preCleanStoreReleaseBuild" }.configureEach {
     doFirst {
-        if (destinations.isNotEmpty() || supportAddress.isNotEmpty() ||
+        if (destinations.isNotEmpty() ||
             providers.gradleProperty("sobran.requireCheckout").orNull == "true") {
             check(checkoutReady) { "Configure one plan page OR two distinct HTTPS plan URLs, plus support email." }
         }

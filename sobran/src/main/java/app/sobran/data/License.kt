@@ -45,7 +45,10 @@ object License {
             if (o["p"]?.jsonPrimitive?.content != "pro") return@runCatching null
             val until = o["x"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() }
             if (until != null && LocalDate.parse(until).isBefore(today)) return@runCatching null
-            Info(o["e"]?.jsonPrimitive?.content ?: "", until)
+            val email = o["e"]?.jsonPrimitive?.content ?: ""
+            // the key used by the automatic tests is public, so released apps must not accept it
+            if (!BuildConfig.DEBUG && email.endsWith("@sobran.local")) return@runCatching null
+            Info(email, until)
         }.getOrNull()
         lastKey = key; lastInfo = info; lastDay = today
         return info

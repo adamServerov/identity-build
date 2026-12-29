@@ -112,7 +112,7 @@ body.off main input,body.off main select,body.off main textarea{pointer-events:n
   <p class="muted" id="webHint">Откройте на телефоне «Ещё → ПК-версия» и введите код с экрана.</p>
   <input id="pin" inputmode="numeric" maxlength="6" placeholder="••••••" autocomplete="off">
   <button class="btn" id="loginBtn" onclick="login()">Войти</button>
-  <p><button class="btn ghost" onclick="journey()">Мой дневник без телефона</button></p><p id="loginErr" style="color:var(--red)"></p>
+  <p id="myJournal"><button class="btn ghost" onclick="journey()">Мой дневник без телефона</button></p><p id="loginErr" style="color:var(--red)"></p>
   <div id="deskTools" class="hidden">
     <button class="btn ghost sm" onclick="findPhones()">Искать снова</button>
     <div id="manual"><input id="addr" placeholder="192.168.1.23" style="width:160px;border:1px solid var(--line)"><button class="btn ghost sm" onclick="manualAddr()">Подключить по адресу</button></div>
@@ -1194,6 +1194,7 @@ function saveHabit(id, patch){ const h = S.habits.find(x => x.id === id); op({op
 function setTracker(patch){ op({op:'setTracker', value: Object.assign({}, S.tracker, patch)}); }
 function setRule(i, v){ const r = S.rules.slice(); r[i] = v; op({op:'setRules', value:r}); }
 
+if (!JOURNAL) $('myJournal').remove(); // the public edition ships without a journal
 if (DESK) {
   document.title = 'Sobran';
   DESK.version().then(v => { APPV = v; }).catch(() => {});
