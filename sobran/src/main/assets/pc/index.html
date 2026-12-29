@@ -82,7 +82,6 @@ a{color:var(--violet)}
 .gside .thumb{width:100%;max-height:220px;object-fit:contain;border-radius:10px;background:var(--panel2);margin:8px 0}
 .gside .lk{display:block;padding:4px 0;cursor:pointer;color:var(--text)}
 .gside .lk:hover{color:var(--violet)}
-.gfocus{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px}.gfocuslist{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}.gnodecard{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;text-align:left;cursor:pointer;color:var(--text);font:inherit}.gnodecard:hover{border-color:var(--violet);transform:translateY(-1px)}.gnodecard small{display:block;color:var(--muted);margin-top:5px}.gcrumb{display:flex;align-items:center;gap:8px;margin-bottom:12px}.gcrumb .btn{padding:5px 10px}
 header{flex-wrap:nowrap}nav{flex-wrap:nowrap;overflow-x:auto}.conn{flex-shrink:0}
 .hbtn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
 .hbtn:hover{border-color:var(--violet)}
@@ -109,9 +108,7 @@ body.off main input,body.off main select,body.off main textarea{pointer-events:n
 #phones button{text-align:left}
 #manual{display:flex;gap:6px;margin-top:8px}
 .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);padding:10px 16px;border-radius:999px}
-.sb{display:grid;grid-template-columns:270px 1fr 320px;height:calc(100vh - 118px);border:1px solid var(--line);border-radius:16px;overflow:hidden}.sb-pane{overflow:auto;background:var(--panel)}.sb-left{border-right:1px solid var(--line)}.sb-right{border-left:1px solid var(--line);padding:14px}.sb-tool,.sb-top{display:flex;gap:6px;padding:9px;border-bottom:1px solid var(--line);flex-wrap:wrap}.sb-tool input{width:100%;padding:8px;background:var(--field);color:var(--text);border:1px solid var(--line);border-radius:8px}.sb-tree{padding:9px}.sb-note{padding:7px;border-radius:8px;cursor:pointer}.sb-note.active,.sb-note:hover{background:var(--hover2)}.sb-tabs{display:flex;gap:4px;overflow:auto}.sb-tab{padding:7px;border-radius:8px;color:var(--muted);white-space:nowrap;cursor:pointer}.sb-tab.active{background:var(--panel2);color:var(--text)}.sb-edit{display:grid;grid-template-columns:1fr 1fr;height:calc(100% - 70px)}.sb-editor{width:100%;height:100%;resize:none;padding:18px;border:0;background:var(--field);color:var(--text);font:14px/1.6 monospace}.sb-preview{padding:18px;overflow:auto}.sb-wiki{color:var(--violet);cursor:pointer}.sb-tag{color:var(--pink)}.sb-mini{width:100%;height:200px;background:var(--field)}.sb-mention{padding:8px;border-bottom:1px solid var(--line);cursor:pointer}.sb-global{position:fixed;inset:70px 18px 18px;z-index:40;background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column}.sb-global svg{flex:1;background:var(--field);width:100%}
 </style>
-<script src="vendor/d3-force.min.js"></script><script src="obsidian-graph.js"></script>
 </head>
 <body>
 <div id="login" class="hidden">
@@ -299,8 +296,8 @@ async function op(body) {
 }
 // files kept on the computer: uploads made offline (blobs) and copies of the phone's files (files)
 const IDB = (() => { let pr; return () => pr || (pr = new Promise((res, rej) => {
-  const r = indexedDB.open('sobran', 3);
-  r.onupgradeneeded = () => { for (const n of ['blobs', 'files', 'state', 'notes']) if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n); };
+  const r = indexedDB.open('sobran', 2);
+  r.onupgradeneeded = () => { for (const n of ['blobs', 'files', 'state']) if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n); };
   r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
 })); })();
 async function idb(store, mode, fn){ const db = await IDB(); return new Promise((res, rej) => { const tx = db.transaction(store, mode); const q = fn(tx.objectStore(store)); tx.oncomplete = () => res(q && q.result); tx.onerror = () => rej(tx.error); }); }
@@ -592,12 +589,12 @@ function saveCache(){
   clearTimeout(cacheTimer);
   cacheTimer = setTimeout(() => {
     const at = Date.now();
-    idbPut('state', 'main', {S, C, V, notes: typeof SB !== 'undefined' ? SB.notes : [], at}).catch(() => {});
+    idbPut('state', 'main', {S, C, V, at}).catch(() => {});
     try { localStorage.setItem('sobran_cache_at', String(at)); localStorage.removeItem('sobran_cache'); } catch (e) {}
   }, 300);
 }
 async function loadCache(){
-  try { const j = await idbGet('state', 'main'); if (j && j.S) { S = j.S; C = j.C; if (typeof SB !== 'undefined' && Array.isArray(j.notes)) SB.notes = j.notes; return true; } } catch (e) {}
+  try { const j = await idbGet('state', 'main'); if (j && j.S) { S = j.S; C = j.C; return true; } } catch (e) {}
   try { const j = JSON.parse(localStorage.getItem('sobran_cache') || 'null'); if (j && j.S) { S = j.S; C = j.C; return true; } } catch (e) {} // older versions
   return false;
 }
@@ -794,47 +791,312 @@ function go(t){ tab = t; localStorage.setItem('sobran_tab', t); renderTabs(); re
 function render(){
   if (!S) return;
   const y = window.scrollY, w = document.querySelector('.wrap'), ws = w ? [w.scrollTop, w.scrollLeft] : null;
-  if (tab !== 'graph') { const root = document.querySelector('#obsidian-graph-root'); if (root && window.destroyObsidianGraphView) window.destroyObsidianGraphView(root); }
+  if (tab !== 'graph') stopGraph();
   const f = {journal, missions, archive, places, payments, graph, stats, settings}[tab] || journal;
   $('main').innerHTML = f();
   translateDom($('main'));
   const w2 = document.querySelector('.wrap'); if (w2 && ws) { w2.scrollTop = ws[0]; w2.scrollLeft = ws[1]; }
   window.scrollTo(0, y);
   if (tab === 'settings' && DESK) fillDeskSettings();
-  if (tab === 'graph') { const root = document.querySelector('#obsidian-graph-root'); if (root && window.mountObsidianGraphView) window.mountObsidianGraphView(root, window.__sobranGraphSource || {notes: []}); }
+  if (tab === 'graph') initGraph();
 }
 
-// ---------- Graph view: clean Obsidian canvas bridge ----------
-function graph(){
-  sbEnsure();
-  const raw = Array.isArray(SB.notes) ? SB.notes : [];
-  const notes = raw.map(n => ({
-    id: n.id || n.title,
-    title: n.title || n.id || 'Untitled',
-    content: n.content || '',
-    folder: n.folder || '',
-    path: n.path || n.folder || '',
-    aliases: Array.isArray(n.aliases) ? n.aliases : [],
-    created: n.created || Date.now(),
-    updated: n.updated || Date.now()
-  }));
-  window.__sobranGraphSource = {notes, activeId: SB.active || null};
-  return '<div id="obsidian-graph-root"></div>';
-}
-window.openSobranNote = function(id) {
-  sbEnsure();
-  const key = String(id || '').replace(/^note:/, '');
-  let n = SB.notes.find(x => x.id === key || String(x.title || '').toLowerCase() === key.toLowerCase());
-  if (!n) {
-    const title = key.replace(/^ghost:/, '') || 'Untitled';
-    n = {id: 'n:' + Date.now(), title, content: '# ' + title + String.fromCharCode(10, 10), folder: ''};
-    SB.notes.push(n);
+// ---------- graph view (PC): everything that is linked, as a map ----------
+const GTYPES = [['mission','Миссии','#7c5cff'],['objective','Цели','#ff5ca8'],['item','Документы и вещи','#4f8bff'],['payment','Платежи','#2fd682'],['place','Места','#ffa43a'],['tag','Теги','#8a8f9c']];
+const GCOL = Object.fromEntries(GTYPES.map(t => [t[0], t[2]]));
+let G = {show: Object.fromEntries(GTYPES.map(t => [t[0], true])), q: '', lonely: true, sel: null, pos: {}, zoom: 1, px: 0, py: 0, raf: 0, alpha: 1, nodes: [], edges: [], hover: null};
+try { const g = JSON.parse(localStorage.getItem('sobran_graph') || 'null'); if (g) { G.show = {...G.show, ...g.show}; G.lonely = g.lonely !== false; } } catch (e) {}
+function graphData(){
+  const nodes = new Map(), edges = [], seen = new Set();
+  const add = (id, type, label, ref) => { if (!nodes.has(id)) nodes.set(id, {id, type, label: label || '—', ref, deg: 0}); return id; };
+  const link = (a, b) => { if (!a || !b || a === b) return; const k = a < b ? a + '|' + b : b + '|' + a; if (seen.has(k)) return; seen.add(k); edges.push([a, b]); };
+  const texts = [];
+  for (const m of S.missions) {
+    add('m:' + m.id, 'mission', m.name, {kind: 'mission', m});
+    texts.push(['m:' + m.id, (m.notes || '') + ' ' + (m.motto || '')]);
+    for (const o of (m.objectives || [])) { add('o:' + m.id + ':' + o.id, 'objective', o.text, {kind: 'objective', m, o}); link('o:' + m.id + ':' + o.id, 'm:' + m.id); texts.push(['o:' + m.id + ':' + o.id, o.text]); }
   }
-  SB.active = n.id;
-  if (!Array.isArray(SB.tabs)) SB.tabs = [];
-  if (!SB.tabs.includes(n.id)) SB.tabs.push(n.id);
-  sbSave();
-  render();
+  for (const p of S.places) { add('p:' + p.id, 'place', (p.name || PKIND[p.kind]) + (p.code && !(p.name || '').includes(p.code) ? ' №' + p.code : ''), {kind: 'place', p}); texts.push(['p:' + p.id, p.notes || '']); }
+  for (const p of S.places) if (p.parentId) link('p:' + p.id, 'p:' + p.parentId);
+  for (const r of S.records) {
+    if (r.archived) continue;
+    add('r:' + r.id, r.kind === 'PAYMENT' ? 'payment' : 'item', title(r), {kind: 'rec', r});
+    if (r.placeId) link('r:' + r.id, 'p:' + r.placeId);
+    texts.push(['r:' + r.id, (r.title || '') + ' ' + (r.notes || '')]);
+  }
+  for (const r of S.records) for (const x of r.links) if (nodes.has('r:' + x)) link('r:' + r.id, 'r:' + x);
+  // #tags and [[links]] written in titles and notes
+  const byName = new Map(); for (const n of nodes.values()) byName.set(String(n.label).toLowerCase(), n.id);
+  for (const [id, t] of texts) {
+    for (const m of t.matchAll(/(^|\s)#([\p{L}\p{N}_-]{2,})/gu)) { const tg = m[2].toLowerCase(); add('t:' + tg, 'tag', '#' + tg, {kind: 'tag', tag: tg}); link(id, 't:' + tg); }
+    for (const m of t.matchAll(/\[\[([^\]]+)\]\]/g)) { const to = byName.get(m[1].trim().toLowerCase()); if (to) link(id, to); }
+  }
+  let ns = [...nodes.values()].filter(n => G.show[n.type]);
+  const ok = new Set(ns.map(n => n.id));
+  let es = edges.filter(([a, b]) => ok.has(a) && ok.has(b));
+  for (const [a, b] of es) { nodes.get(a).deg++; nodes.get(b).deg++; }
+  if (G.lonely) ns = ns.filter(n => n.deg > 0);
+  return {nodes: ns, edges: es, all: nodes};
+}
+function proLock(what){
+  return `<div class="panel" style="position:static;max-width:560px;margin:40px auto;text-align:center"><div style="font-size:40px">🔒</div>
+    <h3>${esc(tr(what))}</h3><p class="muted">${esc(tr('Доступно в Собран Ultra. Ключ вводится на телефоне: Ещё → Собран Ultra.'))}</p></div>`;
+}
+function graph(){
+  if (C && C.pro === false) return proLock('Граф связей');
+  const d = graphData(); G.nodes = d.nodes; G.edges = d.edges; G.all = d.all;
+  const counts = Object.fromEntries(GTYPES.map(t => [t[0], d.nodes.filter(n => n.type === t[0]).length]));
+  return `<div class="gfil">${GTYPES.map(([k, v, c]) => `<span class="gchip ${G.show[k] ? '' : 'off'}" onclick="G.show.${k}=!G.show.${k};saveG();render()"><i style="background:${c}"></i>${v} ${counts[k] || ''}</span>`).join('')}
+      <label class="gchip"><input type="checkbox" ${G.lonely ? 'checked' : ''} onchange="G.lonely=this.checked;saveG();render()" style="margin:0"> Скрыть несвязанные</label>
+      <input id="gq" placeholder="Найти на графе…" value="${esc(G.q)}" oninput="G.q=this.value;G.alpha=Math.max(G.alpha,.05);drawGraph()" style="width:200px;border:1px solid var(--line)">
+      <button class="btn ghost sm" onclick="gFit();drawGraph()">Центр</button></div>
+    <div class="gwrap"><div class="gcan" id="gcan"><canvas id="gc"></canvas><div class="gtip hidden" id="gtip"></div></div>
+      <div class="panel gside" id="gside" style="position:static">${gSide()}</div></div>
+    <p class="muted" style="font-size:12px">Колёсико — масштаб, перетаскивание фона — сдвиг, точку можно тянуть. Связи: вещь ↔ место, документ ↔ платёж, цель ↔ миссия, а также #теги и [[ссылки]] в заметках.${d.nodes.length ? '' : ' Пока нечего показать: свяжите записи между собой или с местами.'}</p>`;
+}
+function saveG(){ try { localStorage.setItem('sobran_graph', JSON.stringify({show: G.show, lonely: G.lonely})); } catch (e) {} }
+function gSide(){
+  const n = G.sel && G.all && G.all.get(G.sel);
+  if (!n) return `<h3 style="margin-top:0">Граф связей</h3><p class="muted">Нажмите на точку, чтобы увидеть подробности и связи.</p>`;
+  const nb = (G.edges || []).filter(e => e[0] === n.id || e[1] === n.id).map(e => G.all.get(e[0] === n.id ? e[1] : e[0])).filter(Boolean);
+  const tname = (GTYPES.find(t => t[0] === n.type) || [])[1] || '';
+  let body = '', thumb = '';
+  const R = n.ref || {};
+  if (R.kind === 'rec') {
+    const r = R.r;
+    body = [KIND[r.kind], r.category, r.placeId ? '📍 ' + placePath(r.placeId) : '', r.amountKop != null ? rub(r.amountKop) : '', r.dueDate ? 'до ' + fmtD(r.dueDate) : '', r.counterparty, r.number ? '№ ' + r.number : ''].filter(Boolean).map(esc).join('<br>');
+    const img = r.files.find(f => /^image\//.test(f.mime)), pdf = r.files.find(f => f.mime === 'application/pdf');
+    if (img) thumb = `<img class="thumb" id="gthumb" data-path="${esc(img.path)}" alt="">`;
+    else if (pdf) thumb = `<div class="thumb" style="padding:24px;text-align:center">📄 ${esc(pdf.name)}</div>`;
+  } else if (R.kind === 'place') body = esc(placePath(R.p.id));
+  else if (R.kind === 'mission') body = esc((R.m.start || '') + ' — ' + (R.m.end || '')) + (R.m.motto ? '<br>«' + esc(R.m.motto) + '»' : '') + '<br>' + esc((R.m.objectives || []).filter(o => o.done).length + ' / ' + (R.m.objectives || []).length) + ' целей';
+  else if (R.kind === 'objective') body = (R.o.done ? '✓ выполнена' : 'не выполнена') + '<br>' + esc(R.m.name);
+  return `<div class="muted" style="font-size:12px"><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${GCOL[n.type]}"></i> ${esc(tname)}</div>
+    <h3 style="margin:6px 0">${esc(n.label)}</h3>${thumb}<div class="muted" style="font-size:13px">${body}</div>
+    <div class="bar" style="margin-top:10px">${n.type !== 'tag' ? `<button class="btn sm" onclick="gOpen('${esc(n.id)}')">Открыть</button>` : ''}<button class="btn ghost sm" onclick="G.sel=null;$('gside').innerHTML=gSide();translateDom($('gside'));drawGraph()">Закрыть</button></div>
+    <p class="muted" style="margin:12px 0 4px">Связи: ${nb.length}</p>${nb.map(x => `<span class="lk" onclick="gPick('${esc(x.id)}')"><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${GCOL[x.type]}"></i> ${esc(x.label)}</span>`).join('')}`;
+}
+async function gThumb(){
+  const el = $('gthumb'); if (!el) return;
+  const path = el.dataset.path, f = S.records.flatMap(r => r.files).find(x => x.path === path); if (!f) return;
+  let blob = null;
+  if (LOCAL) blob = path.startsWith('local/') ? await idbGet('blobs', path.slice(6)).catch(() => null) : await idbGet('files', path).catch(() => null);
+  el.src = blob ? URL.createObjectURL(blob) : fileUrl(f);
+}
+function gPick(id){ G.sel = id; $('gside').innerHTML = gSide(); translateDom($('gside')); gThumb(); const p = G.pos[id]; if (p) { G.px = -p.x * G.zoom; G.py = -p.y * G.zoom; } drawGraph(); }
+function gOpen(id){
+  const n = G.all.get(id); if (!n) return; const R = n.ref;
+  if (R.kind === 'rec') { sel.rec = R.r.id; filt.q = ''; filt.kind = ''; filt.cat = ''; go(R.r.kind === 'PAYMENT' ? 'payments' : 'archive'); }
+  else if (R.kind === 'place') { sel.place = R.p.id; go('places'); }
+  else if (R.kind === 'mission' || R.kind === 'objective') { sel.mission = R.m.id; go('missions'); }
+}
+function stopGraph(){ if (G.raf) cancelAnimationFrame(G.raf); G.raf = 0; }
+function initGraph(){
+  stopGraph();
+  const cv = $('gc'), box = $('gcan'); if (!cv) return;
+  const W = box.clientWidth, H = Math.max(420, window.innerHeight - 250), dpr = window.devicePixelRatio || 1;
+  cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  G.cv = cv; G.W = W; G.H = H; G.dpr = dpr;
+  // positions survive re-renders; new nodes start next to a neighbour
+  const nbr = {}; for (const [a, b] of G.edges) { (nbr[a] = nbr[a] || []).push(b); (nbr[b] = nbr[b] || []).push(a); }
+  G.nbr = nbr;
+  let fresh = 0;
+  for (const n of G.nodes) if (!G.pos[n.id]) {
+    const near = (nbr[n.id] || []).map(x => G.pos[x]).find(Boolean);
+    G.pos[n.id] = near ? {x: near.x + (Math.random() - .5) * 40, y: near.y + (Math.random() - .5) * 40, vx: 0, vy: 0} : {x: (Math.random() - .5) * 400, y: (Math.random() - .5) * 400, vx: 0, vy: 0};
+    fresh++;
+  }
+  if (fresh) { G.alpha = 1; G.fitted = false; }
+  gThumb();
+  if (!cv.dataset.bound) bindGraph(cv);
+  const loop = () => {
+    if (G.alpha > 0.005) { tickGraph(); G.alpha *= 0.985; }
+    if (!G.fitted && G.alpha < 0.08) { G.fitted = true; gFit(); }
+    drawGraph(); G.raf = requestAnimationFrame(loop);
+  };
+  G.raf = requestAnimationFrame(loop);
+}
+function tickGraph(){
+  const ns = G.nodes, P = G.pos, a = G.alpha;
+  for (let i = 0; i < ns.length; i++) {
+    const p = P[ns[i].id];
+    for (let j = i + 1; j < ns.length; j++) {
+      const q = P[ns[j].id]; let dx = p.x - q.x, dy = p.y - q.y, d2 = dx * dx + dy * dy;
+      if (d2 > 160000) continue;
+      if (d2 < 1) { dx = Math.random(); dy = Math.random(); d2 = 1; }
+      const f = 900 * a / d2, d = Math.sqrt(d2);
+      p.vx += dx / d * f; p.vy += dy / d * f; q.vx -= dx / d * f; q.vy -= dy / d * f;
+    }
+  }
+  for (const [x, y] of G.edges) {
+    const p = P[x], q = P[y]; if (!p || !q) continue;
+    const dx = q.x - p.x, dy = q.y - p.y, d = Math.sqrt(dx * dx + dy * dy) || 1, f = (d - 60) * 0.04 * a;
+    p.vx += dx / d * f; p.vy += dy / d * f; q.vx -= dx / d * f; q.vy -= dy / d * f;
+  }
+  for (const n of ns) {
+    const p = P[n.id];
+    p.vx -= p.x * 0.006 * a; p.vy -= p.y * 0.006 * a;
+    if (n.id === G.drag) { p.vx = 0; p.vy = 0; continue; }
+    p.vx *= 0.6; p.vy *= 0.6; p.x += p.vx; p.y += p.vy;
+  }
+}
+const gR = n => 4 + Math.min(10, Math.sqrt(n.deg) * 2.2);
+/** Zooms so the whole graph fills the view. */
+function gFit(){
+  const ps = G.nodes.map(n => G.pos[n.id]).filter(Boolean); if (!ps.length || !G.W) return;
+  const xs = ps.map(p => p.x), ys = ps.map(p => p.y);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  G.zoom = Math.max(0.2, Math.min(2.2, Math.min(G.W / (x1 - x0 + 160), G.H / (y1 - y0 + 120))));
+  G.px = -(x0 + x1) / 2 * G.zoom; G.py = -(y0 + y1) / 2 * G.zoom;
+}
+function gScreen(p){ return [G.W / 2 + G.px + p.x * G.zoom, G.H / 2 + G.py + p.y * G.zoom]; }
+function gWorld(x, y){ return [(x - G.W / 2 - G.px) / G.zoom, (y - G.H / 2 - G.py) / G.zoom]; }
+function gHit(x, y){
+  const [wx, wy] = gWorld(x, y); let best = null, bd = 1e9;
+  for (const n of G.nodes) { const p = G.pos[n.id]; const d = (p.x - wx) ** 2 + (p.y - wy) ** 2, r = (gR(n) + 4) / G.zoom; if (d < r * r && d < bd) { bd = d; best = n; } }
+  return best;
+}
+function drawGraph(){
+  const cv = G.cv; if (!cv || !document.body.contains(cv)) return;
+  const c = cv.getContext('2d'), cs = getComputedStyle(document.documentElement);
+  const line = cs.getPropertyValue('--line').trim() || '#2a2d36', text = cs.getPropertyValue('--text').trim() || '#eee', muted = cs.getPropertyValue('--muted').trim() || '#999';
+  c.setTransform(G.dpr, 0, 0, G.dpr, 0, 0); c.clearRect(0, 0, G.W, G.H);
+  const q = G.q.trim().toLowerCase(), focus = G.hover || G.sel;
+  const near = focus ? new Set([focus, ...(G.nbr[focus] || [])]) : null;
+  const match = q ? new Set(G.nodes.filter(n => String(n.label).toLowerCase().includes(q)).map(n => n.id)) : null;
+  c.lineWidth = 1;
+  for (const [a, b] of G.edges) {
+    const p = G.pos[a], r = G.pos[b]; if (!p || !r) continue;
+    const hot = near && near.has(a) && near.has(b) && (a === focus || b === focus);
+    c.strokeStyle = hot ? GCOL[G.all.get(focus).type] : line; c.globalAlpha = near && !hot ? 0.25 : (hot ? 0.95 : 0.8);
+    const [x1, y1] = gScreen(p), [x2, y2] = gScreen(r); c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
+  }
+  c.font = '12px system-ui, sans-serif'; c.textAlign = 'center';
+  for (const n of G.nodes) {
+    const p = G.pos[n.id], [x, y] = gScreen(p), r = gR(n) * Math.max(0.7, Math.min(1.6, G.zoom));
+    if (x < -50 || y < -50 || x > G.W + 50 || y > G.H + 50) continue;
+    const dim = (near && !near.has(n.id)) || (match && !match.has(n.id));
+    c.globalAlpha = dim ? 0.18 : 1;
+    c.fillStyle = GCOL[n.type]; c.beginPath();
+    if (n.type === 'place') c.rect(x - r, y - r, 2 * r, 2 * r); else c.arc(x, y, r, 0, Math.PI * 2);
+    c.fill();
+    if (n.id === G.sel || (match && match.has(n.id))) { c.strokeStyle = text; c.lineWidth = 2; c.stroke(); c.lineWidth = 1; }
+    const showLabel = !dim && (G.zoom > 1.3 || n.deg >= 3 || (near && near.has(n.id)) || (match && match.has(n.id)) || n.id === G.sel);
+    if (showLabel) { const t = String(n.label); c.fillStyle = near && near.has(n.id) ? text : muted; c.fillText(t.length > 28 ? t.slice(0, 27) + '…' : t, x, y + r + 13); }
+  }
+  c.globalAlpha = 1;
+}
+function bindGraph(cv){
+  cv.dataset.bound = '1';
+  let down = null, moved = false;
+  const xy = e => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+  cv.addEventListener('mousedown', e => { const [x, y] = xy(e); const n = gHit(x, y); down = {x, y, px: G.px, py: G.py, n}; moved = false; if (n) { G.drag = n.id; G.alpha = Math.max(G.alpha, 0.3); } cv.style.cursor = 'grabbing'; });
+  window.addEventListener('mouseup', () => {
+    if (!down) return;
+    if (!moved && down.n) gPick(down.n.id);
+    else if (!moved && !down.n && G.sel) { G.sel = null; const sd = $('gside'); if (sd) { sd.innerHTML = gSide(); translateDom(sd); } }
+    down = null; G.drag = null; cv.style.cursor = 'grab';
+  });
+  cv.addEventListener('mousemove', e => {
+    const [x, y] = xy(e);
+    if (down) {
+      if (Math.abs(x - down.x) + Math.abs(y - down.y) > 3) moved = true;
+      if (down.n) { const [wx, wy] = gWorld(x, y); const p = G.pos[down.n.id]; p.x = wx; p.y = wy; G.alpha = Math.max(G.alpha, 0.2); }
+      else { G.px = down.px + x - down.x; G.py = down.py + y - down.y; }
+      drawGraph(); return;
+    }
+    const n = gHit(x, y), tip = $('gtip');
+    G.hover = n ? n.id : null; cv.style.cursor = n ? 'pointer' : 'grab';
+    if (n && tip) {
+      const tname = (GTYPES.find(t => t[0] === n.type) || [])[1];
+      tip.innerHTML = '<b>' + esc(n.label) + '</b><br><span class="muted">' + esc(tr(tname)) + ' · ' + esc(tr('связей: ')) + n.deg + '</span>';
+      tip.style.left = Math.min(x + 14, G.W - 270) + 'px'; tip.style.top = (y + 14) + 'px'; tip.classList.remove('hidden');
+    } else if (tip) tip.classList.add('hidden');
+    drawGraph();
+  });
+  cv.addEventListener('mouseleave', () => { G.hover = null; const t = $('gtip'); if (t) t.classList.add('hidden'); drawGraph(); });
+  cv.addEventListener('dblclick', e => { const [x, y] = xy(e); const n = gHit(x, y); if (n && n.type !== 'tag') gOpen(n.id); });
+  cv.addEventListener('wheel', e => {
+    e.preventDefault();
+    const [x, y] = xy(e), [wx, wy] = gWorld(x, y);
+    G.zoom = Math.max(0.2, Math.min(4, G.zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12)));
+    G.px = x - G.W / 2 - wx * G.zoom; G.py = y - G.H / 2 - wy * G.zoom; drawGraph();
+  }, {passive: false});
+}
+
+// ---------- helpers on data ----------
+const habits = () => S.habits.filter(h => !h.archived);
+const dayOf = d => S.days.find(x => x.date === d) || {date:d, type:'NORMAL', marks:{}, focusMin:0, phoneMin:0, breach:false, note:''};
+function saveDay(d, patch){ const x = Object.assign({}, dayOf(d), patch); op({op:'saveDay', value:x}); }
+function setMark(d, hid, m){ const x = dayOf(d); const marks = Object.assign({}, x.marks); if (m) marks[hid] = m; else delete marks[hid]; saveDay(d, {marks}); }
+const rec = id => S.records.find(r => r.id === id);
+function saveRec(id, patch){ const r = rec(id); if (!r) return; op({op:'saveRec', value: Object.assign({}, r, patch)}); }
+const placePath = id => id ? (C.paths[id] || '') : '';
+const title = r => r.title || (KIND[r.kind] + ' без названия');
+
+// ---------- Дневник ----------
+function journal(){
+  const hs = habits(), t = S.tracker, ms = S.missions;
+  let days = C.days.slice().reverse().filter(d => d.colour !== 'OPEN' || d.date === C.today);
+  if (filt.mission) { const m = ms.find(x => x.id === filt.mission); if (m) days = days.filter(d => d.date >= m.start && d.date < m.end); }
+  if (filt.month) days = days.filter(d => d.date.startsWith(filt.month));
+  const months = [...new Set(C.days.map(d => d.date.slice(0,7)))].reverse();
+  const head = `<tr><th class="sticky">Дата</th><th>Миссия</th><th>Тип дня</th>` +
+    hs.map(h => `<th title="${h.type==='ANCHOR'?'Якорь':'Задача'}" style="color:${h.type==='ANCHOR'?'var(--lime)':'var(--violet)'}">${esc(h.name)}</th>`).join('') +
+    `<th>${esc(t.focusName)}, мин</th>` + (t.phoneLimit > 0 ? `<th>Телефон</th>` : '') + `<th>Нарушение</th><th>Статус</th><th>Почему</th><th>Заметка</th></tr>`;
+  const rows = days.map(cd => {
+    const d = dayOf(cd.date), dt = new Date(cd.date + 'T00:00:00');
+    const cells = hs.map(h => {
+      const m = d.marks[h.id] || '';
+      if (h.type === 'ANCHOR') {
+        const allowed = Object.fromEntries(Object.entries(MARK).filter(([k]) => k !== 'REST' || h.allowRest));
+        return `<td><select onchange="setMark('${cd.date}','${h.id}',this.value)">${opts(allowed, m, '—')}</select></td>`;
+      }
+      return `<td style="text-align:center"><input type="checkbox" ${m==='DONE'?'checked':''} onchange="setMark('${cd.date}','${h.id}',this.checked?'DONE':'')"></td>`;
+    }).join('');
+    return `<tr><td class="sticky"><b>${fmtD(cd.date)}</b> <span class="muted">${WD[dt.getDay()]}</span></td>
+      <td class="muted">${esc(cd.mission)}</td>
+      <td><select onchange="saveDay('${cd.date}',{type:this.value})">${opts(DTYPE, d.type)}</select></td>${cells}
+      <td class="num"><input type="number" min="0" data-k="f${cd.date}" value="${d.focusMin||''}" onchange="saveDay('${cd.date}',{focusMin:+this.value||0})"></td>
+      ${t.phoneLimit > 0 ? `<td class="num"><input type="number" min="0" data-k="p${cd.date}" value="${d.phoneMin||''}" onchange="saveDay('${cd.date}',{phoneMin:+this.value||0})"></td>` : ''}
+      <td style="text-align:center"><input type="checkbox" ${d.breach?'checked':''} onchange="saveDay('${cd.date}',{breach:this.checked})"></td>
+      <td class="status" style="background:${COL[cd.colour]};${cd.colour==='OPEN'?'color:var(--muted)':''}">${esc(cd.colour==='OPEN'?'—':cd.label)}</td>
+      <td class="why" title="${esc(cd.why)}">${esc(cd.why)}</td>
+      <td><input data-k="n${cd.date}" value="${esc(d.note)}" style="width:220px" onchange="saveDay('${cd.date}',{note:this.value})"></td></tr>`;
+  }).join('');
+  const logged = days.filter(cd => !['OPEN','MISSING'].includes(cd.colour));
+  const foot = `<tr><td class="sticky">Итого (${logged.length} дн.)</td><td></td><td></td>` +
+    hs.map(h => { const n = logged.filter(cd => (dayOf(cd.date).marks[h.id]||'') === 'DONE').length; return `<td class="num">${n} · ${logged.length?Math.round(n*100/logged.length):0}%</td>`; }).join('') +
+    `<td class="num">${days.reduce((a,cd)=>a+(dayOf(cd.date).focusMin||0),0)}</td>` + (t.phoneLimit>0?'<td></td>':'') +
+    `<td></td><td>${['GREEN','BLUE','RED'].map(c => `<span class="pill" style="background:${COL[c]}">${logged.filter(cd=>cd.colour===c||(c==='GREEN'&&cd.colour==='GREEN_R')).length}</span>`).join(' ')}</td><td></td><td></td></tr>`;
+  return tiles() + `<div class="bar">
+      <select onchange="filt.mission=this.value;render()"><option value="">Все миссии</option>${ms.slice().reverse().map(m=>`<option value="${m.id}"${m.id===filt.mission?' selected':''}>${esc(m.name)}</option>`).join('')}</select>
+      <select onchange="filt.month=this.value;render()"><option value="">Все месяцы</option>${months.map(m=>`<option${m===filt.month?' selected':''}>${m}</option>`).join('')}</select>
+      <button class="btn ghost sm" onclick="csvJournal()">Скачать CSV (Excel)</button>
+      <span class="muted">Изменения сразу появляются на телефоне.</span></div>
+    <div class="wrap"><table><thead>${head}</thead><tbody>${rows}</tbody><tfoot>${foot}</tfoot></table></div>`;
+}
+function tiles(){
+  const t = S.tracker;
+  const free = t.freeLabel && t.freeSince ? Math.floor((new Date(C.today) - new Date(t.freeSince)) / 864e5) : null;
+  return `<div class="tiles">
+    <div class="tile"><span>Серия</span><b style="color:var(--lime)">${C.streak}</b><span>рекорд ${C.best} · цель ${t.streakGoal}</span></div>
+    <div class="tile"><span>${esc(t.focusName)} за 7 дней</span><b style="color:var(--violet)">${C.balance7==null?'—':(C.balance7>0?'+':'')+C.balance7}</b><span>мин к плану</span></div>
+    <div class="tile"><span>${esc(t.focusName)} всего</span><b>${Math.floor(C.focusTotalMin/60)} ч</b><span>${C.focusTotalMin%60} мин</span></div>
+    ${free!=null?`<div class="tile"><span>${esc(t.freeLabel)}</span><b style="color:var(--pink)">${free}</b><span>дней</span></div>`:''}
+    <div class="tile"><span>Требует внимания</span><b style="color:${C.alerts.length?'var(--orange)':'var(--green)'}">${C.alerts.length}</b><span>${esc(C.alerts[0]?C.alerts[0].title+' — '+C.alerts[0].text:'всё в порядке')}</span></div>
+  </div>`;
+}
+function csvJournal(){
+  const hs = habits();
+  const rows = [['Дата','Миссия','Тип дня',...hs.map(h=>h.name),S.tracker.focusName+', мин','Нарушение','Статус','Почему','Заметка']];
+  C.days.forEach(cd => { const d = dayOf(cd.date); if (cd.colour==='OPEN') return;
+    rows.push([fmtD(cd.date), cd.mission, DTYPE[d.type], ...hs.map(h => MARK[d.marks[h.id]]||''), d.focusMin||0, d.breach?'да':'', cd.label, cd.why, d.note]); });
+  download('dnevnik.csv', rows);
+}
+function download(name, rows){
+  const csv = '﻿' + rows.map(r => r.map(v => '"' + String(v ?? '').replace(/"/g,'""') + '"').join(';')).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv'})); a.download = name; a.click();
 }
 
 // ---------- Миссии ----------
