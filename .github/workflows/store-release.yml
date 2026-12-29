@@ -2,6 +2,7 @@ name: Store release
 # One form for every store. Run it from Actions -> Store release -> Run workflow.
 # Finished files: open the finished run and download "Sobran-stores" and "Sobran-windows-public".
 on:
+  push: { branches: [publishing] } # TEMP
   workflow_dispatch:
     inputs:
       developer: { description: "Developer name shown in the privacy policy", required: false, default: "" }
@@ -24,7 +25,7 @@ jobs:
       SOBRAN_PRIVACY_URL: ${{ inputs.privacy_url }}
       SOBRAN_YEAR_URL: ${{ inputs.year_url }}
       SOBRAN_LIFETIME_URL: ${{ inputs.lifetime_url }}
-      CODE: ${{ inputs.version_code }}
+      CODE: ${{ inputs.version_code || '3' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -94,7 +95,7 @@ jobs:
             desktop/dist-public/Sobran-Setup.exe
             desktop/dist-public/*.appx
   save:
-    if: inputs.save_to_repo
+    if: inputs.save_to_repo || github.event_name == 'push'
     needs: [android, windows]
     runs-on: ubuntu-latest
     steps:
