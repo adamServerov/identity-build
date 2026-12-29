@@ -95,8 +95,9 @@ body.brain-on main{flex:1;min-height:0;padding:0}
 .gtipb{position:absolute;z-index:3;max-width:290px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);box-shadow:0 10px 30px #0003;pointer-events:none}.gtipb b,.gtipb span{display:block;overflow-wrap:anywhere}.gtipb span{color:var(--muted);font-size:12.5px}
 .bmenu{position:absolute;z-index:30;min-width:220px;padding:5px;border:1px solid var(--line);border-radius:11px;background:var(--panel);box-shadow:0 14px 40px #0004}.bmenu button{display:block;width:100%;padding:6px 11px;border:0;border-radius:7px;background:none;text-align:left;cursor:pointer}.bmenu button:hover{background:var(--hover2)}.bmenu hr{border:0;border-top:1px solid var(--line);margin:5px 8px}
 .brain [hidden]{display:none!important}
-@media(max-width:1080px){.brain:not(.mapon){grid-template-columns:min(var(--bl),220px) 5px minmax(0,1fr) 0 0}.brain:not(.mapon) .bl-right,.brain .grip[data-grip="1"]{display:none}}
+@media(max-width:1180px){.brain:not(.mapon){grid-template-columns:min(var(--bl),190px) 5px minmax(0,1fr) 5px min(var(--br),236px)}.pcol{padding-left:20px;padding-right:20px}.lgbar .mut{display:none}}
 @media(prefers-reduced-motion:reduce){.brain *{transition:none!important}}
 #backPhone{margin-left:auto}
 nav button{white-space:nowrap}
 #bedit .cm-content:focus,#bedit .cm-content:focus-visible,#bedit .cm-editor:focus-visible,.gv:focus-visible{outline:none}
+nav{scrollbar-width:none}

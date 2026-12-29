@@ -103,7 +103,6 @@ jobs:
           ls dist
       - name: Test the installed app on Windows (finds a phone on the network by itself)
         shell: bash
-        continue-on-error: true
         run: |
           cd desktop
           npm i --no-save --no-audit --no-fund playwright@1.49.1
@@ -120,6 +119,28 @@ jobs:
             desktop/dist/Sobran-PC-Setup.exe
             desktop/dist/Sobran-PC.exe
             desktop/*.jpg
+
+  # The two personal apps go into the download folder, and only when every test above has passed.
+  download:
+    needs: [build, desktop]
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: ${{ runner.temp }}/out
+      - name: Put Sobran PC and Sobran Ultra · мой into download
+        run: |
+          O="$RUNNER_TEMP/out"
+          cp "$O"/Sobran-windows/dist/Sobran-PC.exe download/Sobran-PC.exe
+          cp "$O"/Sobran-windows/dist/Sobran-PC-Setup.exe download/Sobran-PC-Setup.exe
+          cp "$O"/IdentityBuild-apk/SobranUltra-moy.apk download/SobranUltra-moy.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add download
+          git commit -m "download: Sobran PC and Sobran Ultra · мой, build ${{ github.run_number }} [skip ci]"
+          git push
 
   release:
     if: github.ref == 'refs/heads/main'
