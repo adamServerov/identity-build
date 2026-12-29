@@ -110,7 +110,6 @@ jobs:
           node fakephone.js > fakephone.log 2>&1 &
           sleep 2
           SOBRAN_VAULT="$(cygpath -w "$(mktemp -d)")" SHOTS=. PIN=123456 EXE="$PWD/dist/win-unpacked/Sobran.exe" DOWN_CMD='curl -s "http://127.0.0.1:8765/__down?ms=20000"' UP_WAIT=21000 node e2e.js | tee e2e.log | grep -v "^SHOT" ; test ${PIPESTATUS[0]} -eq 0
-          grep "^SHOT" e2e.log | cut -c1-40
       - uses: actions/upload-artifact@v4
         continue-on-error: true
         with:
