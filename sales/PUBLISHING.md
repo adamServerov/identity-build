@@ -1,126 +1,47 @@
-# How to publish Собран
+# Собран 1.0.1 · выпуск и продажи
 
-| Where | File to upload | What it is |
-| --- | --- | --- |
-| **Google Play** | `google-play/Sobran-play-1.0.0.aab` | Free app only: no Ultra, no PC version, no internet permission |
-| **RuStore** | `rustore/Sobran-1.0.0.apk` | Free app + Собран Ultra (unlocked by a key, 290 ₽/year or 690 ₽ forever) |
-| **Your website / buyers** | `rustore/Sobran-1.0.0.apk` and `Sobran-Setup.exe` (GitHub release) | The same RuStore APK, plus the Windows app for Ultra buyers |
+Рабочий план. Опубликованные файлы 1.0.0 не содержат новых кнопок. Не переименовывайте их в 1.0.1.
 
-All three are built from the clean branch: **no personal data, no history**. The app starts empty, in Russian.
-Both phone files have the package name `app.sobran` and are signed with **your** release key
-(`sobran-release.jks`, in the private zip; never in GitHub).
+| Канал | Кандидат из Sobran-clean-1.0.1 | Что получит пользователь |
+|---|---|---|
+| RuStore | Sobran-1.0.1.apk | cleanStoreRelease, бесплатные функции и Ultra по ключу |
+| Google Play | Sobran-play-1.0.1.aab | cleanPlayRelease, бесплатная версия без оплаты, ключей и ПК |
+| Сайт | Ссылка на публичную карточку RuStore или тот же проверенный APK | Без доступа к частному репозиторию |
+| Покупатели Ultra | Отдельная защищённая ссылка на Sobran-Setup.exe | Установщик Windows после проверки оплаты |
 
----
+Не распространяйте сборки из download/, личные файлы, тестовые версии, ключи подписи и весь архив релиза. Доступ к частному GitHub покупателям не нужен.
 
-## Google Play (free, for reach)
+## Продажа без сервера
 
-Why only the free app: Google Play requires its own billing for anything that unlocks features. A key bought
-through ЮKassa would break that rule, and Google pays nothing out to Russian bank accounts anyway. So the Play
-build simply has no Ultra in it, and its listing never mentions Ultra, prices, RuStore or the website.
+1. В [ЮKassa](https://yookassa.ru/docs/support/merchant/invoices-to-clients) откройте «Операции → Счета → Создать счёт → Многоразовый». Сделайте два счёта по ссылке с фиксированной суммой, каждый на одну лицензию. Свободную сумму отключите. Не задавайте короткий срок действия.
+2. «Собран Ultra на 1 год» — 290 ₽, разовый платёж без автопродления. Год отсчитывается от выпуска ключа. «Собран Ultra навсегда» — 690 ₽, разовый платёж.
+3. Проверьте в отдельном браузере название продавца, тариф и итоговую стоимость. Проверьте, где покупатель указывает адрес для доставки и как продавец видит этот адрес у конкретного платежа. Адрес для чека может быть недоступен продавцу. Если нет надёжной связи между заказом и адресом, используйте страницу оформления с обязательным e-mail и идентификатором заказа, либо индивидуальные счета по запросу. До этого продажи через общие ссылки не включать.
+4. Укажите покупателю реальный срок ручной доставки, контакт, условия использования и возврата до оплаты. Согласуйте способ выдачи чека. Проверьте, что ссылка на Windows открывается без входа в аккаунт разработчика.
+5. В ЮKassa сверяйте успешный статус, сумму, тариф и уникальный ID платежа. Снимок экрана, возврат из браузера и ожидание подтверждения не доказывают оплату. Повторный запрос по одной операции обрабатывайте как восстановление. Не публикуйте данные покупателей в GitHub.
+6. На своём компьютере из корня проекта с локальным SOBRAN_LICENSE_KEY вне репозитория выполните одну команду для подтверждённого заказа.
 
-### 1. Developer account (one time, about 1–3 days)
-1. Go to play.google.com/console and sign in with the Google account that will own the app.
-2. Choose **Personal account** (for yourself, not a company).
-3. Pay the one-time **$25** fee. Russian bank cards are declined: use a card issued abroad
-   (for example Kazakhstan or Armenia) or ask someone with such a card.
-4. Pass identity verification: passport photo and, usually, a phone check through the Play Console app.
+```powershell
+# 290 ₽
+node tools/license/make-key.js buyer@example.org --year
+# 690 ₽
+node tools/license/make-key.js buyer@example.org
+```
 
-### 2. Create the app
-1. **Create app** → name «Собран: документы и дни», default language **Russian**, **App**, **Free**.
-2. Tick the declarations (developer policies, US export laws).
+Отправьте ключ и ссылку на Windows покупателю. Путь активации «Ещё → Собран Ultra». До запуска проверьте оба ключа в приложении и восстановление после переустановки на тестовом устройстве. Проверка автономная, возврат денег сам по себе не отзывает выданный ключ.
 
-### 3. Signing (do this before the first upload)
-So that people can later move between the Play and RuStore versions without losing data, both stores must ship
-the app signed with the same key.
+## Сборка
 
-1. In **Test and release → App integrity → App signing**, pick **Use a different key** →
-   **Export and upload a key from Java keystore**.
-2. Download Google's `pepk.jar` from that page and run the command it shows, with
-   `--keystore=sobran-release.jks --alias=sobran` and the password from `signing-passwords.txt`.
-3. Upload the encrypted `.zip` it produces. Google will then sign the app with your key.
+В GitHub Settings → Secrets and variables → Actions → Variables задайте SOBRAN_SUPPORT_EMAIL и SOBRAN_VERSION_CODE (целое больше обоих уже загруженных кодов). Используйте либо SOBRAN_YEAR_URL и SOBRAN_LIFETIME_URL, либо только SOBRAN_BUY_URL для одной страницы выбора. Это публичные адреса, не токены. Для локального Gradle соответствуют sobran.supportEmail, sobran.versionCode, sobran.yearUrl, sobran.lifetimeUrl, sobran.buyUrl. Параметры Gradle приоритетны.
 
-If you skip this, Google makes its own key. The Play app will still work, but a user can't switch to the RuStore
-version (for Ultra) without uninstalling, so they'd need to make a backup first.
+Для подписи нужны существующие секреты SOBRAN_KEYSTORE_B64 и SOBRAN_STORE_PASS. Сверьте сертификат с прошлой поставкой. Не создавайте другой ключ. Приватный ключ лицензий не нужен для сборки.
 
-### 4. The listing (Grow users → Store presence → Main store listing)
-- Texts: `store-texts.md`, section **Google Play** (Russian, plus English as a translation).
-- App icon 512×512 PNG; feature graphic 1024×500; at least 2 phone screenshots (take them on your phone from a
-  clean install with example data; the PC screenshots must **not** be used here).
-- Privacy policy URL: publish `privacy-policy.md` on any web page (for example GitHub Pages or a VK article)
-  and paste the link.
+Проверка ветки запускается без выпуска. После проверки кода и появления workflow на основной ветке выберите Actions → Sobran clean candidate → Run workflow. Скачайте приватный артефакт Sobran-clean-1.0.1. Обычный Build APK отдельно упаковывает личные и тестовые файлы. Не используйте его для продаж. Перед слиянием проверьте автоматическую публикацию Build APK на main.
 
-### 5. App content (Policy → App content)
-- **Privacy policy**: the link above.
-- **Ads**: no ads. **App access**: all features available without login.
-- **Content rating**: fill in the IARC form, everything «No» → 3+.
-- **Target audience**: 18+ (not designed for children).
-- **Data safety**: no data collected, no data shared (see `store-texts.md`).
-- **Government apps / Financial features / Health**: No.
+## До загрузки
 
-### 6. Closed test: 12 testers for 14 days (required for new personal accounts)
-1. **Test and release → Testing → Closed testing** → create a track, upload `Sobran-play-1.0.0.aab`.
-2. Add at least **12 testers** by e-mail (friends, family; their Google accounts) and send them the opt-in link.
-3. They install it and keep it for **14 days in a row**. Ask them to open it a few times.
-4. After 14 days: **Dashboard → Apply for production**, answer the short questionnaire.
-
-### 7. Production
-Production → **Create new release** → reuse the same bundle → **Review release** → **Start rollout**.
-Review usually takes from a few hours to a few days.
-
----
-
-## RuStore (free + Ultra)
-
-RuStore takes APK files directly and lets the app link to its own payment page (ЮKassa). You do **not** need to
-register as an individual entrepreneur (ИП) as long as you don't use RuStore's own payments.
-
-### 1. Developer account
-1. Open rustore.ru/developer → **Войти с VK ID** (a VK ID can be made from a phone number, e-mail, Яндекс or
-   Госуслуги; a separate VK ID just for development is a good idea).
-2. **Создать аккаунт** → type **физическое лицо**. You'll confirm your identity with your passport and a short face
-   check on camera; give your ИНН if asked. The developer name is shown in the store and can't be changed later
-   without writing to support@rustore.ru.
-3. Registration and publishing are free.
-
-### 2. Before building the final file (one time)
-1. Make the ЮKassa payment page (two products: 290 ₽ «Ultra на год», 690 ₽ «Ultra навсегда»).
-2. Put the link and your support e-mail into `gradle.properties`:
-   ```
-   sobran.buyUrl=https://yookassa.ru/my/i/...
-   sobran.supportEmail=you@example.ru
-   ```
-   and rebuild (ask Claude to rebuild and re-sign). Until then the Ultra screen has no «Купить» button,
-   but keys can still be entered.
-
-### 3. Create the app
-1. **Приложения → Создать** → upload `rustore/Sobran-1.0.0.apk`. The package `app.sobran` is reserved for you.
-2. Name, short and full description: `store-texts.md`, section **RuStore**.
-3. Icon 512×512; at least **3 phone screenshots**; you may add `marketing/Sobran-PC-tour.mp4` as the video
-   and the PC screenshots (they belong to Ultra).
-4. Category **Инструменты** (or Продуктивность), age **0+**.
-5. **Политика конфиденциальности**: the same link as for Google Play.
-6. **Монетизация**: free app, no RuStore payments. In the moderator comment write:
-   «Дополнительные функции (Собран Ultra) продаются на сайте через ЮKassa, ключ вводится в приложении».
-7. **Отправить на модерацию**. Usually 1–3 working days.
-
----
-
-## Selling a key after a payment
-
-1. ЮKassa sends you the buyer's e-mail.
-2. On your computer (in the folder where `sobran-license-private.pem` lives):
-   - forever: `node tools/license/make-key.js buyer@mail.ru`
-   - one year: `node tools/license/make-key.js buyer@mail.ru --year`
-3. Send the buyer the key and the link to `Sobran-Setup.exe` (Windows app). They paste the key in
-   **Ещё → Собран Ultra**.
-
-## Every update
-
-1. Raise `versionCode` (and `versionName`) for the `store` and `play` builds in `sobran/build.gradle.kts`.
-2. Rebuild, sign with the same key, upload: `.aab` to Google Play, `.apk` to RuStore.
-
-## Coming in 2027: Android developer verification
-
-From 2027 Google plans to block installs of apps whose developer isn't verified, on any certified Android phone,
-including apps from RuStore. A Google Play account covers this automatically. Register the RuStore package name
-in the same account (Android Developer Console → **Add key** if asked) once Google opens it for your region.
+- На Android проверьте чистый запуск и обновление с 1.0.0 без потери записей. Убедитесь, что нет личных данных в установочном пакете и при первом запуске.
+- Проверьте оба тарифа, ошибочный ключ, отмену оплаты, отсутствие браузера, восстановление, русскую и английскую локализацию. После оплаты один только возврат в приложение не должен открывать Ultra.
+- Проверьте сканирование и синхронизацию с Windows. Для Play проверьте итоговый манифест, отсутствие ссылок покупки и недоступность Ultra, включая переходы из резервных копий.
+- Заполните контакты и политику, разместите её по открытой ссылке. Подготовьте снимки телефона с демонстрационными данными. Укажите фактические разрешения, аудиторию и обращения с данными по результатам проверки.
+- В [правилах RuStore](https://www.rustore.ru/help/developers/publishing-and-verifying-apps/requirement-apps) см. 9.1–9.2. Задекларируйте внешний способ оплаты в консоли. Проверьте доступность для вашего аккаунта и предоставьте модератору способ проверки Ultra без реальной покупки.
+- В Google Play проверьте доступность регистрации, подпись, требования тестирования и допуск к публикации в вашей консоли. Для первого выпуска проверьте совместимость сертификатов двух каналов. Один идентификатор app.sobran может привести к замене платной редакции бесплатной при обновлении из другого магазина. Проверьте это до одновременного запуска.

@@ -1,0 +1,58 @@
+name: Sobran clean candidate
+on:
+  push:
+    branches: [sobran-release-1-0-1]
+    paths: ['sobran/**', '.github/workflows/sobran-candidate.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Compile and test both clean editions without signing or publishing
+        run: |
+          bash gradlew --no-daemon :sobran:testCleanStoreDebugUnitTest :sobran:testCleanPlayDebugUnitTest :sobran:compileCleanStoreReleaseKotlin :sobran:compileCleanPlayReleaseKotlin
+      - name: Signed candidates for private review only
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          KS_B64: ${{ secrets.SOBRAN_KEYSTORE_B64 }}
+          SOBRAN_STORE_PASS: ${{ secrets.SOBRAN_STORE_PASS }}
+          SOBRAN_BUY_URL: ${{ vars.SOBRAN_BUY_URL }}
+          SOBRAN_YEAR_URL: ${{ vars.SOBRAN_YEAR_URL }}
+          SOBRAN_LIFETIME_URL: ${{ vars.SOBRAN_LIFETIME_URL }}
+          SOBRAN_SUPPORT_EMAIL: ${{ vars.SOBRAN_SUPPORT_EMAIL }}
+          CODE: ${{ vars.SOBRAN_VERSION_CODE }}
+        run: |
+          set -euo pipefail
+          : "${KS_B64:?Missing release keystore}" "${SOBRAN_STORE_PASS:?Missing password}" "${CODE:?Check version code}"
+          export SOBRAN_KEYSTORE="$RUNNER_TEMP/sobran.jks"
+          trap 'rm -f "$SOBRAN_KEYSTORE"' EXIT
+          umask 077
+          echo "$KS_B64" | base64 -d > "$SOBRAN_KEYSTORE"
+          unset KS_B64
+          mkdir -p sobran/src/ultra/assets/tessdata candidates
+          for lang in rus eng; do
+            curl -fsSL --retry 3 "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/main/$lang.traineddata" -o "sobran/src/ultra/assets/tessdata/$lang.traineddata"
+          done
+          bash gradlew --no-daemon -Psobran.requireCheckout=true -Psobran.versionCode="$CODE" :sobran:assembleCleanStoreRelease :sobran:bundleCleanPlayRelease
+          cp sobran/build/outputs/apk/cleanStore/release/*.apk candidates/Sobran-1.0.1.apk
+          cp sobran/build/outputs/bundle/cleanPlayRelease/*.aab candidates/Sobran-play-1.0.1.aab
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs candidates/*.apk
+          jarsigner -verify candidates/*.aab | grep -F 'jar verified.'
+          unzip -l candidates/*.aab | grep -Eq 'META-INF/.*\.(RSA|EC|DSA)'
+          sha256sum candidates/* > "$RUNNER_TEMP/hashes"
+          cp "$RUNNER_TEMP/hashes" candidates/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: Sobran-clean-1.0.1
+          path: candidates/
+          retention-days: 7
