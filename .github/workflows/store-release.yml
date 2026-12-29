@@ -103,8 +103,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { path: "${{ runner.temp }}/o" }
       - run: |
-          rm -rf Publishing/_shared/screenshots; mkdir -p Publishing/_shared Publishing/Website
-          cp -r "$RUNNER_TEMP/o/Sobran-stores/screenshots" Publishing/_shared/screenshots
+          pip install --quiet pillow && python3 tools/shots/place.py "$RUNNER_TEMP/o/Sobran-stores/screenshots"
+          mkdir -p Publishing/Website
           cp "$RUNNER_TEMP/o/Sobran-windows-public/Sobran-Setup.exe" Publishing/Website/Sobran-Setup.exe
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add Publishing && git commit -m "Publishing: screenshots and public Windows installer [skip ci]" && git push

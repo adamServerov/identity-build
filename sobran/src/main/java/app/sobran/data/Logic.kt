@@ -31,7 +31,7 @@ object Money {
 
 object Dates {
     private val short = DateTimeFormatter.ofPattern("dd.MM.yyyy", RU)
-    private val month = DateTimeFormatter.ofPattern("LLLL yyyy", RU)
+    private val month get() = DateTimeFormatter.ofPattern("LLLL yyyy", if (I18n.en) Locale.ENGLISH else RU)
 
     fun parse(iso: String?): LocalDate? = iso?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
     fun fmt(iso: String?): String = parse(iso)?.format(short) ?: ""

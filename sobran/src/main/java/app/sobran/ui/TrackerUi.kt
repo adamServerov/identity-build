@@ -105,8 +105,8 @@ import java.time.temporal.ChronoUnit
 import java.util.UUID
 import kotlin.math.roundToInt
 
-private val RU = java.util.Locale.forLanguageTag("ru-RU")
-private val dayFmt = DateTimeFormatter.ofPattern("EEEE, d MMMM", RU)
+private val RU get() = java.util.Locale.forLanguageTag(if (app.sobran.data.I18n.en) "en-GB" else "ru-RU")
+private val dayFmt get() = DateTimeFormatter.ofPattern("EEEE, d MMMM", RU)
 
 fun colourOf(c: Colour): Color = when (c) {
     Colour.GREEN, Colour.GREEN_R -> Palette.green

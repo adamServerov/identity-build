@@ -54,6 +54,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.sobran.AppVm
 import app.sobran.data.Logic
@@ -197,7 +198,7 @@ fun MainScreen(vm: AppVm) {
                     3 -> Column(Modifier.fillMaxSize()) {
                         TabRow(selectedTabIndex = archiveTab, containerColor = MaterialTheme.colorScheme.background) {
                             archiveTabs.forEachIndexed { i, name ->
-                                Tab(selected = archiveTab == i, onClick = { archiveTab = i }, text = { Text(name, maxLines = 1) })
+                                Tab(selected = archiveTab == i, onClick = { archiveTab = i }, text = { Text(name, maxLines = 1, softWrap = false, fontSize = 13.sp, letterSpacing = 0.sp) })
                             }
                         }
                         when (archiveTab) {
