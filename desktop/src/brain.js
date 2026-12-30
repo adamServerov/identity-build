@@ -41,9 +41,12 @@ async function migrate() {
     try { out.push(...convertOldPages(JSON.parse(localStorage.getItem(key)), titles, words)); } catch { /* unreadable old data stays where it is */ }
     done.push(key);
   }
-  if (!done.includes('idb-notes') && window.desk) { // notes of the 25 December build
+  // done before, but that build's database could not be opened then (it had version 3): read it once more
+  const again = window.desk && !done.includes('idb-notes-3') && await IDB().then(d => d.version > 2, () => false);
+  if ((again || !done.includes('idb-notes')) && window.desk) { // notes of the 25 December build
     try { const j = await idbGet('state', 'main'); for (const n of j?.notes || []) if ((n.title || n.content) && !n.builtin) out.push({ path: (n.folder ? n.folder.split('/').map(cleanTitle).join('/') + '/' : '') + cleanTitle(n.title || words.untitled) + '.md', text: String(n.content || '') }); } catch { /* none */ }
-    done.push('idb-notes');
+    if (!done.includes('idb-notes')) done.push('idb-notes');
+    if (again) done.push('idb-notes-3');
   }
   let n = 0;
   for (const f of out) { const same = ui.files.get(f.path); if (same?.text === f.text) continue; await write(same ? freePath(folderOf(f.path), baseName(f.path)) : f.path, f.text); n++; }

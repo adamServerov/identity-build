@@ -4,6 +4,7 @@ const path = require('path');
 const fs = require('fs');
 const { scan } = require('./scan');
 const { Vault } = require('./vault');
+const { DataStore } = require('./datastore');
 
 if (!app.requestSingleInstanceLock()) { app.quit(); return; }
 app.setAppUserModelId('app.sobran.desktop'); // needed for Windows notifications
@@ -62,6 +63,7 @@ function create(hidden) {
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   // never navigate away from the app: e.g. a file dropped outside a drop zone
   win.webContents.on('will-navigate', (e, url) => {
+    if (url === win.webContents.getURL()) return; // the page reloading itself, e.g. after changing the language
     e.preventDefault();
     if (/^https?:/.test(url)) shell.openExternal(url);
   });
@@ -94,7 +96,7 @@ function create(hidden) {
     if (e.defaultPrevented || flushed) return;
     e.preventDefault(); flushed = true;
     const target = win, done = () => { if (!target.isDestroyed()) target.destroy(); };
-    Promise.race([target.webContents.executeJavaScript('window.Brain?Brain.flush():0').catch(() => {}), new Promise(r => setTimeout(r, 2500))]).then(done);
+    Promise.race([target.webContents.executeJavaScript('Promise.allSettled([window.Brain?Brain.flush():0,window.saveNow?saveNow():0]).then(()=>0)').catch(() => {}), new Promise(r => setTimeout(r, 5000))]).then(done);
   });
   win.on('closed', () => { win = null; if (quitting || !settings.closeToTray) app.quit(); });
 }
@@ -171,6 +173,14 @@ call('choose', async () => {
   settings.vaultDir = r.filePaths[0]; saveSettings();
   return openVault(settings.vaultDir).dir;
 });
+
+// ---- the app's data: ordinary files next to the settings, so the app works without the phone ----
+let data = null;
+const theData = () => data || (data = new DataStore(path.join(app.getPath('userData'), 'data')));
+for (const n of ['load', 'save', 'keep', 'put', 'get', 'drop', 'keys']) ipcMain.handle('data:' + n, async (_e, ...a) => {
+  try { return { ok: true, value: await theData()[n](...a) }; } catch (e) { return { ok: false, error: e.code || e.message || 'error' }; }
+});
+ipcMain.handle('data:reveal', () => { fs.mkdirSync(theData().dir, { recursive: true }); return shell.openPath(theData().dir); });
 
 app.on('second-instance', showWin);
 app.on('before-quit', () => { quitting = true; if (vault) vault.close(); });

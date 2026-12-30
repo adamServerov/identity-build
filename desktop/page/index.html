@@ -19,6 +19,7 @@ nav button{background:none;border:0;color:var(--muted);padding:7px 11px;border-r
 nav button.on{background:var(--panel2);color:var(--text);font-weight:600}
 .conn{margin-left:auto;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--red)}
+.dot.pc{background:var(--violet)}
 .dot.ok{background:var(--green);box-shadow:0 0 8px var(--green)}
 main{padding:16px 20px 60px}
 .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
@@ -113,6 +114,9 @@ body.off main input,body.off main select,body.off main textarea{pointer-events:n
   <input id="pin" inputmode="numeric" maxlength="6" placeholder="••••••" autocomplete="off">
   <button class="btn" id="loginBtn" onclick="login()">Войти</button>
   <p id="myJournal"><button class="btn ghost" onclick="journey()">Мой дневник без телефона</button></p><p id="loginErr" style="color:var(--red)"></p>
+  <div id="alone" class="hidden"><p class="muted">Телефон нужен только для синхронизации. Программа работает и без него, подключить его можно в любой момент.</p>
+    <p><button class="btn" id="aloneBtn" onclick="workAlone()">Работать без телефона</button></p>
+    <p><button class="btn ghost sm" onclick="switchLang(EN?'ru':'en')" id="loginLang">English</button></p></div>
   <div id="deskTools" class="hidden">
     <button class="btn ghost sm" onclick="findPhones()">Искать снова</button>
     <div id="manual"><input id="addr" placeholder="192.168.1.23" style="width:160px;border:1px solid var(--line)"><button class="btn ghost sm" onclick="manualAddr()">Подключить по адресу</button></div>
@@ -137,11 +141,11 @@ body.off main input,body.off main select,body.off main textarea{pointer-events:n
 </div>
 <div id="toast" class="toast hidden"></div>
 <div id="modal" class="modal hidden" onclick="if(event.target===this)closeModal()"><div class="box" id="modalBox"></div></div>
-<link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="brain.css"><script src="journal.js"></script><script src="brain.js"></script><script src="weeks.js"></script>
+<link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="brain.css"><script src="journal.js"></script><script src="engine.js"></script><script src="brain.js"></script><script src="weeks.js"></script>
 <script>
 'use strict';
-const TR = [["Второй мозг", "Second brain"],["Мой дневник без телефона","My journal without a phone"],["Сохранённый дневник, только чтение. Подключите телефон, чтобы вносить изменения.","Saved journal, read only. Connect your phone to make changes."],["Подключить телефон","Connect phone"],["Доступно в Собран Ultra. Ключ вводится на телефоне: Ещё → Собран Ultra.", "Available in Sobran Ultra. Enter the key on the phone: More → Sobran Ultra."], ["Сколько раз задача не была сделана в красные · синие дни", "How often each task was left undone on red · blue days"],["Красных и синих дней из-за задач не было.", "No red or blue days caused by tasks."],["Мало данных: нужно хотя бы несколько дней.", "Not enough data yet: a few days are needed."],["Стабильность: доля зелёных и синих дней", "Consistency: share of green and blue days"],["накопительно против минимума", "cumulative vs the minimum"],["Целей за миссию, в среднем", "Objectives per mission, average"],["Стабильность, 7 дней", "Consistency, 7 days"],["Стабильность, 30 дней", "Consistency, 30 days"],["Что тянет дни вниз", "What pulls days down"],["В этом темпе к концу:", "At this pace by the end:"],["(для победы нужно", "(needed to win:"],["минимум по плану", "planned minimum"],["Скорость миссий", "Mission pace"],["Миссий пока нет.", "No missions yet."],["Траектория", "Trajectory"],["целей за", "objectives in"],["дн. из", "days of"],["от плана", "of plan"],["Подробно", "Details"],["Сейчас: ", "Now: "],["минимум", "minimum"],["сделано", "done"],["7 дней", "7 days"],["30 дней", "30 days"], ["Колёсико — масштаб, перетаскивание фона — сдвиг, точку можно тянуть. Связи: вещь ↔ место, документ ↔ платёж, цель ↔ миссия, а также #теги и [[ссылки]] в заметках.", "Wheel to zoom, drag the background to move, drag a dot to place it. Links: item ↔ place, document ↔ payment, objective ↔ mission, plus #tags and [[links]] in notes."],[" Пока нечего показать: свяжите записи между собой или с местами.", " Nothing to show yet: link records to each other or to places."],["Нажмите на точку, чтобы увидеть подробности и связи.", "Click a dot to see its details and links."],["Документы и вещи", "Documents and items"],["Скрыть несвязанные", "Hide unlinked"],["Найти на графе…", "Find on the graph…"],["Граф связей", "Link graph"],["не выполнена", "not done"],["✓ выполнена", "✓ done"],["связей: ", "links: "],["Связи: ", "Links: "],["Центр", "Centre"],["Граф", "Graph"],["Теги", "Tags"],["Открыть", "Open"], ["На телефоне более новая версия — оставлена она: ", "The phone has a newer version, kept it: "],["оставлено телефонных: ", "phone versions kept: "],["Подключено · отправляю ", "Connected · sending "],["Подключено · синхронно", "Connected · synced"],["всё сохранено на ПК", "all saved on this PC"],["в очереди: ", "queued: "],["Офлайн", "Offline"], ["Телефон не на связи. Работайте как обычно — изменения сохраняются на компьютере и отправятся на телефон сами, когда он появится.", "Phone not reachable. Keep working as usual: changes are saved on this computer and go to the phone by themselves when it's back."],["Этот файл ещё не скачан на компьютер. Он откроется, когда телефон будет на связи.", "This file isn't on the computer yet. It will open once the phone is reachable."],["Файлы сохранены на компьютере и отправятся на телефон", "Files saved on the computer; they'll go to the phone"],["Минуты таймера посчитает телефон при синхронизации", "The phone adds the timer minutes when it syncs"],["Сделается на телефоне при синхронизации", "Will be done on the phone when it syncs"],["Отправлено на телефон изменений: ", "Changes sent to the phone: "],["Телефон не принял изменение: ", "The phone rejected a change: "],["Файл не принят телефоном: ", "The phone rejected a file: "],["Файлы отправляются на телефон", "Sending files to the phone"],["Ждут отправки: ", "Waiting to send: "],["ждут", "waiting"],["Моя комната", "My room"],["Новая привычка", "New habit"], ["Телефон не на связи — изменение не сохранено. Нажмите «Переподключиться».", "Phone not reachable: the change was not saved. Press “Reconnect”."],["на связи", "connected"],["нет связи", "not connected"],["Поиск (Ctrl+K)", "Search (Ctrl+K)"],["Обновить (F5)", "Sync (F5)"],["Тема: ", "Theme: "], ["На телефоне должна быть включена «ПК-версия» — тогда в шторке висит её уведомление. Включите «Включать вместе с приложением», чтобы не делать это каждый раз.", "The PC version must be on on the phone; you then see its notification in the shade. Switch on “Turn on whenever the app opens” so you don't have to do it each time."],["Телефон и компьютер — в одной сети. Гостевая Wi-Fi сеть и режим роутера «изоляция клиентов» (AP isolation) не дают устройствам видеть друг друга.", "The phone and the computer must be on the same network. A guest Wi-Fi network and the router's “client isolation” (AP isolation) mode stop devices from seeing each other."],["Проверка сети: откройте адрес с экрана телефона в браузере компьютера. Если и там не открывается — дело в сети или роутере, а не в программе.", "Network check: open the address shown on the phone in the computer's browser. If it doesn't open there either, the problem is the network or router, not the app."],["Горячие клавиши: Ctrl+K — поиск, F5 — обновить, Ctrl+N — новая запись, Ctrl+1…8 — вкладки, Ctrl+P — печать.", "Shortcuts: Ctrl+K search, F5 sync, Ctrl+N new record, Ctrl+1…7 tabs, Ctrl+P print."],["Отключите для «Собран» экономию батареи на телефоне, чтобы система не выключала ПК-версию.", "Turn off battery saving for Sobran on the phone, so the system doesn't stop the PC version."],["Выберите телефон и введите 6-значный код с его экрана. Это нужно только один раз.", "Pick the phone and enter the 6-digit code from its screen. You only do this once."],["Выключите VPN на телефоне и на компьютере — он уводит соединение в другую сеть.", "Turn off VPN on the phone and the computer: it moves the connection to another network."],["Неверный код. Код на телефоне меняется при каждом включении ПК-версии.", "Wrong code. The code on the phone changes each time the PC version is turned on."],["Начните вводить: название, номер договора, контрагента, место…", "Start typing: a name, contract number, counterparty, place…"],["Уведомления Windows: платежи, сроки документов, конец таймера", "Windows notifications: payments, document deadlines, timer end"],["Перетащите файлы на список — получатся новые документы", "Drop files on the list to create new documents"],["Таймер закончился. Минуты сохранятся на телефоне.", "The timer is over. The minutes are saved on the phone."],["Поиск по документам, местам, дневнику и миссиям…", "Search documents, places, diary and missions…"],["Адрес показан на телефоне на экране «ПК-версия».", "The address is shown on the phone on the PC version screen."],["Проверьте, что ПК-версия на телефоне включена.", "Check that the PC version is on on the phone."],["Запускать вместе с Windows (свёрнутой в трей)", "Start with Windows (minimised to the tray)"],["На телефоне: «Ещё → ПК-версия» → «Включить».", "On the phone: More → PC version → Turn on."],["Крестик сворачивает в трей, а не закрывает", "The close button hides to the tray instead of quitting"],["Телефон и компьютер — в одной Wi-Fi сети.", "The phone and the computer are on the same Wi-Fi."],["↑ ↓ — выбрать, Enter — открыть, Esc — закрыть", "↑ ↓ choose, Enter open, Esc close"],["Ищу телефон в Wi-Fi… (до 20 секунд)", "Looking for the phone on the Wi-Fi… (up to 20 seconds)"],["Введите 6 цифр с экрана телефона", "Enter the 6 digits from the phone screen"],["Компьютер подключён к телефону", "Computer paired with the phone"],["Телефон не отвечает по адресу ", "Phone not answering at "],["Телефон не найден в этой сети", "Phone not found on this network"],["Синхронизаций ещё не было", "No sync yet"],["или перетащите файлы сюда", "or drop files here"],["Вход: телефон не отвечает", "Sign-in: phone not answering"],["Телефон долго не отвечает", "Phone is taking too long to answer"],["Последняя синхронизация: ", "Last sync: "],["Если не подключается", "If it doesn't connect"],["Найти телефон заново", "Find the phone again"],["Проверить обновления", "Check for updates"],["Телефон не отвечает", "Phone not answering"],["Не находит телефон?", "Can't find the phone?"],["Телефон не на связи", "Phone not reachable"],["Вход: неверный код", "Sign-in: wrong code"],["Документов создано: ", "Documents created: "],["Ничего не найдено", "Nothing found"],["Найдено телефонов: ", "Phones found: "],["Ввести код заново", "Enter the code again"],["Связь с телефоном", "Connection to the phone"],["Переподключение…", "Reconnecting…"],["Телефон отвечает: ", "Phone answers: "],["Переподключиться", "Reconnect"],["Документ создан", "Document created"],["Выбрать другой", "Choose another"],["Телефон найден: ", "Phone found: "],["Программа для Windows", "Windows app"],["Что засекаем", "What to time"],["Журнал связи", "Connection log"],["Время вышло", "Time is up"],["Связь есть: ", "Connected: "],["Подключено", "Connected"],["Собран для Windows ", "Sobran for Windows "],["Нет ответа: ", "No answer: "],["Проверяю…", "Checking…"],["Подробнее", "Details"],["Нет связи", "Not connected"],["Обновляю…", "Syncing…"],["⟳ Обновить", "⟳ Sync"],["Телефон: ", "Phone: "],["Закрыть", "Close"],["Версия ", "Version "],["Дальше", "Resume"],["Таймер", "Timer"],["Готово", "Done"],["Печать", "Print"],["🔍 Поиск", "🔍 Search"],["Пауза", "Pause"],["телефон", "phone"], ["☀ Светлая", "☀ Light"],["◐ Мягкая", "◐ Dim"],["● Тёмная", "● Dark"],["Тема оформления", "Theme"], ["Изменения включатся, когда телефон снова будет в Wi-Fi.", "Editing comes back when the phone is on the Wi-Fi again."],["Телефон не найден. Он в той же Wi-Fi сети и ПК-версия включена?", "Phone not found. Is it on the same Wi-Fi with the PC version turned on?"],["Телефон не на связи — показана копия от ", "Phone not reachable: showing the copy from "],["Найдено. Выберите телефон и введите код:", "Found. Pick the phone and enter the code:"],["По этому адресу телефон не отвечает", "No phone answers at this address"],["Подключить по адресу", "Connect by address"],["Сначала найдите телефон", "Find the phone first"],["Ищу телефон в Wi-Fi…", "Looking for the phone on the Wi-Fi…"],["Искать снова", "Search again"], ["Записей нет. Сканируйте документы на телефоне или нажмите «Новая запись»", "No records. Scan documents on the phone or click «New record»"], ["Номер места пишите на стикере — поиск подскажет, где что лежит", "Write the place number on a sticker; search will tell you where things are"], ["Удалить место? Содержимое переместится уровнем выше", "Delete the place? Its contents move one level up"], ["Лимит телефона утром, мин (0 — не следить)", "Morning phone limit, min (0 = off)"], ["Изменения сразу появляются на телефоне", "Changes appear on the phone right away"], ["Отдых для якорей: не больше за 7 дней", "Rest for anchors: at most per 7 days"], ["Выберите миссию, чтобы изменить цели", "Pick a mission to edit its objectives"], ["Скачать резервную копию всего (zip)", "Download a backup of everything (zip)"], ["ПК-версия» и введите код с экрана", "PC version» and enter the code shown"], ["План фокуса на обычный день, мин", "Focus plan for a normal day, min"], ["Не красных дней из 7 для победы", "Non-Red days out of 7 to win"], ["Окно погашения недобора, дней", "Shortfall payback window, days"], ["Файлы загружены на телефон", "Files uploaded to the phone"], ["Удалить запись и её файлы?", "Delete the record and its files?"], ["Откройте на телефоне «Ещё", "On the phone, open «More"], ["Срок / следующий платёж", "Due / next payment"], ["Контрагент / кем выдан", "Counterparty / issued by"], ["из 7 дней не красные и", "of 7 days not Red and"], ["Выберите запись слева", "Pick a record on the left"], ["Резервная копия (zip)", "Backup (zip)"], ["нет связи с телефоном", "no connection to the phone"], ["синхронно с телефоном", "in sync with the phone"], ["Главное дело (фокус)", "Main work (focus)"], ["Номер / лицевой счёт", "Number / account"], ["Привычки: эта неделя", "Habits: this week"], ["Папка с документами", "Document folder"], ["Скачать CSV (Excel)", "Download CSV (Excel)"], ["Выполнить целей, %", "Objectives to complete, %"], ["Регулярные платежи", "Regular payments"], ["Платежей пока нет", "No payments yet"], ["Удалить привычку?", "Delete the habit?"], ["Как часто платить", "How often to pay"], ["Требует внимания", "Needs attention"], ["Цель серии, дней", "Streak goal, days"], ["Номер на стикере", "Sticker number"], ["Связанные записи", "Linked records"], ["Миссий пока нет", "No missions yet"], ["Записать оплату", "Record payment"], ["Удалить миссию?", "Delete the mission?"], ["Выберите место", "Pick a place"], ["Удалить миссию", "Delete mission"], ["Удалить запись", "Delete record"], ["Счётчик «без…»", "«Free from…» counter"], ["Платёж записан", "Payment recorded"], ["Последний день", "Last day"], ["Можно «Отдых»", "«Rest» allowed"], ["Шкаф / мебель", "Wardrobe / furniture"], ["День и миссии", "Day and missions"], ["Раз в квартал", "Quarterly"], ["Удалить место", "Delete place"], ["В лёгкий день", "On a light day"], ["всё в порядке", "all good"], ["Мест пока нет", "No places yet"], ["Раз в полгода", "Every 6 months"], ["Неверный код", "Wrong code"], ["С какого дня", "Since"], ["Новая запись", "New record"], ["Каждый месяц", "Monthly"], ["подключение…", "connecting…"], ["Содержимое (", "Contents ("], ["Новая миссия", "New mission"], ["без названия", "untitled"], ["Не завершена", "Unfinished"], ["Первый день", "First day"], ["Новое место", "New place"], ["Все разделы", "All sections"], ["мин к плану", "min vs plan"], ["Нейтральный", "Neutral"], ["Без раздела", "No section"], ["Контрагент", "Counterparty"], ["Статистика", "Stats"], ["Не указано", "Not set"], ["связать с…", "link to…"], ["По месяцам", "By month"], ["Все месяцы", "All months"], ["Оплачено в", "Paid in"], ["Все миссии", "All missions"], ["Где лежит", "Kept in"], ["Следующий", "Next"], [" за 7 дней", ", 7 days"], ["Как часто", "How often"], ["Поражение", "Lost"], ["За период", "Period"], ["Настройки", "Settings"], ["Нарушение", "Breach"], ["Раз в год", "Yearly"], ["оплачено", "paid"], ["Документ", "Document"], ["Оплачено", "Paid"], ["Название", "Name"], ["Все типы", "All types"], ["привычка", "habit"], ["На паузе", "Paused"], ["к оплате", "to pay"], ["Привычки", "Habits"], ["К оплате", "To pay"], ["Гарантия", "Warranty"], ["Телефон", "Phone"], ["Договор", "Contract"], ["Что это", "What it is"], ["Тип дня", "Day type"], ["Болезнь", "Sick"], ["Оплачен", "Paid on"], ["Обычный", "Normal"], ["Пропуск", "Missed"], ["Заметки", "Notes"], ["Заметка", "Note"], ["Правила", "Rules"], ["Коробка", "Box"], ["правило", "rule"], ["Сделано", "Done"], ["Итого (", "Total ("], ["Платежи", "Payments"], ["Комната", "Room"], ["прошлая", "last week"], ["Дневник", "Journal"], ["Платёж", "Payment"], ["Другое", "Other"], ["Ошибка", "Error"], ["внутрь", "inside"], ["Разово", "One-off"], ["Собран", "Sobran"], ["Период", "Period"], ["Миссия", "Mission"], ["Победа", "Won"], ["Поиск…", "Search…"], ["Лёгкий", "Light"], ["Раздел", "Section"], ["Оплата", "Payment"], ["Файлов", "Files"], ["Статус", "Status"], ["рекорд", "best"], ["Задача", "Task"], ["Миссии", "Missions"], ["Почему", "Why"], ["Серия", "Streak"], ["Полка", "Shelf"], ["Якорь", "Anchor"], ["Связи", "Links"], ["Девиз", "Motto"], ["целей", "objectives"], ["пусто", "empty"], ["Войти", "Sign in"], ["Файлы", "Files"], ["Отдых", "Rest"], ["Архив", "Archive"], ["всего", "total"], ["Места", "Places"], ["Сумма", "Amount"], ["Номер", "Number"], ["дн.)", "days)"], ["цели", "objectives"], ["файл", "file"], ["цель", "objective"], ["Идёт", "Running"], ["Вещь", "Item"], ["Ящик", "Drawer"], ["дней", "days"], ["Цели", "Objectives"], ["Дата", "Date"], ["Срок", "Due"], ["мин", "min"], ["нет", "none"], ["Дни", "Days"], ["Тип", "Type"], ["Вид", "Kind"], ["ср", "We"], ["вт", "Tu"], ["чт", "Th"], ["из", "of"], ["да", "yes"], ["пн", "Mo"], ["сб", "Sa"], ["вс", "Su"], ["пт", "Fr"], ["З", "G"], ["К", "R"], ["С", "B"], ["ч", "h"]];
-let EN = localStorage.getItem('sobran_lang') === 'en';
+const TR = [["Здесь копия данных от ", "This is a copy of your data from "],[". Более новое один раз загрузится с телефона, ваши изменения сохранятся.", ". Anything newer loads once from the phone; your changes are kept."],["Телефон нужен только для синхронизации. Программа работает и без него, подключить его можно в любой момент.", "The phone is only needed for syncing. The app works without it, and you can connect it at any time."],["Работать без телефона", "Work without a phone"],["Вернуться к моим данным", "Back to my data"],["На этом компьютере пока нет ваших данных", "Your data isn't on this computer yet"],["Включите ПК-версию на телефоне: данные загрузятся один раз и дальше будут храниться здесь.", "Turn on the PC version on the phone: the data loads once and then stays here."],["Можно начать и без телефона. Когда он появится, программа объединит данные.", "You can also start without the phone. When it appears, the app joins the data together."],["Откроется дневник, который хранится в программе, по ", "It opens the journal built into the app, up to "],["Изменения, которые ждут отправки на телефон, целы: ", "Changes waiting to be sent to the phone are safe: "],["Программа работает без телефона: всё хранится на этом компьютере. Телефон нужен только для синхронизации.", "The app works without the phone: everything is kept on this computer. The phone is only needed for syncing."],["Ждут отправки на телефон: ", "Waiting to be sent to the phone: "],["Сохранено на этом ПК", "Saved on this PC"],["Сохранено · ждут синхронизации: ", "Saved · to sync: "],["Изменения сохраняются на этом компьютере", "Changes are saved on this computer"],["Телефон просит ввести код заново", "The phone asks for the code again"],["Не удаётся сохранить данные на диск: ", "Can't save your data to the disk: "],["Освободите место на диске и не закрывайте программу, пока это сообщение не исчезнет.", "Free some disk space and don't close the app until this message is gone."],["На телефоне нет данных, а на этом компьютере они есть. Что сделать?", "The phone has no data, but this computer does. What should happen?"],["Отправить мои данные на телефон", "Send my data to the phone"],["Взять пустые данные с телефона", "Take the phone's empty data"],["Данные с компьютера в очереди на отправку", "The computer's data is queued for sending"],["Эту страницу не удалось показать", "This page could not be shown"],["Данные целы. Откройте другую вкладку или перезапустите программу.", "Your data is safe. Open another tab or restart the app."],["Папка с данными и копиями", "Folder with data and copies"],["Все данные хранятся на этом компьютере, копия за каждый день — последние 14 дней.", "All data is kept on this computer, with a copy for each of the last 14 days."],["Язык", "Language"],["Записано минут: ", "Minutes saved: "],["Таймер закончился. Нажмите «Готово», чтобы записать минуты.", "The timer is over. Press Done to save the minutes."],["На телефоне свой список правил — оставлен он", "The phone has its own rules, kept those"],["Второй мозг", "Second brain"],["Мой дневник без телефона","My journal without a phone"],["Сохранённый дневник, только чтение. Подключите телефон, чтобы вносить изменения.","Saved journal, read only. Connect your phone to make changes."],["Подключить телефон","Connect phone"],["Доступно в Собран Ultra. Ключ вводится на телефоне: Ещё → Собран Ultra.", "Available in Sobran Ultra. Enter the key on the phone: More → Sobran Ultra."], ["Сколько раз задача не была сделана в красные · синие дни", "How often each task was left undone on red · blue days"],["Красных и синих дней из-за задач не было.", "No red or blue days caused by tasks."],["Мало данных: нужно хотя бы несколько дней.", "Not enough data yet: a few days are needed."],["Стабильность: доля зелёных и синих дней", "Consistency: share of green and blue days"],["накопительно против минимума", "cumulative vs the minimum"],["Целей за миссию, в среднем", "Objectives per mission, average"],["Стабильность, 7 дней", "Consistency, 7 days"],["Стабильность, 30 дней", "Consistency, 30 days"],["Что тянет дни вниз", "What pulls days down"],["В этом темпе к концу:", "At this pace by the end:"],["(для победы нужно", "(needed to win:"],["минимум по плану", "planned minimum"],["Скорость миссий", "Mission pace"],["Миссий пока нет.", "No missions yet."],["Траектория", "Trajectory"],["целей за", "objectives in"],["дн. из", "days of"],["от плана", "of plan"],["Подробно", "Details"],["Сейчас: ", "Now: "],["минимум", "minimum"],["сделано", "done"],["7 дней", "7 days"],["30 дней", "30 days"], ["Колёсико — масштаб, перетаскивание фона — сдвиг, точку можно тянуть. Связи: вещь ↔ место, документ ↔ платёж, цель ↔ миссия, а также #теги и [[ссылки]] в заметках.", "Wheel to zoom, drag the background to move, drag a dot to place it. Links: item ↔ place, document ↔ payment, objective ↔ mission, plus #tags and [[links]] in notes."],[" Пока нечего показать: свяжите записи между собой или с местами.", " Nothing to show yet: link records to each other or to places."],["Нажмите на точку, чтобы увидеть подробности и связи.", "Click a dot to see its details and links."],["Документы и вещи", "Documents and items"],["Скрыть несвязанные", "Hide unlinked"],["Найти на графе…", "Find on the graph…"],["Граф связей", "Link graph"],["не выполнена", "not done"],["✓ выполнена", "✓ done"],["связей: ", "links: "],["Связи: ", "Links: "],["Центр", "Centre"],["Граф", "Graph"],["Теги", "Tags"],["Открыть", "Open"], ["На телефоне более новая версия — оставлена она: ", "The phone has a newer version, kept it: "],["оставлено телефонных: ", "phone versions kept: "],["Подключено · отправляю ", "Connected · sending "],["Подключено · синхронно", "Connected · synced"],["всё сохранено на ПК", "all saved on this PC"],["в очереди: ", "queued: "],["Офлайн", "Offline"], ["Телефон не на связи. Работайте как обычно — изменения сохраняются на компьютере и отправятся на телефон сами, когда он появится.", "Phone not reachable. Keep working as usual: changes are saved on this computer and go to the phone by themselves when it's back."],["Этот файл ещё не скачан на компьютер. Он откроется, когда телефон будет на связи.", "This file isn't on the computer yet. It will open once the phone is reachable."],["Файлы сохранены на компьютере и отправятся на телефон", "Files saved on the computer; they'll go to the phone"],["Минуты таймера посчитает телефон при синхронизации", "The phone adds the timer minutes when it syncs"],["Сделается на телефоне при синхронизации", "Will be done on the phone when it syncs"],["Отправлено на телефон изменений: ", "Changes sent to the phone: "],["Телефон не принял изменение: ", "The phone rejected a change: "],["Файл не принят телефоном: ", "The phone rejected a file: "],["Файлы отправляются на телефон", "Sending files to the phone"],["Ждут отправки: ", "Waiting to send: "],["ждут", "waiting"],["Моя комната", "My room"],["Новая привычка", "New habit"], ["Телефон не на связи — изменение не сохранено. Нажмите «Переподключиться».", "Phone not reachable: the change was not saved. Press “Reconnect”."],["на связи", "connected"],["нет связи", "not connected"],["Поиск (Ctrl+K)", "Search (Ctrl+K)"],["Обновить (F5)", "Sync (F5)"],["Тема: ", "Theme: "], ["На телефоне должна быть включена «ПК-версия» — тогда в шторке висит её уведомление. Включите «Включать вместе с приложением», чтобы не делать это каждый раз.", "The PC version must be on on the phone; you then see its notification in the shade. Switch on “Turn on whenever the app opens” so you don't have to do it each time."],["Телефон и компьютер — в одной сети. Гостевая Wi-Fi сеть и режим роутера «изоляция клиентов» (AP isolation) не дают устройствам видеть друг друга.", "The phone and the computer must be on the same network. A guest Wi-Fi network and the router's “client isolation” (AP isolation) mode stop devices from seeing each other."],["Проверка сети: откройте адрес с экрана телефона в браузере компьютера. Если и там не открывается — дело в сети или роутере, а не в программе.", "Network check: open the address shown on the phone in the computer's browser. If it doesn't open there either, the problem is the network or router, not the app."],["Горячие клавиши: Ctrl+K — поиск, F5 — обновить, Ctrl+N — новая запись, Ctrl+1…8 — вкладки, Ctrl+P — печать.", "Shortcuts: Ctrl+K search, F5 sync, Ctrl+N new record, Ctrl+1…7 tabs, Ctrl+P print."],["Отключите для «Собран» экономию батареи на телефоне, чтобы система не выключала ПК-версию.", "Turn off battery saving for Sobran on the phone, so the system doesn't stop the PC version."],["Выберите телефон и введите 6-значный код с его экрана. Это нужно только один раз.", "Pick the phone and enter the 6-digit code from its screen. You only do this once."],["Выключите VPN на телефоне и на компьютере — он уводит соединение в другую сеть.", "Turn off VPN on the phone and the computer: it moves the connection to another network."],["Неверный код. Код на телефоне меняется при каждом включении ПК-версии.", "Wrong code. The code on the phone changes each time the PC version is turned on."],["Начните вводить: название, номер договора, контрагента, место…", "Start typing: a name, contract number, counterparty, place…"],["Уведомления Windows: платежи, сроки документов, конец таймера", "Windows notifications: payments, document deadlines, timer end"],["Перетащите файлы на список — получатся новые документы", "Drop files on the list to create new documents"],["Таймер закончился. Минуты сохранятся на телефоне.", "The timer is over. The minutes are saved on the phone."],["Поиск по документам, местам, дневнику и миссиям…", "Search documents, places, diary and missions…"],["Адрес показан на телефоне на экране «ПК-версия».", "The address is shown on the phone on the PC version screen."],["Проверьте, что ПК-версия на телефоне включена.", "Check that the PC version is on on the phone."],["Запускать вместе с Windows (свёрнутой в трей)", "Start with Windows (minimised to the tray)"],["На телефоне: «Ещё → ПК-версия» → «Включить».", "On the phone: More → PC version → Turn on."],["Крестик сворачивает в трей, а не закрывает", "The close button hides to the tray instead of quitting"],["Телефон и компьютер — в одной Wi-Fi сети.", "The phone and the computer are on the same Wi-Fi."],["↑ ↓ — выбрать, Enter — открыть, Esc — закрыть", "↑ ↓ choose, Enter open, Esc close"],["Ищу телефон в Wi-Fi… (до 20 секунд)", "Looking for the phone on the Wi-Fi… (up to 20 seconds)"],["Введите 6 цифр с экрана телефона", "Enter the 6 digits from the phone screen"],["Компьютер подключён к телефону", "Computer paired with the phone"],["Телефон не отвечает по адресу ", "Phone not answering at "],["Телефон не найден в этой сети", "Phone not found on this network"],["Синхронизаций ещё не было", "No sync yet"],["или перетащите файлы сюда", "or drop files here"],["Вход: телефон не отвечает", "Sign-in: phone not answering"],["Телефон долго не отвечает", "Phone is taking too long to answer"],["Последняя синхронизация: ", "Last sync: "],["Если не подключается", "If it doesn't connect"],["Найти телефон заново", "Find the phone again"],["Проверить обновления", "Check for updates"],["Телефон не отвечает", "Phone not answering"],["Не находит телефон?", "Can't find the phone?"],["Телефон не на связи", "Phone not reachable"],["Вход: неверный код", "Sign-in: wrong code"],["Документов создано: ", "Documents created: "],["Ничего не найдено", "Nothing found"],["Найдено телефонов: ", "Phones found: "],["Ввести код заново", "Enter the code again"],["Связь с телефоном", "Connection to the phone"],["Переподключение…", "Reconnecting…"],["Телефон отвечает: ", "Phone answers: "],["Переподключиться", "Reconnect"],["Документ создан", "Document created"],["Выбрать другой", "Choose another"],["Телефон найден: ", "Phone found: "],["Программа для Windows", "Windows app"],["Что засекаем", "What to time"],["Журнал связи", "Connection log"],["Время вышло", "Time is up"],["Связь есть: ", "Connected: "],["Подключено", "Connected"],["Собран для Windows ", "Sobran for Windows "],["Нет ответа: ", "No answer: "],["Проверяю…", "Checking…"],["Подробнее", "Details"],["Нет связи", "Not connected"],["Обновляю…", "Syncing…"],["⟳ Обновить", "⟳ Sync"],["Телефон: ", "Phone: "],["Закрыть", "Close"],["Версия ", "Version "],["Дальше", "Resume"],["Таймер", "Timer"],["Готово", "Done"],["Печать", "Print"],["🔍 Поиск", "🔍 Search"],["Пауза", "Pause"],["телефон", "phone"], ["☀ Светлая", "☀ Light"],["◐ Мягкая", "◐ Dim"],["● Тёмная", "● Dark"],["Тема оформления", "Theme"], ["Изменения включатся, когда телефон снова будет в Wi-Fi.", "Editing comes back when the phone is on the Wi-Fi again."],["Телефон не найден. Он в той же Wi-Fi сети и ПК-версия включена?", "Phone not found. Is it on the same Wi-Fi with the PC version turned on?"],["Телефон не на связи — показана копия от ", "Phone not reachable: showing the copy from "],["Найдено. Выберите телефон и введите код:", "Found. Pick the phone and enter the code:"],["По этому адресу телефон не отвечает", "No phone answers at this address"],["Подключить по адресу", "Connect by address"],["Сначала найдите телефон", "Find the phone first"],["Ищу телефон в Wi-Fi…", "Looking for the phone on the Wi-Fi…"],["Искать снова", "Search again"], ["Записей нет. Сканируйте документы на телефоне или нажмите «Новая запись»", "No records. Scan documents on the phone or click «New record»"], ["Номер места пишите на стикере — поиск подскажет, где что лежит", "Write the place number on a sticker; search will tell you where things are"], ["Удалить место? Содержимое переместится уровнем выше", "Delete the place? Its contents move one level up"], ["Лимит телефона утром, мин (0 — не следить)", "Morning phone limit, min (0 = off)"], ["Изменения сразу появляются на телефоне", "Changes appear on the phone right away"], ["Отдых для якорей: не больше за 7 дней", "Rest for anchors: at most per 7 days"], ["Выберите миссию, чтобы изменить цели", "Pick a mission to edit its objectives"], ["Скачать резервную копию всего (zip)", "Download a backup of everything (zip)"], ["ПК-версия» и введите код с экрана", "PC version» and enter the code shown"], ["План фокуса на обычный день, мин", "Focus plan for a normal day, min"], ["Не красных дней из 7 для победы", "Non-Red days out of 7 to win"], ["Окно погашения недобора, дней", "Shortfall payback window, days"], ["Файлы загружены на телефон", "Files uploaded to the phone"], ["Удалить запись и её файлы?", "Delete the record and its files?"], ["Откройте на телефоне «Ещё", "On the phone, open «More"], ["Срок / следующий платёж", "Due / next payment"], ["Контрагент / кем выдан", "Counterparty / issued by"], ["из 7 дней не красные и", "of 7 days not Red and"], ["Выберите запись слева", "Pick a record on the left"], ["Резервная копия (zip)", "Backup (zip)"], ["нет связи с телефоном", "no connection to the phone"], ["синхронно с телефоном", "in sync with the phone"], ["Главное дело (фокус)", "Main work (focus)"], ["Номер / лицевой счёт", "Number / account"], ["Привычки: эта неделя", "Habits: this week"], ["Папка с документами", "Document folder"], ["Скачать CSV (Excel)", "Download CSV (Excel)"], ["Выполнить целей, %", "Objectives to complete, %"], ["Регулярные платежи", "Regular payments"], ["Платежей пока нет", "No payments yet"], ["Удалить привычку?", "Delete the habit?"], ["Как часто платить", "How often to pay"], ["Требует внимания", "Needs attention"], ["Цель серии, дней", "Streak goal, days"], ["Номер на стикере", "Sticker number"], ["Связанные записи", "Linked records"], ["Миссий пока нет", "No missions yet"], ["Записать оплату", "Record payment"], ["Удалить миссию?", "Delete the mission?"], ["Выберите место", "Pick a place"], ["Удалить миссию", "Delete mission"], ["Удалить запись", "Delete record"], ["Счётчик «без…»", "«Free from…» counter"], ["Платёж записан", "Payment recorded"], ["Последний день", "Last day"], ["Можно «Отдых»", "«Rest» allowed"], ["Шкаф / мебель", "Wardrobe / furniture"], ["День и миссии", "Day and missions"], ["Раз в квартал", "Quarterly"], ["Удалить место", "Delete place"], ["В лёгкий день", "On a light day"], ["всё в порядке", "all good"], ["Мест пока нет", "No places yet"], ["Раз в полгода", "Every 6 months"], ["Неверный код", "Wrong code"], ["С какого дня", "Since"], ["Новая запись", "New record"], ["Каждый месяц", "Monthly"], ["подключение…", "connecting…"], ["Содержимое (", "Contents ("], ["Новая миссия", "New mission"], ["без названия", "untitled"], ["Не завершена", "Unfinished"], ["Первый день", "First day"], ["Новое место", "New place"], ["Все разделы", "All sections"], ["мин к плану", "min vs plan"], ["Нейтральный", "Neutral"], ["Без раздела", "No section"], ["Контрагент", "Counterparty"], ["Статистика", "Stats"], ["Не указано", "Not set"], ["связать с…", "link to…"], ["По месяцам", "By month"], ["Все месяцы", "All months"], ["Оплачено в", "Paid in"], ["Все миссии", "All missions"], ["Где лежит", "Kept in"], ["Следующий", "Next"], [" за 7 дней", ", 7 days"], ["Как часто", "How often"], ["Поражение", "Lost"], ["За период", "Period"], ["Настройки", "Settings"], ["Нарушение", "Breach"], ["Раз в год", "Yearly"], ["оплачено", "paid"], ["Документ", "Document"], ["Оплачено", "Paid"], ["Название", "Name"], ["Все типы", "All types"], ["привычка", "habit"], ["На паузе", "Paused"], ["к оплате", "to pay"], ["Привычки", "Habits"], ["К оплате", "To pay"], ["Гарантия", "Warranty"], ["Телефон", "Phone"], ["Договор", "Contract"], ["Что это", "What it is"], ["Тип дня", "Day type"], ["Болезнь", "Sick"], ["Оплачен", "Paid on"], ["Обычный", "Normal"], ["Пропуск", "Missed"], ["Заметки", "Notes"], ["Заметка", "Note"], ["Правила", "Rules"], ["Коробка", "Box"], ["правило", "rule"], ["Сделано", "Done"], ["Итого (", "Total ("], ["Платежи", "Payments"], ["Комната", "Room"], ["прошлая", "last week"], ["Дневник", "Journal"], ["Платёж", "Payment"], ["Другое", "Other"], ["Ошибка", "Error"], ["внутрь", "inside"], ["Разово", "One-off"], ["Собран", "Sobran"], ["Период", "Period"], ["Миссия", "Mission"], ["Победа", "Won"], ["Поиск…", "Search…"], ["Лёгкий", "Light"], ["Раздел", "Section"], ["Оплата", "Payment"], ["Файлов", "Files"], ["Статус", "Status"], ["рекорд", "best"], ["Задача", "Task"], ["Миссии", "Missions"], ["Почему", "Why"], ["Серия", "Streak"], ["Полка", "Shelf"], ["Якорь", "Anchor"], ["Связи", "Links"], ["Девиз", "Motto"], ["целей", "objectives"], ["пусто", "empty"], ["Войти", "Sign in"], ["Файлы", "Files"], ["Отдых", "Rest"], ["Архив", "Archive"], ["всего", "total"], ["Места", "Places"], ["Сумма", "Amount"], ["Номер", "Number"], ["дн.)", "days)"], ["цели", "objectives"], ["файл", "file"], ["цель", "objective"], ["Идёт", "Running"], ["Вещь", "Item"], ["Ящик", "Drawer"], ["дней", "days"], ["Цели", "Objectives"], ["Дата", "Date"], ["Срок", "Due"], ["мин", "min"], ["нет", "none"], ["Дни", "Days"], ["Тип", "Type"], ["Вид", "Kind"], ["ср", "We"], ["вт", "Tu"], ["чт", "Th"], ["из", "of"], ["да", "yes"], ["пн", "Mo"], ["сб", "Sa"], ["вс", "Su"], ["пт", "Fr"], ["З", "G"], ["К", "R"], ["С", "B"], ["ч", "h"]];
+let EN = localStorage.getItem('sobran_lang') === 'en' || (!!window.desk && !['sobran_lang', 'sobran_token', 'sobran_base', 'sobran_cache_at'].some(k => localStorage.getItem(k)) && !/^ru/i.test(navigator.language || ''));
 const TRX = TR.slice().sort((x, y) => y[0].length - x[0].length).map(([a,b]) => [new RegExp('(?<![А-Яа-яЁё])' + a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![А-Яа-яЁё])', 'g'), b]);
 function tr(s){ if (!EN || !s || !/[А-Яа-яЁё]/.test(s)) return s; for (const [re, b] of TRX) s = s.replace(re, b); return s; }
 function translateDom(root){
@@ -199,14 +203,40 @@ function toast(t){ const e=$('toast'); e.textContent=tr(t); e.classList.remove('
 async function api(path, o = {}) {
   o.headers = Object.assign({'X-Token': token || ''}, o.headers || {});
   const r = await fetch(U(path), o);
-  if (r.status === 401) { token = null; localStorage.removeItem('sobran_token'); showLogin(); throw new Error('login'); }
+  if (r.status === 401) { unpaired(); throw new Error('login'); }
   return r;
+}
+/** The phone no longer knows this computer. The Windows app simply works on by itself. */
+function unpaired(){
+  token = null; localStorage.removeItem('sobran_token'); CONN.ok = false;
+  if (!DESK || !S) return showLogin();
+  CONN.err = tr('Телефон просит ввести код заново'); clog(CONN.err); setConn(false);
 }
 // ---------- local-first (Windows app): every change lands on the computer's own copy first ----------
 const LOCAL = !!DESK;
-let QUEUE = [];
+let QUEUE = [], FRESH = false; // FRESH: the copy here did not come from the phone (or is old), so changes are merged field by field
 try { QUEUE = JSON.parse(localStorage.getItem('sobran_queue') || '[]'); } catch (e) { QUEUE = []; }
-function saveQueue(){ try { localStorage.setItem('sobran_queue', JSON.stringify(QUEUE)); } catch (e) {} showPending(); }
+function saveQueue(){
+  try { localStorage.setItem('sobran_queue', JSON.stringify(QUEUE)); localStorage.setItem('sobran_queue_at', String(Date.now())); } catch (e) {}
+  if (LOCAL) saveCache(); showPending();
+}
+const saveKey = b => SAVES[b.op] && b.value ? b.op + '|' + (b.op === 'saveDay' ? b.value.date : b.value.id) : '';
+/** Adds a change to send. A newer full copy of the same thing replaces the one still waiting. */
+function enqueue(body, base){
+  body = JSON.parse(JSON.stringify(body)); // a snapshot, not the live object
+  const key = saveKey(body);
+  if (key) for (let i = QUEUE.length - 1; i >= (flushing ? 1 : 0); i--) {
+    const k = saveKey(QUEUE[i].body); if (!k) break;
+    if (k === key) { if ('base' in QUEUE[i]) base = QUEUE[i].base; else base = undefined; QUEUE.splice(i, 1); break; }
+  }
+  const it = {id: uid(), body, t: Date.now()}; if (base !== undefined) it.base = base;
+  QUEUE.push(it);
+}
+/** The phone's rules (personal edition or not) and the language, for engine.js. */
+const RO = () => ({personal: !!(S && S.journalImported), en: EN, pro: PRO});
+let PRO = true, DAYNOW = '';
+/** Colours, streak, missions, reminders: worked out here, without the phone. */
+function recompute(){ if (!LOCAL || !S) return; DAYNOW = todayIso(); C = Rules.compute(S, DAYNOW, RO()); }
 const stamp = () => { const d = new Date(); d.setMilliseconds(0); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 19); };
 const todayIso = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 function upsert(list, v){ const i = list.findIndex(x => x.id === v.id); if (i >= 0) list[i] = v; else list.push(v); }
@@ -214,7 +244,7 @@ function upsert(list, v){ const i = list.findIndex(x => x.id === v.id); if (i >=
 function applyLocal(b){
   const s = S, out = {q: b};
   switch (b.op) {
-    case 'saveDay': s.days = s.days.filter(d => d.date !== b.value.date).concat([b.value]); break;
+    case 'saveDay': out.q = {op: 'saveDay', value: Rules.saveDay(s, b.value, RO())}; break;
     case 'clearDay': s.days = s.days.filter(d => d.date !== b.date); break;
     case 'saveRec': upsert(s.records, {...b.value, updated: stamp()}); break;
     case 'newRec': {
@@ -247,38 +277,49 @@ function applyLocal(b){
       s.records = s.records.map(r => r.placeId === b.id ? {...r, placeId: p.parentId} : r); break;
     }
     case 'setPlace': s.records = s.records.map(r => r.id === b.rec ? {...r, placeId: b.placeId || null, updated: stamp()} : r); break;
-    case 'saveHabit': upsert(s.habits, b.value); break;
+    case 'saveHabit': Rules.saveHabit(s, b.value, todayIso(), RO()); break;
     case 'newHabit': {
       const h = {id: 'h_' + uid().replace(/-/g, '').slice(0, 8), name: tr('Новая привычка'), type: 'CORE', allowRest: false, lightOk: false, archived: false, minutes: 0, countsFocus: false};
-      s.habits.push(h); out.id = h.id; out.q = {op: 'saveHabit', value: h}; break;
+      Rules.saveHabit(s, h, todayIso(), RO()); out.id = h.id; out.q = {op: 'saveHabit', value: h}; break;
     }
-    case 'deleteHabit': s.habits = s.habits.filter(h => h.id !== b.id); break;
+    case 'deleteHabit': Rules.setHabits(s, s.habits.filter(h => h.id !== b.id), todayIso(), RO()); break;
     case 'setRules': s.rules = b.value; break;
-    case 'setTracker': s.tracker = b.value; break;
+    case 'setTracker': Rules.setTracker(s, b.value, todayIso(), RO()); break;
     case 'addCategory': if (b.name && !s.categories.includes(b.name)) s.categories.push(b.name); break;
-    case 'setLanguage': s.settings = {...s.settings, language: b.lang}; break;
-    case 'timerStart': { const at = Date.now(); s.tracker.timer = {habitId: b.habit || null, targetMin: Number(b.target) || 0, startedAt: at, accumulatedMs: 0, firstStart: at}; out.q = {...b, at: String(at)}; break; }
-    case 'timerPause': { const at = Date.now(), t = s.tracker.timer; if (t && t.startedAt) s.tracker.timer = {...t, accumulatedMs: t.accumulatedMs + at - t.startedAt, startedAt: null}; out.q = {...b, at: String(at)}; break; }
-    case 'timerResume': { const at = Date.now(), t = s.tracker.timer; if (t && !t.startedAt) s.tracker.timer = {...t, startedAt: at}; out.q = {...b, at: String(at)}; break; }
-    case 'timerStop': { const at = Date.now(); s.tracker.timer = null; out.q = {...b, at: String(at)}; out.later = 'Минуты таймера посчитает телефон при синхронизации'; break; }
-    case 'timerCancel': s.tracker.timer = null; break;
+    case 'setLanguage': Rules.setLanguage(s, b.lang === 'en'); break;
+    case 'recordPayment': { const r = Rules.recordPayment(s, b.id, uid(), todayIso(), stamp(), Date.now(), EN); if (!r) break; out.id = r.payment.id; out.q = [{op: 'saveRec', value: r.payment}, {op: 'saveRec', value: r.contract}]; break; }
+    case 'timerStart': { const at = Number(b.at) || Date.now(); Rules.startTimer(s, b.habit || null, Number(b.target) || 0, at, RO()); out.q = {...b, at: String(at)}; break; }
+    case 'timerPause': { const at = Number(b.at) || Date.now(), t = s.tracker.timer; if (t && t.startedAt) s.tracker = {...s.tracker, timer: {...t, accumulatedMs: Rules.elapsed(t, at), startedAt: null}}; out.q = {...b, at: String(at)}; break; }
+    case 'timerResume': { const at = Number(b.at) || Date.now(), t = s.tracker.timer; if (t && !t.startedAt) s.tracker = {...s.tracker, timer: {...t, startedAt: at}}; out.q = {...b, at: String(at)}; break; }
+    case 'timerStop': { const at = Number(b.at) || Date.now(), n = Rules.stopTimer(s, at, RO()); out.q = {...b, at: String(at)}; if (n) out.say = tr('Записано минут: ') + n; break; }
+    case 'timerCancel': s.tracker = {...s.tracker, timer: null}; break;
     default: out.later = 'Сделается на телефоне при синхронизации';
   }
   return out;
 }
 const SAVES = {saveRec: 'records', saveMission: 'missions', savePlace: 'places', saveHabit: 'habits', saveDay: 'days'};
 const NAMED = {saveMission: ['missions', 'name', 'm:'], savePlace: ['places', 'name', 'p:'], saveRec: ['records', 'title', 'r:'], saveHabit: ['habits', 'name', 'h:']};
+/** What [q] is about to replace, taken from the copy before the change. */
+function baseOf(s, q){
+  if (q.op === 'saveDay') return Rules.dayOf(s, q.value.date);
+  if (SAVES[q.op]) return s[SAVES[q.op]].find(x => x.id === q.value.id) || null;
+  return q.op === 'setTracker' ? s.tracker : q.op === 'setRules' ? s.rules : undefined;
+}
 async function op(body) { if(window.snapshotMode)return;
-  if (LOCAL && S) {
+  if (LOCAL && !S) return {};
+  if (LOCAL) {
     const was = NAMED[body.op] && body.value && S[NAMED[body.op][0]].find(x => x.id === body.value.id);
     if (SAVES[body.op] && body.value) body = {...body, value: {...body.value, upd: Date.now()}};
     const nm = was && NAMED[body.op], oldName = nm && was[nm[1]], newName = nm && body.value[nm[1]], id0 = nm && nm[2] + was.id;
-    const r = applyLocal(body);
+    const before = FRESH ? JSON.parse(JSON.stringify(S)) : null, r = applyLocal(body);
     if (nm && oldName && newName && oldName !== newName) setTimeout(() => Brain.renamed(id0, oldName, newName), 0);
-    if (r.q && SAVES[r.q.op] && r.q.value && !r.q.value.upd) r.q = {...r.q, value: {...r.q.value, upd: Date.now()}};
-    QUEUE.push({id: uid(), body: JSON.parse(JSON.stringify(r.q)), t: Date.now()}); saveQueue(); saveCache(); // a snapshot, not the live object
+    for (let q of [r.q].flat()) {
+      if (SAVES[q.op] && q.value && !q.value.upd) { q = {...q, value: {...q.value, upd: Date.now()}}; }
+      enqueue(q, before ? baseOf(before, q) : undefined);
+    }
+    recompute(); saveQueue();
     setTimeout(() => { render(); renderTimer(true); }, 0); // after the caller has picked what to show (e.g. the new record)
-    if (r.later && !CONN.ok) toast(r.later);
+    if (r.say) toast(r.say);
     syncNow();
     return {ok: true, id: r.id || ''};
   }
@@ -289,19 +330,34 @@ async function op(body) { if(window.snapshotMode)return;
   return j;
 }
 // files kept on the computer: uploads made offline (blobs) and copies of the phone's files (files)
-const IDB = (() => { let pr; return () => pr || (pr = new Promise((res, rej) => {
-  const r = indexedDB.open('sobran', 2);
+// Opened at whatever version it already has: a December build had raised it, and asking for the old number failed on every start.
+const idbOpen = v => new Promise((res, rej) => {
+  const r = v ? indexedDB.open('sobran', v) : indexedDB.open('sobran');
   r.onupgradeneeded = () => { for (const n of ['blobs', 'files', 'state']) if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n); };
-  r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
-})); })();
+  r.onsuccess = () => { const db = r.result; if (['blobs', 'files', 'state'].every(n => db.objectStoreNames.contains(n))) return res(db); const next = db.version + 1; db.close(); idbOpen(next).then(res, rej); };
+  r.onerror = () => rej(r.error);
+});
+const IDB = (() => { let pr; return () => pr || (pr = idbOpen().catch(e => { pr = null; throw e; })); })();
 async function idb(store, mode, fn){ const db = await IDB(); return new Promise((res, rej) => { const tx = db.transaction(store, mode); const q = fn(tx.objectStore(store)); tx.oncomplete = () => res(q && q.result); tx.onerror = () => rej(tx.error); }); }
 const idbGet = (st, k) => idb(st, 'readonly', o => o.get(k));
 const idbPut = (st, k, v) => idb(st, 'readwrite', o => o.put(v, k));
 const idbDel = (st, k) => idb(st, 'readwrite', o => o.delete(k));
 const idbKeys = st => idb(st, 'readonly', o => o.getAllKeys());
+// attached files: on the disk first, the browser database second (where older versions kept them)
+async function fileSave(kind, key, blob){ try { await DESK.data.put(kind, key, await blob.arrayBuffer()); } catch (e) { await idbPut(kind, key, blob); } }
+async function fileLoad(kind, key){ const b = await DESK.data.get(kind, key).catch(() => null); return b ? new Blob([b]) : idbGet(kind, key).catch(() => null); }
+async function fileDrop(kind, key){ await DESK.data.drop(kind, key).catch(() => {}); await idbDel(kind, key).catch(() => {}); }
+async function fileKeys(kind){ return [...await DESK.data.keys(kind).catch(() => []), ...await idbKeys(kind).catch(() => [])]; }
 
 function tfetch(url, opts, ms){ const c = new AbortController(); const t = setTimeout(() => c.abort(), ms); return fetch(url, {...opts, signal: c.signal}).finally(() => clearTimeout(t)); }
 let flushing = false;
+/** True when the phone is empty (new or reset) while this computer has data the phone once had: that must be asked, not overwritten. */
+function wiped(ph){
+  if (!S || !ph || Rules.size(ph)) return false;
+  const mine = new Set(QUEUE.map(x => saveKey(x.body)));
+  const rest = [['saveDay', S.days], ['saveRec', S.records], ['saveMission', S.missions], ['savePlace', S.places]].reduce((n, [op, l]) => n + l.filter(value => !mine.has(saveKey({op, value}))).length, 0);
+  return rest >= 5;
+}
 /** Sends queued changes to the phone, oldest first. Stops at the first network failure (still offline). */
 async function flush(){
   if (!LOCAL || flushing || !QUEUE.length || !token || !BASE) return !QUEUE.length;
@@ -311,22 +367,29 @@ async function flush(){
     let ph = null;
     try { const r = await tfetch(U('/api/state'), {headers: {'X-Token': token}}, 10000); if (r.status === 401) throw new Error('login'); ph = (await r.json()).store; }
     catch (e) { if (e.message === 'login') throw e; return false; }
+    if (wiped(ph)) { EMPTY_PHONE = true; return false; }
     const phoneUpd = b => {
       const list = ph && ph[SAVES[b.op]]; if (!list || !b.value) return 0;
       const o = b.op === 'saveDay' ? list.find(d => d.date === b.value.date) : list.find(x => x.id === b.value.id);
       return o ? (o.upd || 0) : 0;
     };
     while (QUEUE.length) {
-      const it = QUEUE[0], b = it.body;
+      const it = QUEUE[0]; let b = it.body;
+      if ('base' in it && ph) { // made without knowing what the phone has: only the changed fields go over
+        if (SAVES[b.op]) { const cur = b.op === 'saveDay' ? ph.days.find(d => d.date === b.value.date) : ph[SAVES[b.op]].find(x => x.id === b.value.id); if (cur) b = {...b, value: {...(b.op === 'saveDay' ? Rules.mergeDay : Rules.merge)(cur, it.base, b.value), upd: Date.now()}}; }
+        else if (b.op === 'setTracker') b = {...b, value: Rules.merge(ph.tracker, it.base, b.value)};
+        else if (b.op === 'setRules' && JSON.stringify(ph.rules) !== JSON.stringify(it.base)) { clog(tr('На телефоне свой список правил — оставлен он')); QUEUE.shift(); saveQueue(); continue; }
+      }
       if (b.op === '__upload') {
-        const blob = await idbGet('blobs', b.key);
+        const blob = await fileLoad(b.from || 'blobs', b.key);
         if (blob) {
           const r = await tfetch(U('/api/upload?rec=' + encodeURIComponent(b.rec) + '&name=' + encodeURIComponent(b.name)), {method: 'POST', headers: {'X-Token': token, 'Content-Type': b.type || 'application/octet-stream'}, body: blob}, 180000);
           if (r.status === 401) throw new Error('login');
           if (!r.ok) clog(tr('Файл не принят телефоном: ') + b.name);
-          await idbDel('blobs', b.key).catch(() => {});
+          if (r.ok) await uploaded(b, blob, ph).then(x => { if (x) ph = x; });
+          if (r.ok && !b.from) await fileDrop('blobs', b.key);
         }
-      } else if (SAVES[b.op] && phoneUpd(b) > (b.value.upd || it.t)) {
+      } else if (!('base' in it) && SAVES[b.op] && phoneUpd(b) > (b.value.upd || it.t)) {
         kept++;
         clog(tr('На телефоне более новая версия — оставлена она: ') + (b.value.title || b.value.name || b.value.date || b.op));
       } else {
@@ -334,35 +397,52 @@ async function flush(){
         if (r.status === 401) throw new Error('login');
         const j = await r.json().catch(() => ({}));
         if (j.error || !r.ok) clog(tr('Телефон не принял изменение: ') + b.op + ' (' + (j.error || r.status) + ')');
+        else if (ph && !SAVES[b.op] && b.op !== 'setTracker' && QUEUE.slice(1).some(x => 'base' in x)) { // the phone worked something out by itself (a timer, say)
+          try { ph = (await (await tfetch(U('/api/state'), {headers: {'X-Token': token}}, 10000)).json()).store; } catch (e) {}
+        } else if (ph) { // later changes build on what the phone has now
+          if (b.op === 'saveDay') ph.days = ph.days.filter(d => d.date !== b.value.date).concat([b.value]);
+          else if (SAVES[b.op]) upsert(ph[SAVES[b.op]], b.value); else if (b.op === 'setTracker') ph.tracker = b.value;
+        }
       }
       QUEUE.shift(); saveQueue(); sent++;
     }
     if (sent) { clog(tr('Отправлено на телефон изменений: ') + (sent - kept) + (kept ? ' · ' + tr('оставлено телефонных: ') + kept : '')); forceFull = true; }
     return true;
   } catch (e) {
-    if (e.message === 'login') { pairAgain(); }
+    if (e.message === 'login') unpaired();
     return false;
   } finally { flushing = false; }
+}
+/** After a file reached the phone: its record now names the phone's copy, here and in the changes still waiting. */
+async function uploaded(b, blob, before){
+  let st; try { const r = await tfetch(U('/api/state'), {headers: {'X-Token': token}}, 10000); st = (await r.json()).store; } catch (e) { return null; }
+  const list = s => ((s && s.records.find(r => r.id === b.rec)) || {files: []}).files, had = new Set(list(before).map(f => f.path));
+  const f = list(st).findLast(x => x.name === b.name && !had.has(x.path)); if (!f) return st;
+  const fix = r => ({...r, files: (r.files || []).map(x => x.path === 'local/' + b.key ? f : x)});
+  if (S) S.records = S.records.map(r => r.id === b.rec ? fix(r) : r);
+  for (const it of QUEUE) if (it.body.op === 'saveRec' && it.body.value.id === b.rec) it.body.value = fix(it.body.value);
+  await fileSave('files', f.path, blob).catch(() => {});
+  return st;
 }
 function showPending(){
   const n = QUEUE.length, el = $('connText'), p = $('pendingN'); if (!el) return;
   if (CONN.ok) el.textContent = n ? tr('Подключено · отправляю ') + n : tr('Подключено · синхронно');
-  else el.textContent = LOCAL ? tr('Офлайн') + (n ? ' · ' + tr('в очереди: ') + n : ' · ' + tr('всё сохранено на ПК')) : tr('нет связи');
+  else el.textContent = LOCAL ? (n ? tr('Сохранено · ждут синхронизации: ') + n : tr('Сохранено на этом ПК')) : tr('нет связи');
   if (p) p.textContent = '';
 }
 async function uploadFile(recId, f){
   const key = uid();
-  await idbPut('blobs', key, f);
+  await fileSave('blobs', key, f);
   const r = S.records.find(x => x.id === recId);
   if (r) r.files = [...r.files.filter(x => !x.path.startsWith('local/') || x.name !== f.name), {path: 'local/' + key, name: f.name, mime: f.type || 'application/octet-stream', added: todayIso()}];
-  QUEUE.push({id: uid(), body: {op: '__upload', rec: recId, name: f.name, type: f.type || '', key}, t: Date.now()}); saveQueue(); saveCache();
+  QUEUE.push({id: uid(), body: {op: '__upload', rec: recId, name: f.name, type: f.type || '', key}, t: Date.now()}); saveQueue();
 }
 /** Opens an attached file: from the computer's copy if there is one, otherwise downloads it once and keeps it. */
 async function openFile(path){
   const f = S.records.flatMap(r => r.files).find(x => x.path === path); if (!f) return;
-  let blob = path.startsWith('local/') ? await idbGet('blobs', path.slice(6)).catch(() => null) : await idbGet('files', path).catch(() => null);
+  let blob = path.startsWith('local/') ? await fileLoad('blobs', path.slice(6)) : await fileLoad('files', path);
   if (!blob && CONN.ok) {
-    try { const r = await tfetch(fileUrl(f), {}, 120000); if (r.ok) { blob = await r.blob(); idbPut('files', path, blob).catch(() => {}); } } catch (e) {}
+    try { const r = await tfetch(fileUrl(f), {}, 120000); if (r.ok) { blob = await r.blob(); fileSave('files', path, blob).catch(() => {}); } } catch (e) {}
   }
   if (!blob) { toast('Этот файл ещё не скачан на компьютер. Он откроется, когда телефон будет на связи.'); return; }
   await DESK.openFile(f.name, await blob.arrayBuffer());
@@ -373,7 +453,7 @@ async function precache(){
   if (!LOCAL || precaching || !CONN.ok) return;
   precaching = true;
   try {
-    const have = new Set(await idbKeys('files'));
+    const have = new Set(await fileKeys('files'));
     for (const f of S.records.flatMap(r => r.files)) {
       if (!CONN.ok) break;
       if (have.has(f.path) || f.path.startsWith('local/')) continue;
@@ -381,7 +461,7 @@ async function precache(){
         const r = await tfetch(fileUrl(f), {}, 120000);
         if (!r.ok) continue;
         if (+(r.headers.get('content-length') || 0) > 30e6) continue;
-        await idbPut('files', f.path, await r.blob());
+        await fileSave('files', f.path, await r.blob());
       } catch (e) { break; }
     }
   } finally { precaching = false; }
@@ -397,6 +477,7 @@ document.addEventListener('click', e => {
 function showLogin(){
   $('app').classList.add('hidden'); $('login').classList.remove('hidden');
   if (DESK) { $('deskTools').classList.remove('hidden'); $('deskSteps').classList.remove('hidden'); $('webHint').classList.add('hidden'); $('tipsLogin').innerHTML = tipsHtml(); }
+  if (DESK) { $('alone').classList.remove('hidden'); $('myJournal')?.remove(); $('aloneBtn').textContent = S ? 'Вернуться к моим данным' : 'Работать без телефона'; $('loginLang').textContent = EN ? 'Русский' : 'English'; $('loginLang').classList.toggle('hidden', !!S); }
   translateDom($('login')); $('pin').focus();
   if (DESK) { if (!BASE) findPhones(); else showChosen(); }
 }
@@ -489,19 +570,41 @@ async function login(){
 $('pin').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
 
 function setConn(ok){
-  $('dot').className = 'dot' + (ok ? ' ok' : ''); showPending();
+  $('dot').className = 'dot' + (ok ? ' ok' : LOCAL ? ' pc' : ''); showPending();
   document.body.classList.toggle('off', !ok && !!S && !LOCAL);
   const b = $('offline');
+  if (LOCAL) { drawNotice(); if (modalKind === 'conn') renderConn(); return; }
   if (ok || !S) { b.classList.add('hidden'); if (modalKind === 'conn') renderConn(); return; }
   const at = localStorage.getItem('sobran_cache_at');
-  const html = esc(LOCAL
-      ? tr('Телефон не на связи. Работайте как обычно — изменения сохраняются на компьютере и отправятся на телефон сами, когда он появится.') + (QUEUE.length ? ' ' + tr('Ждут отправки: ') + QUEUE.length : '')
-      : tr('Телефон не на связи — показана копия от ') + (at ? new Date(+at).toLocaleString(EN ? 'en-GB' : 'ru-RU') : '—') + tr('. Изменения включатся, когда телефон снова будет в Wi-Fi.')) +
+  const html = esc(tr('Телефон не на связи — показана копия от ') + (at ? new Date(+at).toLocaleString(EN ? 'en-GB' : 'ru-RU') : '—') + tr('. Изменения включатся, когда телефон снова будет в Wi-Fi.')) +
     `<button class="btn sm" onclick="reconnect()">${esc(tr('Переподключиться'))}</button><button class="btn ghost sm" onclick="openConn()">${esc(tr('Подробнее'))}</button>`;
   if (b.dataset.h !== html) { b.innerHTML = html; b.dataset.h = html; } // redraw only on change, so the button stays clickable
   b.classList.remove('hidden');
   if (modalKind === 'conn') renderConn();
 }
+// The strip at the top of the Windows app: only for things the user has to decide or fix. A missing phone is not one of them.
+let SAVE_ERR = '', EMPTY_PHONE = false, OLD_COPY = 0;
+function drawNotice(){
+  const b = $('offline'), html = SAVE_ERR ? esc(tr('Не удаётся сохранить данные на диск: ') + SAVE_ERR + '. ' + tr('Освободите место на диске и не закрывайте программу, пока это сообщение не исчезнет.'))
+    : EMPTY_PHONE ? esc(tr('На телефоне нет данных, а на этом компьютере они есть. Что сделать?')) + `<button class="btn sm" onclick="fillPhone()">${esc(tr('Отправить мои данные на телефон'))}</button><button class="btn ghost sm" onclick="takeEmpty()">${esc(tr('Взять пустые данные с телефона'))}</button>`
+    : OLD_COPY ? esc(tr('Здесь копия данных от ') + new Date(OLD_COPY).toLocaleDateString(EN ? 'en-GB' : 'ru-RU') + tr('. Более новое один раз загрузится с телефона, ваши изменения сохранятся.')) + `<button class="btn sm" onclick="reconnect()">${esc(tr('Переподключиться'))}</button><button class="btn ghost sm" onclick="OLD_COPY=0;drawNotice()">OK</button>` : '';
+  if (b.dataset.h !== html) { b.innerHTML = html; b.dataset.h = html; }
+  b.classList.toggle('hidden', !html);
+}
+/** Puts everything this computer has in the queue for an empty phone. */
+function fillPhone(){
+  EMPTY_PHONE = false; const now = Date.now(), all = (op, list) => list.forEach(v => enqueue({op, value: {...v, upd: v.upd || now}}));
+  all('saveHabit', S.habits); all('savePlace', S.places); all('saveMission', S.missions); all('saveDay', S.days);
+  for (const c of S.categories) enqueue({op: 'addCategory', name: c});
+  enqueue({op: 'setRules', value: S.rules}); enqueue({op: 'setTracker', value: {...S.tracker, timer: null}});
+  const waiting = new Set(QUEUE.filter(x => x.body.op === '__upload').map(x => x.body.key));
+  for (const r of S.records) {
+    enqueue({op: 'saveRec', value: {...r, files: [], upd: now}});
+    for (const f of r.files || []) { if (f.path.startsWith('local/')) { if (!waiting.has(f.path.slice(6))) enqueue({op: '__upload', rec: r.id, name: f.name, type: f.mime, key: f.path.slice(6)}); } else enqueue({op: '__upload', rec: r.id, name: f.name, type: f.mime, key: f.path, from: 'files'}); }
+  }
+  saveQueue(); drawNotice(); toast('Данные с компьютера в очереди на отправку'); syncNow();
+}
+async function takeEmpty(){ EMPTY_PHONE = false; await DESK.data.keep(copyText()).catch(() => {}); S = null; V = -1; drawNotice(); syncNow(); }
 // ---------- connection state, log and manual controls ----------
 const CONN = {ok: false, last: 0, err: '', log: []};
 function clog(m){
@@ -513,11 +616,13 @@ let pollCtl = null, forceFull = false, wake = null;
 const waitOrWake = ms => new Promise(r => { wake = r; setTimeout(r, ms); });
 function syncNow(show){ if(window.snapshotMode)return;
   forceFull = true;
+  if (DESK && S && !loop.running && token && BASE) { loop(); return; }
   if (pollCtl) pollCtl.abort();
   if (wake) wake();
   if (show) toast('Обновляю…');
 }
 async function reconnect(){
+  if (DESK && (!token || !BASE)) return pairAgain();
   clog(tr('Переподключение…'));
   if (DESK) {
     if (!BASE || !(await hello(BASE))) {
@@ -544,8 +649,7 @@ async function connectAddr(v){
   if (h.paired) syncNow(true); else { closeModal(); pairAgain(); }
 }
 function pairAgain(){
-  token = null; localStorage.removeItem('sobran_token');
-  if (pollCtl) pollCtl.abort();
+  if (!DESK) { token = null; localStorage.removeItem('sobran_token'); if (pollCtl) pollCtl.abort(); } // the Windows app keeps the old link until the new code is accepted
   closeModal(); showLogin();
 }
 let modalKind = '';
@@ -558,10 +662,11 @@ function renderConn(){
   $('modalBox').innerHTML = `<h3 style="margin-top:0">Связь с телефоном</h3>
     <p style="font-size:15px"><span class="dot ${CONN.ok ? 'ok' : ''}" style="display:inline-block"></span>
       <b>${CONN.ok ? 'Подключено' : 'Нет связи'}</b> · ${esc(PHONE_NAME || 'телефон')} · ${esc(where || '—')}</p>
+    ${DESK ? `<p>Программа работает без телефона: всё хранится на этом компьютере. Телефон нужен только для синхронизации.${QUEUE.length ? '<br><b>Ждут отправки на телефон: ' + QUEUE.length + '</b>' : ''}</p>` : ''}
     <p class="muted">${CONN.last ? 'Последняя синхронизация: ' + new Date(CONN.last).toLocaleTimeString(EN ? 'en-GB' : 'ru-RU') : 'Синхронизаций ещё не было'}
       ${CONN.err && !CONN.ok ? '<br><span style="color:var(--red)">' + esc(CONN.err) + '</span>' : ''}</p>
     <div class="bar">
-      <button class="btn" onclick="reconnect()">⟳ Переподключиться</button>
+      <button class="btn" onclick="reconnect()">${DESK && !token ? 'Подключить телефон' : '⟳ Переподключиться'}</button>
       ${DESK ? '<button class="btn ghost" onclick="findAgain()">Найти телефон заново</button>' : ''}
       <button class="btn ghost" onclick="pairAgain()">Ввести код заново</button>
     </div>
@@ -576,35 +681,88 @@ function renderConn(){
       <button class="btn ghost sm" onclick="closeModal()">Закрыть</button></div>`;
   translateDom($('modalBox'));
 }
-// The computer's full copy lives in IndexedDB (no size squeeze); saves are batched.
+// The computer's full copy is an ordinary file (see datastore.js); the browser database holds a second one.
 let cacheTimer = null;
-function saveCache(){
-  if (!DESK || !S) return;
-  clearTimeout(cacheTimer);
-  cacheTimer = setTimeout(() => {
-    const at = Date.now();
-    idbPut('state', 'main', {S, C, V, at}).catch(() => {});
-    try { localStorage.setItem('sobran_cache_at', String(at)); localStorage.removeItem('sobran_cache'); } catch (e) {}
-  }, 300);
+function saveCache(){ if (!DESK || !S || window.snapshotMode) return; clearTimeout(cacheTimer); cacheTimer = setTimeout(saveNow, 300); }
+const copyText = () => JSON.stringify({S, pro: PRO, fresh: FRESH, V, at: Date.now(), queue: QUEUE, link: {base: BASE, phone: PHONE, name: PHONE_NAME, token}});
+async function saveNow(){
+  clearTimeout(cacheTimer); if (!DESK || !S || window.snapshotMode) return;
+  const at = Date.now(), text = copyText(); let err = '';
+  const second = idbPut('state', 'copy', {S, pro: PRO, fresh: FRESH, at}).then(() => true, () => false);
+  try { await DESK.data.save(text); } catch (e) { err = String(e.message || e); }
+  const ok2 = await Promise.race([second, sleep(4000).then(() => false)]);
+  if (!err || ok2) try { localStorage.setItem('sobran_cache_at', String(at)); localStorage.removeItem('sobran_cache'); } catch (e) {}
+  if (err !== SAVE_ERR) { SAVE_ERR = err; drawNotice(); }
+  if (err) { clearTimeout(cacheTimer); cacheTimer = setTimeout(saveNow, 15000); } // keep trying
 }
 async function loadCache(){
-  try { const j = await idbGet('state', 'main'); if (j && j.S) { S = j.S; C = j.C; return true; } } catch (e) {}
-  try { const j = JSON.parse(localStorage.getItem('sobran_cache') || 'null'); if (j && j.S) { S = j.S; C = j.C; return true; } } catch (e) {} // older versions
-  return false;
+  const quick = p => Promise.race([p, sleep(5000).then(() => null)]).catch(() => null), found = [];
+  const file = await DESK.data.load().then(t => t && JSON.parse(t)).catch(() => null); if (file) found.push(file);
+  for (const k of ['copy', 'main']) { const j = await quick(idbGet('state', k)); if (j && j.S) found.push({...j, pro: j.pro ?? (j.C ? j.C.pro : undefined)}); }
+  try { const j = JSON.parse(localStorage.getItem('sobran_cache') || 'null'); if (j && j.S) found.push(j); } catch (e) {} // older versions
+  if (file) { // small settings, if the browser part was cleaned
+    const l = file.link || {};
+    if (!localStorage.getItem('sobran_base') && l.base) { setPhone(l.base, l.phone, l.name); }
+    if (!token && l.token && !localStorage.getItem('sobran_queue_at')) { token = l.token; localStorage.setItem('sobran_token', token); }
+    if (Array.isArray(file.queue) && file.at > Number(localStorage.getItem('sobran_queue_at') || 0) && !localStorage.getItem('sobran_queue')) QUEUE = file.queue;
+  }
+  const best = found.sort((a, b) => (b.at || 0) - (a.at || 0))[0]; if (!best) return false;
+  S = best.S; PRO = best.pro !== false;
+  if (!localStorage.getItem('sobran_lang') && S.settings && S.settings.language) EN = S.settings.language === 'en';
+  // older than the last save: later changes are missing here, so join with the phone carefully
+  const stale = best !== file && Number(localStorage.getItem('sobran_cache_at') || 0) - (best.at || 0) > 60000;
+  FRESH = !!best.fresh || stale;
+  if (stale) { OLD_COPY = best.at || 1; replay(); }
+  return true;
+}
+/** Shows the changes still waiting for the phone on a copy that was made before them. */
+function replay(){
+  for (const it of QUEUE) { try {
+    const b = JSON.parse(JSON.stringify(it.body));
+    if (b.op !== '__upload') { applyLocal(b); continue; }
+    const r = S.records.find(x => x.id === b.rec);
+    if (r) r.files = [...(r.files || []).filter(x => x.path !== 'local/' + b.key), {path: 'local/' + b.key, name: b.name, mime: b.type || 'application/octet-stream', added: todayIso()}];
+  } catch (e) { clog(it.body.op + ': ' + e.message); } }
+}
+/** Opens the app with what this computer has, or from an empty start (the personal edition has its journal built in). */
+function workAlone(){
+  if (!S) {
+    S = Rules.defaults(EN); FRESH = true; PRO = !!JOURNAL;
+    if (JOURNAL) { const j = JSON.parse(JSON.stringify(JOURNAL)); S = {...S, ...j, settings: {...S.settings, ...j.settings, language: EN ? 'en' : 'ru'}, tracker: {...S.tracker, ...j.tracker, timer: null}, categories: j.categories?.length ? j.categories : S.categories, rules: j.rules?.length ? j.rules : S.rules, journalImported: true}; }
+    replay();
+    recompute(); saveNow();
+  }
+  start();
+}
+/** A new day begins: yesterday's colour is settled, today's row appears, a timer from yesterday is dropped (personal edition). */
+function newDay(){
+  if (!LOCAL || !S || window.snapshotMode || DAYNOW === todayIso()) return;
+  if (Rules.expireTimer(S, Date.now(), RO())) saveCache();
+  recompute(); queueRender(); renderTimer(true); notifyAlerts();
+}
+if (DESK) setInterval(newDay, 15000);
+async function switchLang(l){
+  localStorage.setItem('sobran_lang', l);
+  if (S) { await op({op: 'setLanguage', lang: l}); EN = l === 'en'; await saveNow(); }
+  location.reload();
 }
 
 async function loop(){
   if (loop.running) return;
   loop.running = true;
   let fails = 0;
+  const rest = () => waitOrWake(Math.min(3000 + Math.max(0, fails - 10) * 500, 15000)); // the phone can be away for days
   while (true) {
-    if (LOCAL && QUEUE.length) {
+    if (DESK && (!token || !BASE)) { loop.running = false; CONN.ok = false; setConn(false); return; } // no phone: nothing to sync
+    if (LOCAL && QUEUE.length && !EMPTY_PHONE) {
       const ok = await flush();
+      if (!ok && (EMPTY_PHONE || (DESK && !token))) continue;
       if (!ok) {
         CONN.ok = false; CONN.err = tr('Телефон не отвечает по адресу ') + (BASE || '').replace('http://', ''); setConn(false);
         fails++;
-        if (fails % 5 === 0 && await relocate()) continue;
-        await waitOrWake(3000); continue;
+        if (fails === 1 && !S) render();
+        if (token && fails % 5 === 0 && await relocate()) continue;
+        await rest(); continue;
       }
     }
     const ctl = new AbortController(); pollCtl = ctl;
@@ -615,10 +773,15 @@ async function loop(){
       const j = await r.json();
       clearTimeout(tmo);
       if (!CONN.ok) clog(tr('Связь есть: ') + (PHONE_NAME ? PHONE_NAME + ' · ' : '') + (BASE || location.host).replace('http://', ''));
+      if (LOCAL && wiped(j.store)) { // a new or reset phone must not wipe this computer
+        CONN.ok = true; CONN.last = Date.now(); CONN.err = ''; fails = 0; V = j.version; EMPTY_PHONE = true; setConn(true); continue;
+      }
+      if (EMPTY_PHONE) { EMPTY_PHONE = false; drawNotice(); }
       if (LOCAL && QUEUE.length) continue; // newer changes made here wait to be sent first
       CONN.ok = true; CONN.last = Date.now(); CONN.err = ''; fails = 0;
       setConn(true);
-      if (j.version !== V || !S || full) { S = j.store; C = j.computed; V = j.version; if (DESK) saveCache(); const en = C.lang === 'en'; if (en !== EN) { EN = en; localStorage.setItem('sobran_lang', en ? 'en' : 'ru'); renderTabs(); } queueRender(); }
+      if (j.version !== V || !S || full) { if (DESK && S && (FRESH || Rules.size(S) > Rules.size(j.store) + 5)) DESK.data.keep(copyText()).catch(() => {}); // the copy it replaces is set aside
+        S = j.store; C = j.computed; V = j.version; FRESH = false; if (OLD_COPY) { OLD_COPY = 0; drawNotice(); } if (DESK) { PRO = C.pro !== false; DAYNOW = todayIso(); saveCache(); } const en = C.lang === 'en'; if (en !== EN) { EN = en; localStorage.setItem('sobran_lang', en ? 'en' : 'ru'); renderTabs(); } queueRender(); }
       afterState();
       if (LOCAL) precache();
     } catch (e) {
@@ -629,9 +792,9 @@ async function loop(){
       CONN.ok = false;
       CONN.err = ctl.timedOut ? tr('Телефон долго не отвечает') : tr('Телефон не отвечает по адресу ') + (BASE || location.host).replace('http://', '');
       if (fails === 1 || fails % 5 === 0) clog(CONN.err);
-      setConn(false);
+      setConn(false); if (fails === 1 && !S) render();
       if (DESK && fails % 5 === 0) { clog(tr('Ищу телефон в Wi-Fi…')); if (await relocate()) clog(tr('Телефон найден: ') + BASE.replace('http://', '')); }
-      await waitOrWake(3000);
+      await rest();
     }
   }
 }
@@ -675,7 +838,7 @@ setInterval(() => {
   const key = t.firstStart + '|' + t.targetMin;
   if (t.startedAt && t.targetMin > 0 && timerShown(t) <= 0 && timerRang !== key) {
     timerRang = key;
-    notify(tr('Время вышло'), tr('Таймер закончился. Минуты сохранятся на телефоне.'));
+    notify(tr('Время вышло'), tr(DESK ? 'Таймер закончился. Нажмите «Готово», чтобы записать минуты.' : 'Таймер закончился. Минуты сохранятся на телефоне.'));
   }
 }, 1000);
 
@@ -754,6 +917,7 @@ async function fillDeskSettings(){
   const st = await DESK.getSettings();
   const notif = localStorage.getItem('sobran_notify') !== 'off';
   el.innerHTML = `<div class="panel" style="position:static;margin-top:14px"><h3 style="margin-top:0">Программа для Windows</h3>
+    <div class="field"><label>Язык</label><select id="langSel" onchange="switchLang(this.value)"><option value="ru" ${EN ? '' : 'selected'}>Русский</option><option value="en" ${EN ? 'selected' : ''}>English</option></select></div>
     <label style="display:block;margin:6px 0"><input type="checkbox" ${st.startWithWindows ? 'checked' : ''} onchange="DESK.setSettings({startWithWindows:this.checked})"> Запускать вместе с Windows (свёрнутой в трей)</label>
     <label style="display:block;margin:6px 0"><input type="checkbox" ${st.closeToTray ? 'checked' : ''} onchange="DESK.setSettings({closeToTray:this.checked})"> Крестик сворачивает в трей, а не закрывает</label>
     <label style="display:block;margin:6px 0"><input type="checkbox" ${notif ? 'checked' : ''} onchange="localStorage.setItem('sobran_notify',this.checked?'on':'off')"> Уведомления Windows: платежи, сроки документов, конец таймера</label>
@@ -764,7 +928,10 @@ async function fillDeskSettings(){
 
 async function start(){
   $('login').classList.add('hidden'); $('app').classList.remove('hidden'); renderTabs(); renderTimer(true);
-  if (DESK && !S && await loadCache()) { V = -1; render(); renderTimer(true); setConn(false); }
+  if (DESK) {
+    if (S) { V = -1; const old = Rules.expireTimer(S, Date.now(), RO()); recompute(); if (old) saveCache(); notifyAlerts(); }
+    render(); renderTimer(true); setConn(false);
+  }
   loop();
 }
 
@@ -784,7 +951,7 @@ function renderTabs(){
 }
 function go(t){ if(window.snapshotMode){tab=['graph','stats'].includes(t)?t:'journal';renderTabs();render();return} tab = t; localStorage.setItem('sobran_tab', t); renderTabs(); render(); }
 function render(){
-  if (!S) return;
+  if (!S) { if (DESK && !$('app').classList.contains('hidden')) { $('main').innerHTML = noCopy(); translateDom($('main')); } return; }
   document.body.classList.toggle('brain-on', tab === 'graph' && !(C && C.pro === false));
   if (tab === 'graph') { // the second brain keeps its own page alive between updates
     if (C && C.pro === false) { $('main').innerHTML = proLock('Граф связей'); return; }
@@ -792,7 +959,8 @@ function render(){
   }
   const y = window.scrollY, w = document.querySelector('.wrap'), ws = w ? [w.scrollTop, w.scrollLeft] : null;
   const f = {journal, missions, archive, places, payments, stats, settings}[tab] || journal;
-  $('main').innerHTML = f();
+  try { $('main').innerHTML = f(); }
+  catch (e) { console.error(e); $('main').innerHTML = `<div class="panel" style="position:static;max-width:620px;margin:40px auto"><h3 style="margin-top:0">Эту страницу не удалось показать</h3><p>Данные целы. Откройте другую вкладку или перезапустите программу.</p><p class="muted">${esc(e.message)}</p></div>`; }
   if(window.snapshotMode && tab==='journal') {
     document.querySelectorAll('#main td input,#main td select').forEach(el=>el.disabled=true);
     $('main').insertAdjacentHTML('afterbegin','<p class="muted">Сохранённый дневник, только чтение. Подключите телефон, чтобы вносить изменения.</p>');
@@ -801,6 +969,15 @@ function render(){
   const w2 = document.querySelector('.wrap'); if (w2 && ws) { w2.scrollTop = ws[0]; w2.scrollLeft = ws[1]; }
   window.scrollTo(0, y);
   if (tab === 'settings' && DESK) fillDeskSettings();
+}
+
+/** Shown instead of an empty page while this computer has no copy of the data. */
+function noCopy(){
+  return `<div class="panel" style="position:static;max-width:620px;margin:40px auto"><h3 style="margin-top:0">На этом компьютере пока нет ваших данных</h3>
+    <p>Включите ПК-версию на телефоне: данные загрузятся один раз и дальше будут храниться здесь.</p>
+    ${QUEUE.length ? `<p><b>Изменения, которые ждут отправки на телефон, целы: ${QUEUE.length}</b></p>` : ''}
+    <p class="muted">Можно начать и без телефона. Когда он появится, программа объединит данные.${JOURNAL ? ' ' + 'Откроется дневник, который хранится в программе, по ' + fmtD(JOURNAL.days.at(-1).date) + '.' : ''}</p>
+    <div class="bar"><button class="btn" onclick="reconnect()">⟳ Переподключиться</button><button class="btn ghost" onclick="workAlone()">Работать без телефона</button></div></div>`;
 }
 
 // ---------- my journal without a phone (read only) ----------
@@ -887,7 +1064,7 @@ function journal(){
       <select onchange="filt.mission=this.value;render()"><option value="">Все миссии</option>${ms.slice().reverse().map(m=>`<option value="${m.id}"${m.id===filt.mission?' selected':''}>${esc(m.name)}</option>`).join('')}</select>
       <select onchange="filt.month=this.value;render()"><option value="">Все месяцы</option>${months.map(m=>`<option${m===filt.month?' selected':''}>${m}</option>`).join('')}</select>
       <button class="btn ghost sm" onclick="csvJournal()">Скачать CSV (Excel)</button>
-      <span class="muted">Изменения сразу появляются на телефоне.</span></div>
+      <span class="muted">${LOCAL && !CONN.ok ? 'Изменения сохраняются на этом компьютере' : 'Изменения сразу появляются на телефоне'}.</span></div>
     <div class="wrap"><table><thead>${head}</thead><tbody>${rows}</tbody><tfoot>${foot}</tfoot></table></div>`;
 }
 function tiles(){
@@ -1185,7 +1362,7 @@ function settings(){
       ${num('Не красных дней из 7 для победы','daysThreshold',7)}${num('Выполнить целей, %','objectivesThreshold',100)}
       <div class="field"><label>Счётчик «без…»</label><input data-k="tfl" value="${esc(t.freeLabel)}" onchange="setTracker({freeLabel:this.value})"></div>
       <div class="field"><label>С какого дня</label><input type="date" value="${t.freeSince||''}" onchange="setTracker({freeSince:this.value||null})"></div>
-      <a class="btn ghost sm" href="${U('/api/backup')}?t=${token}">Скачать резервную копию всего (zip)</a></div></div>
+      ${DESK ? `<p class="muted" style="font-size:12px">Все данные хранятся на этом компьютере, копия за каждый день — последние 14 дней.</p><button class="btn ghost sm" onclick="DESK.data.reveal()">Папка с данными и копиями</button> ` : ''}${!DESK || CONN.ok ? `<a class="btn ghost sm" href="${U('/api/backup')}?t=${token}">Скачать резервную копию всего (zip)</a>` : ''}</div></div>
     <div class="panel" style="position:static;margin-top:14px"><h3 style="margin-top:0">Тема оформления</h3>
       <div class="bar">${THEMES.map(([k,v]) => `<button class="btn ${k===THEME?'':'ghost'}" onclick="setTheme('${k}')">${v}</button>`).join('')}</div></div>
     <div id="deskSet"></div>`;
@@ -1200,7 +1377,10 @@ if (DESK) {
   DESK.version().then(v => { APPV = v; }).catch(() => {});
   DESK.onSync(() => syncNow(true));
 }
-if (token && (!DESK || BASE)) start(); else showLogin();
+(async () => {
+  const have = DESK && await loadCache(); showPending();
+  if (have || (token && (!DESK || BASE))) start(); else showLogin();
+})();
 </script>
 </body>
 </html>

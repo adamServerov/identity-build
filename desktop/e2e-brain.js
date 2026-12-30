@@ -10,7 +10,7 @@ module.exports = async ({ win, ok, shot, vault }) => {
     await op({ op: 'saveMission', value: { id: 'dust', name: 'Operation Dust', motto: '', start: s, end: e, objectives: [{ id: 'g1', text: 'Publish Sobran', done: true }, { id: 'g2', text: 'Interview sellers', done: false }], notes: 'About the Marketplace idea' } });
     await op({ op: 'savePlace', value: { id: 'box', parentId: null, kind: 'BOX', code: '3', name: 'Коробка документов', notes: '' } });
     await op({ op: 'saveRec', value: { ...S.records[0], id: 'pass', title: 'Паспорт', placeId: 'box', links: [], files: [], notes: '' } });
-    await op({ op: 'saveDay', value: { date: r, type: 'NORMAL', marks: { h1: 'DONE' }, importedColour: 'RED', focusMin: 45, note: '' } });
+    await op({ op: 'saveDay', value: { date: r, type: 'NORMAL', marks: { h1: 'DONE' }, breach: true, focusMin: 45, note: '' } });
   }, [start, end, red]);
   await win.click('nav >> text=Второй мозг'); await win.waitForSelector('.brain .tr');
   await wait(async () => (await win.innerText('#btree')).includes('Operation Dust'), 'explorer lists operations from the phone');

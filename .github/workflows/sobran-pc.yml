@@ -1,0 +1,40 @@
+name: Sobran PC
+# Builds and tests only the Windows app and puts its two files into download/. The phone app is not touched.
+# Runs from Actions -> Sobran PC -> Run workflow, or on a push to a branch named sobran-pc-...
+on:
+  workflow_dispatch:
+  push:
+    branches: [ 'sobran-pc-*' ]
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Build
+        shell: bash
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: "false" }
+        run: |
+          cd desktop && npm ci --no-audit --no-fund && npm run build:page && npm test && npm run dist
+          npm i --no-save --no-audit --no-fund playwright@1.49.1
+      - name: Test on Windows without a phone
+        shell: bash
+        run: cd desktop && EXE="$PWD/dist/win-unpacked/Sobran.exe" node e2e-alone.js
+      - name: Test on Windows with a phone
+        shell: bash
+        run: |
+          cd desktop && node fakephone.js > fakephone.log 2>&1 &
+          sleep 3; cd desktop
+          SOBRAN_VAULT="$(cygpath -w "$(mktemp -d)")" SHOTS=. PIN=123456 EXE="$PWD/dist/win-unpacked/Sobran.exe" DOWN_CMD='curl -s "http://127.0.0.1:8765/__down?ms=20000"' UP_WAIT=21000 node e2e.js
+      - name: Put the two files into download
+        shell: bash
+        run: |
+          cp desktop/dist/Sobran-PC.exe desktop/dist/Sobran-PC-Setup.exe download/
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add download/Sobran-PC.exe download/Sobran-PC-Setup.exe
+          git commit -m "download: Sobran PC $(node -p "require('./desktop/package.json').version") [skip ci]"
+          git push

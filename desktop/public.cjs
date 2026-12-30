@@ -12,7 +12,7 @@ if (require.main === module) {
 const base = require('./package.json').build;
 module.exports = {
   ...base,
-  files: ['main.js', 'preload.js', 'scan.js', 'vault.js', { from: 'page-public', to: 'page' }, 'build/icon.png'],
+  files: ['main.js', 'preload.js', 'scan.js', 'vault.js', 'datastore.js', { from: 'page-public', to: 'page' }, 'build/icon.png'],
   directories: { output: 'dist-public', buildResources: 'build' },
   nsis: { ...base.nsis, artifactName: 'Sobran-Setup.exe' },
   appx: {

@@ -54,6 +54,7 @@ async function shot(win, name) {
   ok(true, 'record created and titled from the PC');
   const tok = await win.evaluate(() => localStorage.getItem('sobran_token'));
   const base = await win.evaluate(() => BASE);
+  await win.waitForFunction(() => CONN.ok && !QUEUE.length, null, { timeout: 15000 });
   const st = await (await fetch(base + '/api/state', { headers: { 'X-Token': tok } })).json();
   ok(st.store.records.some(r => r.title === 'E2E документ'), 'the phone itself has the record (checked directly on ' + base + ')');
   await shot(win, 'archive');
@@ -63,6 +64,7 @@ async function shot(win, name) {
   await win.waitForSelector('#tTime', { timeout: 15000 });
   const a = await win.innerText('#tTime'); await win.waitForTimeout(2200); const b = await win.innerText('#tTime');
   ok(a !== b, 'header timer runs: ' + a + ' -> ' + b);
+  await win.waitForFunction(() => CONN.ok && !QUEUE.length, null, { timeout: 15000 });
   const st2 = await (await fetch(base + '/api/state', { headers: { 'X-Token': tok } })).json();
   ok(!!st2.store.tracker.timer, 'timer started on the phone');
   await win.click('#timerW >> text=Готово');
@@ -92,9 +94,9 @@ async function shot(win, name) {
   // lose the phone and get it back
   if (process.env.DOWN_CMD) {
     execSync(process.env.DOWN_CMD, { stdio: 'inherit' });
-    await win.waitForSelector('#offline:not(.hidden)', { timeout: 60000 });
+    await win.waitForSelector('.dot.pc', { timeout: 60000 });
     await shot(win, 'offline');
-    ok(true, 'offline banner shown');
+    ok(!await win.isVisible('#offline'), 'without the phone the app just keeps working');
     // keep working without the phone
     await win.click('nav >> text=Архив');
     await win.click('text=+ Новая запись');
@@ -103,10 +105,10 @@ async function shot(win, name) {
     await win.press('.panel input[data-k="rtitle"]', 'Tab');
     await win.waitForTimeout(500);
     ok(await win.evaluate(() => S.records.some(r => r.title === 'Офлайн запись') && QUEUE.length > 0), 'offline: record made on the computer and queued');
-    ok(/Офлайн|Offline/.test(await win.innerText('#connText')), 'badge says offline: ' + await win.innerText('#connText'));
+    ok(/ждут синхронизации|to sync/.test(await win.innerText('#connText')), 'badge says what waits for the phone: ' + await win.innerText('#connText'));
     if (process.env.UP_CMD) execSync(process.env.UP_CMD, { stdio: 'inherit' });
     await win.waitForTimeout(process.env.UP_WAIT ? Number(process.env.UP_WAIT) : 500);
-    try { if (await win.isVisible('#offline')) await win.click('#offline >> text=Переподключиться', { timeout: 5000 }); } catch (e) { /* it may reconnect by itself first */ }
+    await win.evaluate(() => syncNow());
     await win.waitForSelector('.dot.ok', { timeout: 60000 });
     ok(true, 'reconnected');
     await win.waitForFunction(() => QUEUE.length === 0, null, { timeout: 60000 });

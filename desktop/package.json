@@ -1,8 +1,8 @@
 {
   "name": "sobran-desktop",
   "productName": "Sobran",
-  "version": "2.0.0",
-  "description": "Sobran for Windows: the big-screen view of the Sobran phone app",
+  "version": "2.1.0",
+  "description": "Sobran for Windows: works on its own and syncs with the Sobran phone app",
   "main": "main.js",
   "author": "adamServerov",
   "license": "UNLICENSED",
@@ -10,7 +10,7 @@
   "scripts": {
     "start": "electron .",
     "build:page": "esbuild src/brain.js --bundle --format=iife --target=chrome130 --minify-syntax --minify-whitespace --legal-comments=none --outfile=page/brain.js",
-    "test": "node test.js && node test-vault.js && node test-brain.mjs",
+    "test": "node test.js && node test-engine.js && node test-data.js && node test-vault.js && node test-brain.mjs",
     "dist": "npm run build:page && electron-builder --win portable nsis --x64 --publish never",
     "public": "node public.cjs && electron-builder --config public.cjs --win nsis --x64 --publish never",
     "store": "node public.cjs && electron-builder --config public.cjs --win appx --x64 --publish never"
@@ -39,6 +39,7 @@
       "preload.js",
       "scan.js",
       "vault.js",
+      "datastore.js",
       "page/**",
       "build/icon.png"
     ],
