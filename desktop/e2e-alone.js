@@ -1,11 +1,11 @@
 'use strict';
 // The Windows app without a phone: it starts, keeps everything over restarts and damage, and joins with the phone later.
-// env: EXE (packaged app), PUBLIC=1 (the edition without the built-in journal), SHOTS (folder for pictures)
+// env: EXE (packaged app), EDITION=public (the edition without the built-in journal), SHOTS (folder for pictures)
 const { _electron: electron } = require(process.env.PW || 'playwright');
 const { spawn } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sobran-alone-')), UD = path.join(root, 'user'), DATA = path.join(UD, 'data'), STATE = path.join(root, 'phone.json');
 const fails = [], ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails.push(m); };
-const EN = !!process.env.PUBLIC, wait = ms => new Promise(r => setTimeout(r, ms));
+const EN = process.env.EDITION === 'public', wait = ms => new Promise(r => setTimeout(r, ms));
 let app, win, phone;
 async function open() {
   const args = ['--user-data-dir=' + UD, ...(process.platform === 'linux' ? ['--no-sandbox'] : []), ...(process.env.EXE ? [] : [__dirname])];
