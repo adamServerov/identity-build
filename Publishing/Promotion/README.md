@@ -1,6 +1,19 @@
 # Promotion
 
-Use these after the app is live in RuStore. Videos: `Sobran-Ultra-RU.mp4`, `Sobran-Ultra-EN.mp4` (vertical), `Sobran-PC-tour.mp4`. Do not use the videos on Google Play, Huawei or Samsung, because they show Ultra. They show the older Windows design.
+## All videos
+| File | What it is |
+|---|---|
+| `Sobran-graph-phonk.mp4` | Newest Sobran video: calm, built around the PC graph, with music |
+| `Sobran-graph-no-sound.mp4` | The same, for your own track |
+| `Sobran-phonk.mp4`, `Sobran-no-sound.mp4` | First, faster Sobran version, with shaking and flashes |
+| `Okoshko-phonk.mp4`, `Okoshko-no-sound.mp4` | Okoshko, the client booking app |
+| `Sobran-Ultra-RU.mp4`, `Sobran-Ultra-EN.mp4`, `Sobran-PC-tour.mp4`, `Sobran-Status.mp4` | Older Sobran videos |
+
+The phonk videos are vertical, 26 seconds, 150 BPM, with original music. Do not use any of these videos on Google Play, Huawei or Samsung, because they show paid features.
+
+## When to use them
+
+Use these after the app is live in RuStore. The older videos show the older Windows design.
 
 ## VK and Telegram
 Я сделал «Собран», чтобы перестать искать документы по фотографиям в телефоне. Сохраняю договор, указываю ящик, где лежит оригинал, и нахожу его по названию. Дневник, таймер и архив бесплатны. Что вам приходится искать чаще всего?
