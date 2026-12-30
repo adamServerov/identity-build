@@ -6,7 +6,7 @@
 | `Sobran-graph-phonk.mp4` | Newest Sobran video: calm, built around the PC graph, with music |
 | `Sobran-graph-no-sound.mp4` | The same, for your own track |
 | `Sobran-phonk.mp4`, `Sobran-no-sound.mp4` | First, faster Sobran version, with shaking and flashes |
-| `Okoshko-phonk.mp4`, `Okoshko-no-sound.mp4` | Okoshko, the client booking app |
+| `Okoshko-phonk.mp4`, `Okoshko-no-sound.mp4` | Okoshko, the client booking app: calm, in the style of the Sobran graph video. Plumber, hairdresser, electrician, car mechanic, welder, nails and more |
 | `Sobran-Ultra-RU.mp4`, `Sobran-Ultra-EN.mp4`, `Sobran-PC-tour.mp4`, `Sobran-Status.mp4` | Older Sobran videos |
 
 The phonk videos are vertical, 26 seconds, 150 BPM, with original music. Do not use any of these videos on Google Play, Huawei or Samsung, because they show paid features.
