@@ -1,5 +1,7 @@
 # Publishing Sobran: START HERE
 
+> **Publishing now, before YooKassa is ready? Follow only [Free-now](Free-now/).** The RuStore, NashStore, Uptodown and APKPure files below contain the paid Ultra part: do not upload them yet.
+
 One folder per platform. Each has the app file, icon, screenshots (Russian and English), texts, a privacy policy and its own step-by-step guide.
 
 | Order | Platform | App file here | Can you do it now? |
