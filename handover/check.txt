@@ -1,0 +1,73 @@
+Verification successful
+package: name='app.sobran' versionCode='3' versionName='1.0.1' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+sdkVersion:'26'
+targetSdkVersion:'36'
+uses-permission: name='android.permission.POST_NOTIFICATIONS'
+uses-permission: name='android.permission.VIBRATE'
+uses-permission: name='android.permission.USE_BIOMETRIC'
+uses-permission: name='android.permission.USE_FINGERPRINT'
+uses-permission: name='android.permission.WAKE_LOCK'
+uses-permission: name='android.permission.ACCESS_NETWORK_STATE'
+uses-permission: name='android.permission.RECEIVE_BOOT_COMPLETED'
+uses-permission: name='app.sobran.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
+application-label:'Собран'
+application-label-af:'Собран'
+application-label-am:'Собран'
+application-label-ar:'Собран'
+application-label-as:'Собран'
+application-label-az:'Собран'
+application-label-be:'Собран'
+application-label-bg:'Собран'
+application-label-bn:'Собран'
+application-label-bs:'Собран'
+application-label-ca:'Собран'
+application-label-cs:'Собран'
+application-label-da:'Собран'
+application-label-de:'Собран'
+application-label-el:'Собран'
+application-label-en-AU:'Собран'
+application-label-en-CA:'Собран'
+application-label-en-GB:'Собран'
+application-label-en-IN:'Собран'
+application-label-en-XC:'Собран'
+application-label-es:'Собран'
+application-label-es-US:'Собран'
+application-label-et:'Собран'
+application-label-eu:'Собран'
+application-label-fa:'Собран'
+application-label-fi:'Собран'
+application-label-fr:'Собран'
+application-label-fr-CA:'Собран'
+application-label-gl:'Собран'
+package: app.sobran
+uses-permission: name='android.permission.POST_NOTIFICATIONS'
+uses-permission: name='android.permission.VIBRATE'
+uses-permission: name='android.permission.USE_BIOMETRIC'
+uses-permission: name='android.permission.USE_FINGERPRINT'
+uses-permission: name='android.permission.WAKE_LOCK'
+uses-permission: name='android.permission.ACCESS_NETWORK_STATE'
+uses-permission: name='android.permission.RECEIVE_BOOT_COMPLETED'
+permission: app.sobran.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+uses-permission: name='app.sobran.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
+Serving...
+All files should be loaded. Notifying the device.
+Performing Incremental Install
+Success
+Install command complete in 1460 ms
+  bash arg: -p
+  bash arg: app.sobran
+  bash arg: -c
+  bash arg: android.intent.category.LAUNCHER
+  bash arg: 1
+args: [-p, app.sobran, -c, android.intent.category.LAUNCHER, 1]
+ arg: "-p"
+ arg: "app.sobran"
+ arg: "-c"
+ arg: "android.intent.category.LAUNCHER"
+ arg: "1"
+data="app.sobran"
+data="android.intent.category.LAUNCHER"
+Events injected: 1
+## Network stats: elapsed time=190ms (0ms mobile, 0ms wifi, 190ms not connected)
+pid 3166
+no crash
