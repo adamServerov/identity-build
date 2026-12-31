@@ -1,6 +1,6 @@
 # Publishing Sobran: START HERE
 
-> **Publishing now, before YooKassa is ready? Follow only [Free-now](Free-now/).** The RuStore, NashStore, Uptodown and APKPure files below contain the paid Ultra part: do not upload them yet.
+> **Publishing now, before YooKassa is ready? Follow only [Free-now](Free-now/).** The RuStore, NashStore, Uptodown and APKPure files below contain the paid Ultra part and are signed with a **lost key**: do not upload any `1.0.0` file.
 
 One folder per platform. Each has the app file, icon, screenshots (Russian and English), texts, a privacy policy and its own step-by-step guide.
 
@@ -20,7 +20,7 @@ Rules were checked on 29 December 2026. If a store's screen says something diffe
 
 ## Do these four things once
 
-**1. Put your signing key into GitHub.** Only you have `sobran-release.jks` and its password. In PowerShell, in the folder with the key:
+**1. Put your signing key into GitHub.** Use the new `sobran-release.jks` from `sobran-private-keys.zip` (made 31 December 2026). In PowerShell, in the folder with the key:
 ```powershell
 [Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\sobran-release.jks")) | Set-Clipboard
 ```
