@@ -57,53 +57,17 @@ jobs:
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      - name: Screenshots with invented data
+      - name: Test the release app
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
           target: google_apis
           arch: x86_64
           disable-animations: true
-          script: |
-            adb install -r sobran/build/outputs/apk/cleanPlay/debug/sobran-clean-play-debug.apk
-            python3 tools/shots/shoot.py out/screenshots
-      - uses: actions/upload-artifact@v4
+          script: bash .github/free-check.sh
+      - name: Hand over
         if: always()
-        with: { name: Sobran-stores, path: out/ }
-  windows:
-    runs-on: windows-latest
-    env:
-      CSC_IDENTITY_AUTO_DISCOVERY: "false"
-      MS: ${{ inputs.ms_identity }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 20 }
-      - name: Public Windows edition (no personal journal)
-        shell: bash
         run: |
-          cd desktop && npm ci --no-audit --no-fund && npm run build:page && npm test && npm run public
-          if [ -n "$MS" ]; then trim() { echo "$1" | sed 's/^ *//;s/ *$//'; }; IFS='|' read -r A B C <<< "$MS"; export STORE_IDENTITY_NAME="$(trim "$A")" STORE_PUBLISHER="$(trim "$B")" STORE_PUBLISHER_NAME="$(trim "$C")"; fi
-          npm run store
-          [ -n "$MS" ] || mv dist-public/Sobran-Store.appx dist-public/Sobran-Store-TEST-ONLY.appx
-          ls -la dist-public
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Sobran-windows-public
-          path: |
-            desktop/dist-public/Sobran-Setup.exe
-            desktop/dist-public/*.appx
-  save:
-    if: inputs.save_to_repo
-    needs: [android, windows]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: { path: "${{ runner.temp }}/o" }
-      - run: |
-          pip install --quiet pillow && python3 tools/shots/place.py "$RUNNER_TEMP/o/Sobran-stores/screenshots"
-          mkdir -p Publishing/Website
-          cp "$RUNNER_TEMP/o/Sobran-windows-public/Sobran-Setup.exe" Publishing/Website/Sobran-Setup.exe
+          mkdir -p handover && cp out/Sobran-free* out/Sobran-play* handover/; cp shot*.png check.txt handover/ || true
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Publishing && git commit -m "Publishing: screenshots and public Windows installer [skip ci]" && git push
+          git add handover && git commit -m "Unsigned free build [skip ci]" && git push
