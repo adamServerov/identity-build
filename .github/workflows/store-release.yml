@@ -51,7 +51,7 @@ jobs:
             if grep -q debuggable info; then echo "debug build"; exit 1; fi
             if unzip -l "$f" | grep -qE 'seed\.json|history\.json'; then echo "personal data in $f"; exit 1; fi
           done
-          if [ -z "$S" ]; then for f in out/*.apk; do "$BT/apksigner" verify --print-certs "$f" | grep -q da322e04d0004fd08501c9c9e70a95e7cd874e356dfe7669d0f51bd947dabdca || { echo "signed with a different key"; exit 1; }; done; rm -f "$RUNNER_TEMP/release.jks"; fi
+          if [ -z "$S" ]; then for f in out/*.apk; do "$BT/apksigner" verify --print-certs "$f" | grep -q ee20d463b574677fbed9b1bc97a457fc32f5c41cab670d1ac21cb25ce47aa7b6 || { echo "signed with a different key"; exit 1; }; done; rm -f "$RUNNER_TEMP/release.jks"; fi
           (cd out && sha256sum * | tee SHA256SUMS)
       - name: Enable KVM
         run: |
