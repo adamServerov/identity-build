@@ -3,6 +3,7 @@
 ## All videos
 | File | What it is |
 |---|---|
+| `Sobran-graph-EN-no-sound.mp4` | English, 58 seconds, no sound: the graph and second brain in detail |
 | `Sobran-graph-phonk.mp4` | Newest Sobran video: calm, built around the PC graph, with music |
 | `Sobran-graph-no-sound.mp4` | The same, for your own track |
 | `Sobran-phonk.mp4`, `Sobran-no-sound.mp4` | First, faster Sobran version, with shaking and flashes |
